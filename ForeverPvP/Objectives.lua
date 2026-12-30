@@ -2002,7 +2002,12 @@ function O.describe(c,m,h)
         local status=stateLabel(node)
         local color=colors[node.side or state] or "sub"
         local icon=symbol(scene,i)
-        if unclaimed(m,node) then status,color,pct="Neutral","dim",0
+        local faction
+        -- A Warsong flag stays in its home column even while carried.
+        if scene=="Pines" then faction=i==1 and A or H
+        elseif state==A or state==H then faction=state
+        elseif state=="Carried" then faction=node.side end
+        if unclaimed(m,node) then state,status,color,pct="Neutral","Neutral","dim",0
         elseif left then
             status=timer and (state=="Resetting" and respawnText(node,left) or clock(left)) or "Confirming"
             pct=math.min(1,math.max(0,1-left/(node.span or 1)))
@@ -2014,6 +2019,7 @@ function O.describe(c,m,h)
         end
         h.nodes[i]={name=node.name,short=shortNames[node.name] or avNames[scene=="Frost" and i or 0] or node.name,
             icon=icon,color=color,status=status,pct=pct,timer=not not timer,
+            state=state,faction=faction,attacker=state=="Contested" and node.side or nil,
             bind=function(x,y,w,height)
                 local size=math.min(24,height)
                 local top=y+math.floor((height-size)/2)

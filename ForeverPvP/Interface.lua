@@ -509,6 +509,7 @@ local function context(v)
     elseif kind=="result" then ctx.battle=entry
     elseif kind=="live" then
         ctx.battle,ctx.teams=entry,v.openTeams
+        if screen.page=="home" then ctx.composition=I.teamSummary(entry) end
         ctx.stats,ctx.honor,ctx.rp=I.battleStats(entry)
         -- Use the HUD's objective model. Dashboard views never receive
         -- protected report/callout binders, which belong to the HUD only.

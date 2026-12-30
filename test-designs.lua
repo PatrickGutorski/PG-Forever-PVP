@@ -131,6 +131,58 @@ local function inspectMatch()
     assert(model.page=="history")
     home()
 end
+local function liveLabel(text)
+    local labels=P.window.ui.pools.text
+    for i=1,labels.used do
+        if labels[i].text==text then return labels[i] end
+    end
+    error("Missing live label "..text)
+end
+
+local function checkLive(live,scene)
+    -- The prior battleground's scoreboard must not leak into a new match.
+    liveLabel("Team composition")
+    liveLabel("Warrior")
+    local empty=model.context.composition
+    assert(empty.sides[1].total==0 and empty.classes[3].left=="—")
+    P.teamMatch,P.teamRows=live,{
+        {name="One",side=1,class="MAGE",rank=7},
+        {name="Two",side=1,class="MAGE",rank=10},
+        {name="Three",side=0,class="PRIEST",rank=6},
+        {name="Four",side=0},
+    }
+    P.refresh()
+    local t=model.context.composition
+    assert(t.sides[1].total==2 and t.sides[1].average=="8.5" and t.sides[2].average=="6.0")
+    assert(t.peak==2 and t.classes[3].left==2 and t.classes[3].right=="—")
+    assert(t.classes[5].left==0 and t.classes[5].right==1)
+    liveLabel("Avg. rank   8.5")
+    local nodes=model.context.nodes
+    if scene=="Basin" then
+        assert(liveLabel("Stables").x<570 and liveLabel("Farm").x>570)
+        assert(nodes[3].attacker=="Horde" and not nodes[3].faction)
+        assert(liveLabel("Lumber Mill").y<liveLabel("Under assault").y)
+        click(1220,231)
+        assert(teams.sides[1].average==t.sides[1].average and teams.classes[3].left==2)
+        teams.close()
+        live.nodes[3].state,live.nodes[3].ends,live.nodes[3].side="Horde",nil,nil
+        P.refresh()
+        assert(liveLabel("Lumber Mill").x>570)
+    elseif scene=="Pines" then
+        assert(liveLabel("Alliance flag").x<570 and liveLabel("Horde flag").x>570)
+        assert(liveLabel("Taken by Horde").x<570 and liveLabel("Taken by Alliance").x>570)
+    elseif scene=="Isles" then
+        assert(nodes[5].faction=="Alliance" and liveLabel("Center flag").x<570)
+    elseif scene=="Frost" then
+        assert(not nodes[2].faction and nodes[3].attacker=="Horde")
+        for _,state in ipairs({"Unknown","Alliance","Horde"}) do
+            for _,n in ipairs(live.nodes) do n.state,n.ends,n.side=state,nil,nil end
+            P.refresh()
+            liveLabel("Team composition")
+            for _,n in ipairs(live.nodes) do liveLabel(n.name) end
+        end
+    end
+end
 local function checkCards(compare)
     local labels=P.window.ui.pools.text
     for i,e in ipairs(model.maps) do
@@ -268,7 +320,9 @@ local function checkStudio()
         assert(model.context.kind=="live" and model.context.stats[3].value=="2")
         assert(model.context.map.scene==model.maps[i].scene and #model.context.nodes>0)
         for _,n in ipairs(model.context.nodes) do assert(not n.bind) end
+        checkLive(live,model.context.map.scene)
     end
+    P.teamMatch,P.teamRows=nil,nil
     P.d.live=nil
     P.summary=character.matches[23]
     P.view=3

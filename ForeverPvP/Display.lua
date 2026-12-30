@@ -348,8 +348,8 @@ local function composition()
             if not P.design then offset[s]=math.max(0,math.min(offset[s],#column-visible)) end
         end
     end
-    local function group(rows)
-        teams={peak=1}
+    local function grouped(rows)
+        local teams={peak=1}
         for s=1,2 do
             local t={total=0,rankCount=0,rankSum=0}
             for j=1,unknown do t[j]={} end
@@ -366,6 +366,10 @@ local function composition()
             end
             if j~=unknown then teams.peak=math.max(teams.peak,#t[j]) end
         end
+        return teams
+    end
+    local function group(rows)
+        teams=grouped(rows)
         for _,t in ipairs(teams) do
             for _,players in ipairs(t) do table.sort(players,byRank) end
         end
@@ -539,33 +543,49 @@ local function composition()
         end
         scrollBar(panes[s],343,0,visible*rowHeight,#column,visible,offset[s],function(row) offset[s]=row; draw() end)
     end
+    -- Build the same summary for Now and the roster, independently of
+    -- the roster window's class filter, folded groups and scroll position.
+    local function summary(groups)
+        local v={classes={},sides={},peak=groups.peak}
+        for j,label in ipairs(classNames) do
+            local function count(t)
+                if #t[j]>0 or (t.total>0 and #t[unknown]==0) then return #t[j] end
+                return "—"
+            end
+            v.classes[j]={label=label,color=classColors[j],left=count(groups[1]),right=count(groups[2])}
+        end
+        for s,t in ipairs(groups) do
+            v.sides[s]={label=factions[s],tint=tints[s],total=t.total,
+                average=t.rankCount>0 and fmt("%.1f",t.rankSum/t.rankCount) or "—"}
+        end
+        return v
+    end
+    function I.teamSummary(m)
+        return summary(grouped(P.teamMatch==m and P.teamRows or {}))
+    end
     -- A renderer can fit a different number of rows on each side. Store
     -- independent cursors so live scoreboard updates don't reset the roster.
     local function teamView(c)
-        local v={map=match.map,scene=scenic(match.map),compact=compact,
-            w=teamWidth,h=teamHeight,classes={},sides={},foldAll=foldAll}
+        local v=summary(teams)
+        v.map,v.scene,v.compact=match.map,scenic(match.map),compact
+        v.w,v.h,v.foldAll=teamWidth,teamHeight,foldAll
         v.close=function() frame:Hide() end
         v.toggle=function()
             P.cfg.teamOverview=not compact
             resize()
             draw()
         end
-        for j,label in ipairs(classNames) do
-            local function count(t)
-                if #t[j]>0 or (t.total>0 and #t[unknown]==0) then return #t[j] end
-                return "—"
+        for j,k in ipairs(v.classes) do
+            k.selected=j==filter
+            k.choose=function()
+                if filter==j then selectClass(nil) else selectClass(j) end
             end
-            v.classes[j]={label=label,color=classColors[j],left=count(teams[1]),right=count(teams[2]),
-                selected=j==filter,choose=function()
-                    if filter==j then selectClass(nil) else selectClass(j) end
-                end}
         end
         for s,t in ipairs(teams) do
             panes[s]:Hide()
             gradients[s]:Hide()
-            local side={label=factions[s],tint=tints[s],total=t.total,rows={},
-                average=t.rankCount>0 and fmt("%.1f",t.rankSum/t.rankCount) or "—"}
-            v.sides[s]=side
+            local side=v.sides[s]
+            side.rows={}
             if not compact then
                 for _,p in ipairs(lines[s]) do
                     local j=p.heading or classIndex[p.class] or unknown

@@ -121,35 +121,128 @@ function modes.result(c,v)
         "Open scoreboard",function() v.match(m,ctx.map) end,m.bookmarked and "Remove bookmark" or "Bookmark",function() v.toggleBookmark(m) end)
     nextUp(c,v)
 end
+local function teamSummary(c,ctx)
+    local teams=ctx.composition
+    frame(c,934,208,366,442)
+    c:label(953,218,206,35,"Team composition",20)
+    button(c,1169,220,112,"Open teams",ctx.teams,false,"Compare teams and browse the roster",31)
+    for i,side in ipairs(teams.sides) do
+        local x=954+(i-1)*180
+        c:label(x,266,108,27,side.label,17,side.tint)
+        right(c,x+109,266,37,27,side.total>0 and side.total or "—",19)
+        c:label(x,293,146,23,"Avg. rank   "..side.average,14,"dim")
+    end
+    for i,k in ipairs(teams.classes) do
+        local y=325+(i-1)*35
+        rule(c,954,y,326)
+        mid(c,954,y,30,35,k.left,16,k.left==0 and "dim" or "blue")
+        mid(c,1063,y,108,35,k.label,15)
+        mid(c,1250,y,30,35,k.right,16,k.right==0 and "dim" or "red")
+        -- Mirror the bars around the class name on one scale for both teams.
+        local left=floor(68*(tonumber(k.left) or 0)/teams.peak)
+        local rightWidth=floor(68*(tonumber(k.right) or 0)/teams.peak)
+        if left>0 then c:rect(1057-left,y+15,left,5,"blue") end
+        if rightWidth>0 then c:rect(1177,y+15,rightWidth,5,"red") end
+    end
+end
+
+local function flag(c,n,x,score,opponent)
+    local status,tint=n.status,n.color
+    if n.state=="Carried" then status="Taken by "..opponent.label
+    elseif n.state=="Dropped" and n.timer then status,tint="Dropped   "..status,"gold" end
+    c:art("Disc",x+115,344,104,104,score.color,-3,.12)
+    c:icon(n.icon,x+141,370,52,score.color)
+    mid(c,x+18,469,298,38,n.name,21)
+    mid(c,x+18,511,298,32,status,18,tint)
+    if n.timer then c:bar(x+59,563,216,5,n.pct,tint) end
+end
+
+local function objective(c,n,x,y,w,h)
+    local tint=n.color=="white" and "sub" or n.color
+    local status=n.status
+    if n.state==n.faction then status="Held"
+    elseif n.attacker and n.state==status then status=n.attacker.." assault"
+    elseif n.attacker and n.timer then status=n.attacker.."   "..status
+    elseif n.state=="Dropped" and n.timer then status="Dropped   "..status end
+    local split=w-((n.attacker or #status>11) and 137 or 95)
+    local size=h<34 and 14 or 16
+    c:icon(n.icon,x,y+floor((h-18)/2),18,tint)
+    local label=c:label(x+28,y,split-32,h,n.name,size)
+    c.fitHudText(label,size,n.short)
+    right(c,x+split,y,w-split,h,status,size-1,tint)
+    if n.timer then c:bar(x,y+h-4,w,3,n.pct,tint) end
+end
+
+local function objectives(c,ctx)
+    local columns={Alliance={},Horde={}}
+    local shared={}
+    local contested,waiting=true,#ctx.nodes==0
+    for _,n in ipairs(ctx.nodes) do
+        if n.state=="Unknown" then waiting=true end
+        local list=columns[n.faction] or shared
+        list[#list+1]=n
+        if list==shared and n.state~="Contested" then contested=false end
+    end
+    -- Reserve two slots per shared row. Even a one-sided Alterac Valley
+    -- fits without hiding objectives or pushing the team summary off screen.
+    local rows=math.max(1,#columns.Alliance,#columns.Horde)
+    local other=math.ceil(#shared/2)
+    local step=min(60,floor((350-(other>0 and 48 or 0))/(rows+other)))
+    local bottom=650-(other>0 and 48+step*other or 0)
+    for i,score in ipairs(ctx.scores) do
+        local x=236+(i-1)*348
+        frame(c,x,208,334,bottom-208)
+        c:label(x+19,217,184,47,score.label,21,score.color)
+        right(c,x+205,217,110,47,score.value,27,score.color)
+        c:bar(x+19,269,296,6,score.pct,score.color)
+        local list=columns[score.label]
+        if ctx.map and ctx.map.scene=="Pines" and list[1] then
+            flag(c,list[1],x,score,ctx.scores[3-i])
+        elseif #list==0 then
+            mid(c,x+18,287,298,bottom-290,waiting and "Waiting for objectives" or "No objectives held",15,"dim")
+        else
+            for j,n in ipairs(list) do
+                local y=286+(j-1)*step
+                if j>1 then rule(c,x+19,y,296) end
+                objective(c,n,x+19,y,296,step)
+            end
+        end
+    end
+    if other>0 then
+        c:label(236,bottom+3,268,42,contested and "Under assault" or "Other objectives",18)
+        right(c,508,bottom+3,410,42,"Send objective calls from the battle HUD",14,"dim")
+        for j,n in ipairs(shared) do
+            local x=236+(j-1)%2*348
+            local y=bottom+48+floor((j-1)/2)*step
+            local w=j==#shared and j%2==1 and 682 or 334
+            frame(c,x,y,w,step-1,"faint")
+            objective(c,n,x+19,y,w-38,step-1)
+        end
+    end
+end
+
 local function live(c,v)
     local ctx=v.context
     local m=ctx.battle
-    banner(c,ctx.map,"LIVE    /    "..v.clock(m.duration),m.map,
-        ctx.scores[1].label.."  "..ctx.scores[1].value.."     /     "..ctx.scores[2].label.."  "..ctx.scores[2].value,
-        ctx.estimate or "Objective control","Compare teams",ctx.teams,"Back to battle",v.close)
-    frame(c,977,84,323,279)
-    c:label(997,97,276,36,"Your performance",21)
-    for i,s in ipairs(ctx.stats) do
-        local y=141+(i-1)*33
-        c:label(998,y,168,33,s.label,16,"dim")
-        right(c,1167,y,111,33,s.value,17)
+    U.cover(c,ctx.map,236,84,1064,108,10)
+    c:rect(236,84,1064,108,"dark",-4,.45)
+    c:art("MapFade",236,84,800,108,"0B1230",-3,.94):SetTexCoord(1,0,0,1)
+    c:label(262,100,161,26,"LIVE    /    "..v.clock(m.duration),15,"sky","LEFT",true)
+    if ctx.estimate then c:label(432,100,648,26,ctx.estimate,16,"white","LEFT",true) end
+    c:label(260,127,815,48,m.map,33,"white","LEFT",true)
+    button(c,1118,118,158,"Back to battle",v.close,true,nil,40)
+    objectives(c,ctx)
+    teamSummary(c,ctx)
+    frame(c,236,666,1064,86)
+    local function stat(i,label,value,tint)
+        local x=236+(i-1)*152
+        if i>1 then c:rect(x,685,1,48,"line") end
+        mid(c,x+5,677,142,24,label,15,"dim")
+        mid(c,x+5,701,142,37,value,23,tint)
     end
-    rule(c,998,311,280)
-    c:label(998,313,282,41,v.digits(ctx.honor).." honor     •     "..v.digits(ctx.rp).." RP",17,"accent")
-    c:label(236,379,574,47,"Live objectives",22)
-    right(c,870,379,430,47,"Send objective calls from the battle HUD",15,"dim")
-    local columns=#ctx.nodes>10 and 3 or 2
-    local step=floor(1080/columns)
-    for i,n in ipairs(ctx.nodes) do
-        local x,y=236+(i-1)%columns*step,436+floor((i-1)/columns)*62
-        local tint=n.color=="white" and "sub" or n.color
-        frame(c,x,y,step-16,52)
-        c:icon(n.icon,x+15,y+17,18,tint)
-        c:label(x+45,y,step-186,52,n.name,16)
-        right(c,x+step-141,y,108,52,n.status,15,tint)
-        if n.timer then c:bar(x+6,y+48,step-29,3,n.pct,tint) end
-    end
-    if #ctx.nodes==0 then U.empty(c,236,529,1064,"Waiting for objectives","The battle HUD will update as scores arrive.") end
+    for i,s in ipairs(ctx.stats) do stat(i,s.label,s.value) end
+    stat(6,"Honor",v.digits(ctx.honor),"gold")
+    stat(7,"RP",v.digits(ctx.rp),"accent")
 end
 
 -- Now uses battle time like Original. Compare Maps can include queue time.
