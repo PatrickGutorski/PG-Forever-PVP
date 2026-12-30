@@ -136,19 +136,19 @@ end
 local function teamSummary(c,ctx)
     local teams=ctx.composition
     frame(c,934,310,366,442)
-    c:label(953,320,328,35,"Team composition",20)
+    c:label(954,322,326,36,"Team composition",19)
     for i,side in ipairs(teams.sides) do
         local x=954+(i-1)*180
-        c:label(x,368,108,27,side.label,17,side.tint)
-        right(c,x+109,368,37,27,side.total>0 and side.total or "—",19)
-        c:label(x,395,146,23,"Avg. rank   "..side.average,14,"dim")
+        c:label(x,366,104,26,side.label,16,side.tint)
+        right(c,x+108,366,38,26,side.total>0 and side.total or "—",17)
+        c:label(x,392,146,22,"Avg. rank   "..side.average,13,"dim")
     end
     for i,k in ipairs(teams.classes) do
-        local y=427+(i-1)*35
+        local y=422+(i-1)*35
         rule(c,954,y,326)
-        mid(c,954,y,30,35,k.left,16,k.left==0 and "dim" or "blue")
+        mid(c,954,y,30,35,k.left,15,k.left==0 and "dim" or "blue")
         mid(c,1063,y,108,35,k.label,15)
-        mid(c,1250,y,30,35,k.right,16,k.right==0 and "dim" or "red")
+        mid(c,1250,y,30,35,k.right,15,k.right==0 and "dim" or "red")
         -- Mirror the bars around the class name on one scale for both teams.
         local left=floor(68*(tonumber(k.left) or 0)/teams.peak)
         local rightWidth=floor(68*(tonumber(k.right) or 0)/teams.peak)
@@ -163,8 +163,8 @@ local function flag(c,n,x,score,opponent)
     elseif n.state=="Dropped" and n.timer then status,tint="Dropped   "..status,"gold" end
     c:art("Disc",x+115,446,104,104,score.color,-3,.12)
     c:icon(n.icon,x+141,472,52,score.color)
-    mid(c,x+18,571,298,38,n.name,21)
-    mid(c,x+18,613,298,32,status,18,tint)
+    mid(c,x+18,571,298,38,n.name,19)
+    mid(c,x+18,613,298,32,status,16,tint)
     if n.timer then c:bar(x+59,665,216,5,n.pct,tint) end
 end
 
@@ -178,7 +178,7 @@ local function objective(c,n,x,y,w,h)
     elseif n.state=="Dropped" and n.timer then status="Dropped   "..status end
     local compact=h<50 and #status>11
     local split=w-(compact and 114 or #status>11 and 137 or 95)
-    local size=(h<34 or compact) and 14 or 16
+    local size=(h<34 or compact) and 14 or 15
     c:icon(n.icon,x,y+floor((h-18)/2),18,tint)
     local label=c:label(x+28,y,split-32,h,n.name,size)
     c.fitHudText(label,size,n.short)
@@ -201,23 +201,23 @@ local function objectives(c,ctx)
         list[#list+1]=n
     end
     local rows=math.max(1,#columns.Alliance,#columns.Horde)
-    local step=min(72,floor(350/rows))
+    local step=min(60,floor(350/rows))
     for i,score in ipairs(ctx.scores) do
         local x=236+(i-1)*348
         frame(c,x,310,334,442)
-        c:label(x+19,319,184,47,score.label,21,score.color)
-        right(c,x+205,319,110,47,score.value,27,score.color)
-        c:bar(x+19,371,296,6,score.pct,score.color)
+        c:label(x+20,322,182,36,score.label,19,score.color)
+        right(c,x+206,322,108,36,score.value,24,score.color)
+        c:bar(x+20,368,294,6,score.pct,score.color)
         local list=columns[score.label]
         if ctx.map and ctx.map.scene=="Pines" and list[1] then
             flag(c,list[1],x,score,ctx.scores[3-i])
         elseif #list==0 then
-            mid(c,x+18,389,298,360,#ctx.nodes==0 and "Waiting for objectives" or "No objectives held",15,"dim")
+            mid(c,x+20,388,294,350,#ctx.nodes==0 and "Waiting for objectives" or "No objectives held",15,"dim")
         else
             for j,n in ipairs(list) do
                 local y=388+(j-1)*step
-                if j>1 then rule(c,x+19,y,296) end
-                objective(c,n,x+19,y,296,step)
+                if j>1 then rule(c,x+20,y,294) end
+                objective(c,n,x+20,y,294,step)
             end
         end
     end
@@ -229,16 +229,16 @@ local function live(c,v)
     U.cover(c,ctx.map,236,84,1064,108,10)
     c:rect(236,84,1064,108,"dark",-4,.45)
     c:art("MapFade",236,84,800,108,"0B1230",-3,.94):SetTexCoord(1,0,0,1)
-    c:label(262,100,161,26,"LIVE    /    "..v.clock(m.duration),15,"sky","LEFT",true)
-    if ctx.estimate then c:label(432,100,648,26,ctx.estimate,16,"white","LEFT",true) end
-    c:label(260,127,815,48,m.map,33,"white","LEFT",true)
-    button(c,1118,118,158,"Back to battle",v.close,true,nil,40)
+    c:label(264,102,148,24,"LIVE    /    "..v.clock(m.duration),13,"sky","LEFT",true)
+    if ctx.estimate then c:label(428,102,648,24,ctx.estimate,15,"white","LEFT",true) end
+    c:label(262,128,815,44,m.map,30,"white","LEFT",true)
+    button(c,1110,119,162,"Back to battle",v.close,true,nil,38)
     frame(c,236,208,1064,86)
     local function stat(i,label,value,tint)
         local x=236+(i-1)*152
         if i>1 then c:rect(x,227,1,48,"line") end
-        mid(c,x+5,219,142,24,label,15,"dim")
-        mid(c,x+5,243,142,37,value,23,tint)
+        mid(c,x+8,224,136,22,label,14,"dim")
+        U.fit(c,x+8,246,136,32,value,21,tint,"CENTER")
     end
     for i,s in ipairs(ctx.stats) do stat(i,s.label,s.value) end
     stat(6,"Honor",v.digits(ctx.honor),"gold")

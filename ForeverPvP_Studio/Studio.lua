@@ -78,7 +78,7 @@ local function icon(c,x,y,file,fn,tip,color)
     if fn then c:hit(x,y,31,31,fn,tip) end
 end
 local function button(c,x,y,w,t,fn,primary,tip,h)
-    h=h or 33
+    h=h or 34
     if primary then c:card(x,y,w,h,"primary",-2)
     else
         c:card(x,y,w,h,"track",-3)
@@ -89,9 +89,21 @@ local function button(c,x,y,w,t,fn,primary,tip,h)
     c.fitHudText(mid(c,x+pad,y,w-pad*2,h,t,size,primary and "white" or "text"),size)
     c:hit(x,y,w,h,fn,tip)
 end
+-- Use the client font at the regular size unless a dynamic value needs fitting.
+local function fit(c,x,y,w,h,t,size,color,align)
+    local label=c:label(x,y,w,h,t,size,color,align)
+    c.fitHudText(label,size)
+    return label
+end
+U.fit=fit
+-- Secondary pages share the 84–118 toolbar, 150–702 body and 710 footer.
+function U.toolbar(c,title)
+    if title then fit(c,236,84,660,34,title,20) end
+    rule(c,236,134,1064)
+end
 function U.dropdown(c,v,x,y,w,options,selected,choose)
     frame(c,x,y,w,34)
-    c:label(x+13,y,w-43,34,options[selected],15)
+    fit(c,x+13,y,w-43,34,options[selected],15)
     c:icon("Right",x+w-24,y+11,12,"sub"):SetTexCoord(0,1,1,1,0,0,1,0)
     local trigger
     trigger=c:hit(x,y,w,34,function()
@@ -107,7 +119,7 @@ function U.dropdown(c,v,x,y,w,options,selected,choose)
                 ui:card(4,top,w-8,32,"active")
                 ui:icon("Check",w-25,top+9,14,"accent")
             end
-            ui:label(13,top,w-43,32,label,15,i==selected and "accent" or "text")
+            fit(ui,13,top,w-43,32,label,15,i==selected and "accent" or "text")
             ui:hit(4,top,w-8,32,function()
                 menu:Hide()
                 if i~=selected then choose(i) end
@@ -123,24 +135,25 @@ local function tabs(c,x,y,w,values,sel,onSelect)
         local l=x+floor((i-1)*w/#values)
         local width=x+floor(i*w/#values)-l
         if sel==i then c:card(l+3,y+3,width-6,28,"tab",-3) end
-        mid(c,l+2,y,width-4,34,t,15,i==sel and "accent" or "sub")
+        fit(c,l+8,y,width-16,34,t,15,i==sel and "accent" or "sub","CENTER")
         c:hit(l,y,width,34,function() onSelect(i) end)
     end
 end
 local function pager(c,x,y,n,a,b,back,more)
-    right(c,x,y,116,31,n>0 and a.." – "..b.."  of  "..n or "0 results",14,"dim")
+    fit(c,x-26,y,142,31,n>0 and a.." – "..b.."  of  "..n or "0 results",14,"dim","RIGHT")
     icon(c,x+121,y,"Left",back,"Previous page")
     icon(c,x+152,y,"Right",more,"Next page")
 end
-function U.slice(c,v,key,rows,capacity,y)
+function U.slice(c,v,key,rows,capacity)
     local a,b,prev,more=v.slice(key,rows,capacity)
-    pager(c,1117,y or 720,#rows,a,b,prev,more)
+    rule(c,208,710,1120)
+    pager(c,1117,726,#rows,a,b,prev,more)
     return a,b
 end
 function U.outcome(c,x,y,m)
     local won,lost=m.result=="Win",m.result=="Loss"
     c:card(x,y,73,25,won and "winFill" or lost and "lossFill" or "raised",-2)
-    mid(c,x,y,73,25,won and "Victory" or lost and "Defeat" or m.result or "Partial",14,won and "mint" or lost and "red" or "sub")
+    fit(c,x+4,y,65,25,won and "Victory" or lost and "Defeat" or m.result or "Partial",14,won and "mint" or lost and "red" or "sub","CENTER")
 end
 function U.save(c,v,x,y,m)
     if m.bookmarked then c:art("Tile",x,y,30,30,"active",-2); c:icon("Check",x+8,y+8,14,"accent")
@@ -152,8 +165,8 @@ function U.map(v,m)
 end
 function U.prefix(e) return e and crops[e.scene][4] or "BG" end
 function U.metric(c,x,y,w,k,val,tint)
-    c:label(x,y,w,24,k,15,"dim")
-    c:label(x,y+24,w,36,val,23,tint)
+    fit(c,x,y,w,22,k,14,"dim")
+    fit(c,x,y+22,w,32,val,21,tint)
 end
 function U.pct(v) return v.rank==14 and 1 or v.threshold and v.threshold>0 and v.step and v.step/v.threshold end
 function U.empty(c,x,y,w,label,hint)
@@ -177,8 +190,8 @@ local function sidebar(c,v)
         if on then c:card(11,y,185,35,"active",-5) end
         if file=="Bookmark" then art(c,file,24,y+10,14,15,color,1)
         else c:icon(file,24,y+10,15,color) end
-        c.fitHudText(c:label(51,y,count and 85 or 136,35,t,15,color),15)
-        if count then c.fitHudText(right(c,137,y,49,35,count,13,on and "accent" or "dim"),13) end
+        fit(c,51,y,count and 85 or 136,35,t,15,color)
+        if count then fit(c,137,y,49,35,count,13,on and "accent" or "dim","RIGHT") end
         c:hit(11,y,185,35,fn)
     end
     local library=p=="history" or p=="match"
@@ -197,7 +210,7 @@ local function sidebar(c,v)
         local on=v.focus==e
         if on then c:card(11,y,185,38,"active",-6) end
         cover(c,e,22,y+6,26,26,5,on and "active" or "nav")
-        c.fitHudText(c:label(57,y,134,38,e.name,14,on and "accent" or "sub"),14)
+        fit(c,57,y,134,38,e.name,14,on and "accent" or "sub")
         c:hit(11,y,185,38,function(b)
             if recent and b~="RightButton" then v.match(recent,e) else v.map(e) end
         end,recent and "Latest match • "..v.stamp(recent.ended).."|nRight-click for map details" or "Map details")
@@ -209,7 +222,7 @@ local function sidebar(c,v)
     rule(c,19,706,168)
     c:art("Disc",18,726,32,32,"active")
     c:icon("Characters",26,734,16,"accent"):SetDrawLayer("ARTWORK",2)
-    c.fitHudText(c:label(58,719,133,23,v.name,15),15)
+    fit(c,58,719,133,23,v.name,15)
     c:label(58,742,116,21,(v.offline and "Saved  •  " or "").."Rank "..(v.rank or "—"),13,"dim")
     c:icon("Right",176,746,12,"dim")
     c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
@@ -225,7 +238,7 @@ local function header(c,v)
     local x=p=="home" and 310 or 492
     c:art("Disc",x,28,8,8,v.offline and "dim" or v.context.kind=="live" and "red" or "mint")
     c:label(x+16,12,164,39,v.offline and "Saved profile" or areas[v.context.kind],14,"dim")
-    local hint=({history="Find map, date, result or ID",gear="Search items or ID",world="Search players"})[p]
+    local hint=({history="Map, date, result or ID",gear="Search items or ID",world="Search players"})[p]
     frame(c,720,15,257,34,"faint")
     art(c,"Search",733,24,15,15,"dim",1)
     if hint then v.search(749,15,225,34,hint)
@@ -234,7 +247,7 @@ local function header(c,v)
         c:hit(720,15,257,34,function() v.go("history",true) end)
     end
     icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
-    mid(c,1027,15,79,34,v.periods[v.period],15)
+    fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")
     icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
     c:rect(1155,20,1,24,"track")
     icon(c,1174,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")

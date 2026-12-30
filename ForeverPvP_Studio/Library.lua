@@ -2,7 +2,7 @@ local _,D=...
 local U,pages=D.ui,D.pages
 local mid,right,icon,button,tabs=U.mid,U.right,U.icon,U.button,U.tabs
 local frame,rule,cover,save=U.frame,U.rule,U.cover,U.save
-local floor=math.floor
+local floor,fit=math.floor,U.fit
 
 -- An ID refers to a position in the complete character log. Never assign
 -- new IDs when the user narrows a period, searches or changes the sort.
@@ -22,14 +22,14 @@ end
 function U.row(c,v,y,m,open)
     rule(c,236,y,1064)
     cover(c,U.map(v,m),239,y+6,64,31,5)
-    c.fitHudText(c:label(315,y,157,43,m.map,15),15)
-    c:label(479,y,86,43,code(v,m),13,"dim")
+    fit(c,315,y,157,43,m.map,15)
+    fit(c,479,y,86,43,code(v,m),13,"dim")
     U.outcome(c,576,y+9,m)
-    right(c,671,y,109,43,v.digits(m.killingBlows).." KB",15,"sub")
-    right(c,788,y,127,43,v.honorText(m).." honor",15)
-    right(c,921,y,98,43,v.digits(m.rp).." RP",15,"accent")
-    right(c,1027,y,82,43,v.clock(m.duration),14,"sub")
-    right(c,1124,y,123,43,v.stamp(m.ended),14,"dim")
+    fit(c,671,y,109,43,v.digits(m.killingBlows).." KB",15,"sub","RIGHT")
+    fit(c,788,y,127,43,v.honorText(m).." honor",15,nil,"RIGHT")
+    fit(c,921,y,98,43,v.digits(m.rp).." RP",15,"accent","RIGHT")
+    fit(c,1027,y,82,43,v.clock(m.duration),14,"sub","RIGHT")
+    fit(c,1124,y,123,43,v.stamp(m.ended),14,"dim","RIGHT")
     c:hit(236,y,1024,43,open,hint(v,m))
     save(c,v,1267,y+6,m)
 end
@@ -66,16 +66,15 @@ local function open(v,rows,i)
         v.match(rows[i],v.focus,{sequence=rows,at=i,saved=v.view.saved})
     end
 end
-local function list(c,v,rows)
-    local a,b=U.slice(c,v,"list",rows,12)
-    c:rect(236,151,1064,36,"nav")
-    c:label(249,151,208,36,"Battleground",14,"dim")
-    c:label(479,151,89,36,"ID",14,"dim")
-    c:label(590,151,94,36,"Result",14,"dim")
+local function list(c,v,rows,a,b)
+    c:rect(236,150,1064,34,"nav")
+    c:label(249,150,208,34,"Battleground",13,"dim")
+    c:label(479,150,89,34,"ID",13,"dim")
+    mid(c,576,150,73,34,"Result",13,"dim")
     for _,col in ipairs({{780,"Final blows"},{915,"Honor"},{1019,"RP"},{1109,"Duration"},{1247,"Played"}}) do
-        right(c,col[1]-86,151,86,36,col[2],14,"dim")
+        right(c,col[1]-86,150,86,34,col[2],13,"dim")
     end
-    for i=a,b do U.row(c,v,187+(i-a)*43,rows[i],open(v,rows,i)) end
+    for i=a,b do U.row(c,v,184+(i-a)*43,rows[i],open(v,rows,i)) end
 end
 
 function pages.history(c,v)
@@ -94,36 +93,41 @@ function pages.history(c,v)
         v.resetPages()
     end)
     button(c,1149,84,151,"Reset filters",function() v.history(nil,{saved=view.saved}) end)
-    rule(c,208,135,1120)
+    U.toolbar(c)
     local rows=filtered(v)
+    local a,b=U.slice(c,v,"list",rows,12)
     if #rows==0 then
         U.empty(c,236,342,1064,view.saved and "No bookmarks in this view" or "No matches in this view",
             view.saved and "Use the bookmark beside any match to save it." or "Try another search, period or result.")
     else
-        list(c,v,rows)
+        list(c,v,rows,a,b)
     end
-    rule(c,208,710,1120)
     button(c,236,726,148,"Export CSV",function() v.run("export") end,false,"Export all recorded matches")
-    c:label(404,721,669,40,#rows.." matching   /   "..v.periods[v.period].."     •     Select a match for the full report",15,"dim")
+    c:label(400,726,669,34,#rows.." matching   /   "..v.periods[v.period].."     •     Select a match for the full report",14,"dim")
 end
 
+local columns={{"killingBlows","KB",60},{"honorableKills","HK",60},{"deaths","Deaths",74},
+    {"damageDone","Damage",108},{"healingDone","Healing",108},{"honorGained","Honor",90}}
 local function roster(c,v)
-    tabs(c,238,285,300,v.teams,v.team,v.setTeam)
+    tabs(c,236,266,300,v.teams,v.team,v.setTeam)
     local a,b,prev,more=v.slice("roster",v.roster,10)
-    U.pager(c,790,287,#v.roster,a,b,prev,more)
+    U.pager(c,791,268,#v.roster,a,b,prev,more)
     local function row(y,r)
-        c:label(248,y,194,33,r and r.name or "Player",15,r and (r.faction==1 and "blue" or "red") or "dim")
-        for i,key in ipairs({"killingBlows","honorableKills","deaths","damageDone","healingDone","honorGained"}) do
-            local label=({"KB","HK","Deaths","Damage","Healing","Honor"})[i]
-            right(c,444+(i-1)*87,y,82,33,r and v.digits(r[key]) or label,15,r and "text" or "dim")
+        local h,size=r and 40 or 34,r and 15 or 13
+        fit(c,248,y,202,h,r and r.name or "Player",size,r and (r.faction==1 and "blue" or "red") or "dim")
+        local x=462
+        for _,col in ipairs(columns) do
+            fit(c,x,y,col[3],h,r and v.digits(r[col[1]]) or col[2],size,r and "text" or "dim","RIGHT")
+            x=x+col[3]
         end
     end
-    row(338)
+    c:rect(236,316,738,34,"nav")
+    row(316)
     for i=a,b do
-        local y,r=372+(i-a)*36,v.roster[i]
+        local y,r=350+(i-a)*40,v.roster[i]
         rule(c,236,y,738)
         row(y,r)
-        c:hit(236,y,738,36,nil,r.tip)
+        c:hit(236,y,738,40,nil,r.tip)
     end
     if #v.roster==0 then mid(c,236,436,738,60,"No scoreboard saved for this team",18,"dim") end
 end
@@ -140,43 +144,45 @@ function pages.match(c,v)
         if not i or not seq[i] then return end
         return function() v.match(seq[i],v.focus,{sequence=seq,at=i,tab=view.tab,saved=view.saved}) end
     end
-    cover(c,e,236,90,160,103,10)
-    c:label(421,91,456,46,m.map,29)
-    c:label(422,142,517,32,code(v,m).."     /     "..v.stamp(m.ended).."     /     "..v.clock(m.duration).." elapsed",16,"dim")
-    U.outcome(c,890,110,m)
-    tabs(c,236,219,480,{"Scoreboard","Timeline","Equipment"},view.tab or 1,function(i) view.tab=i; v.refresh() end)
-    icon(c,893,220,"Left",jump(-1),"Previous match")
-    icon(c,939,220,"Right",jump(1),"Next match")
-    rule(c,236,267,737)
+    cover(c,e,236,84,152,96,10)
+    fit(c,408,94,460,40,m.map,26)
+    fit(c,408,136,550,28,code(v,m).."    /    "..v.stamp(m.ended).."    /    "..v.clock(m.duration).." elapsed",15,"dim")
+    U.outcome(c,901,102,m)
+    tabs(c,236,200,480,{"Scoreboard","Timeline","Equipment"},view.tab or 1,function(i) view.tab=i; v.refresh() end)
+    icon(c,899,202,"Left",jump(-1),"Previous match")
+    icon(c,943,202,"Right",jump(1),"Next match")
+    rule(c,236,250,738)
     if view.tab==2 then
         local a,b,prev,more=v.slice("events",v.timeline,10)
-        U.pager(c,790,287,#v.timeline,a,b,prev,more)
+        U.pager(c,791,268,#v.timeline,a,b,prev,more)
+        c:label(236,266,480,34,"Battle events",19)
         for i=a,b do
-            local r,y=v.timeline[i],334+(i-a)*40
-            c:label(248,y,88,39,r.when,16,"accent")
-            c:label(344,y,624,39,r.text,16)
-            rule(c,236,y+39,737)
-            c:hit(236,y,736,39,nil,r.text)
+            local r,y=v.timeline[i],316+(i-a)*43
+            rule(c,236,y,738)
+            c:label(248,y,88,43,r.when,14,"accent")
+            fit(c,348,y,614,43,r.text,15)
+            c:hit(236,y,738,43,nil,r.text)
         end
-        if b<a then mid(c,236,431,737,50,"No events recorded",18,"dim") end
+        if b<a then mid(c,236,431,738,50,"No events recorded",18,"dim") end
     elseif view.tab==3 then
-        c:label(238,291,723,38,#v.loadout>0 and "Equipped at entry" or "No equipment saved",19)
-        for i,id in ipairs(v.loadout) do c:item(245+(i-1)%7*105,360+floor((i-1)/7)*111,83,id) end
+        c:label(236,266,738,34,#v.loadout>0 and "Equipped at entry" or "No equipment saved",19)
+        for i,id in ipairs(v.loadout) do c:item(237+(i-1)%7*108,316+floor((i-1)/7)*108,88,id) end
     else roster(c,v) end
-    frame(c,996,89,304,653,"faint")
-    c:label(1016,107,180,35,"Properties",20)
-    save(c,v,1249,109,m)
+    frame(c,990,84,310,668,"faint")
+    c:label(1010,100,210,34,"Properties",19)
+    save(c,v,1250,102,m)
+    rule(c,1010,146,270)
     local fields={{"Result",m.result},{"Duration",v.clock(m.duration)},{"Queue",v.clock(m.wait)},
         {"Final blows",m.killingBlows},{"Honor kills",m.honorableKills},{"Deaths",m.deaths},
         {"Damage",m.damageDone},{"Healing",m.healingDone},{"Honor",v.honorText(m)},{"Rank points",m.rp},{"Reputation",m.repGained}}
     for i,p in ipairs(fields) do
-        local y=161+(i-1)*38
-        if i==4 or i==9 then rule(c,1016,y,261) end
-        c:label(1016,y,129,38,p[1],15,"dim")
-        right(c,1147,y,130,38,type(p[2])=="number" and v.digits(p[2]) or p[2],16,i==9 and "accent" or "text")
+        local y=154+(i-1)*38+(i>=4 and 12 or 0)+(i>=9 and 12 or 0)
+        if i==4 or i==9 then rule(c,1010,y-6,270) end
+        c:label(1010,y,124,38,p[1],14,"dim")
+        fit(c,1142,y,138,38,type(p[2])=="number" and v.digits(p[2]) or p[2],15,i==9 and "accent" or "text","RIGHT")
     end
-    c:label(1016,586,261,27,"Hover for rewards and objectives",14,"dim")
-    c:hit(1011,154,274,463,nil,v.matchTip)
-    button(c,1016,632,262,"Map details",function() v.map(e) end)
-    button(c,1016,682,262,"Back to previous view",v.back,true)
+    fit(c,1010,601,270,27,"Hover for rewards and objectives",13,"dim")
+    c:hit(1006,154,278,474,nil,v.matchTip)
+    button(c,1010,652,270,"Map details",function() v.map(e) end)
+    button(c,1010,698,270,"Back to previous view",v.back,true)
 end

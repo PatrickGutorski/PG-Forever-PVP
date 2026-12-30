@@ -85,6 +85,9 @@ local function search(x,y,w,h,hint)
         prompt=box:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
         prompts[box]=prompt
         prompt:SetPoint("LEFT",6,0)
+        local font=P.UI.font or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+        box:SetFont(font,15,"")
+        prompt:SetFont(font,14,"")
         if P.design.light then prompt:SetTextColor(P.UI.rgb("dim"))
         else prompt:SetTextColor(.75,.78,.79) end
         box:SetScript("OnEditFocusGained",function() prompt:Hide() end)

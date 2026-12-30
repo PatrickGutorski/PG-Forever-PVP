@@ -95,7 +95,7 @@ local function fixture()
 end
 local function explore()
     home()
-    for _,page in ipairs({"maps","history","gear","quests","world","settings","designs"}) do
+    for _,page in ipairs({"maps","history","gear","quests","world","settings","designs","characters","records"}) do
         model.go(page)
         assert(model.page==page)
         if page=="designs" then
@@ -155,19 +155,19 @@ local function inspectMatch()
     assert(model.page=="history")
     home()
 end
-local function liveLabel(text)
+local function labelFor(text)
     local labels=P.window.ui.pools.text
     for i=1,labels.used do
         if labels[i].text==text then return labels[i] end
     end
-    error("Missing live label "..text)
+    error("Missing label "..text)
 end
 
 local function checkLive(live,scene)
     -- The prior battleground's scoreboard must not leak into a new match.
-    local statsTop=-liveLabel("KB").y
-    assert(statsTop>192 and statsTop+60 < -liveLabel("Team composition").y)
-    liveLabel("Warrior")
+    local statsTop=-labelFor("KB").y
+    assert(statsTop>192 and statsTop+60 < -labelFor("Team composition").y)
+    labelFor("Warrior")
     local empty=model.context.composition
     assert(empty.sides[1].total==0 and empty.classes[3].left=="—")
     P.teamMatch,P.teamRows=live,{
@@ -181,7 +181,7 @@ local function checkLive(live,scene)
     assert(t.sides[1].total==2 and t.sides[1].average=="8.5" and t.sides[2].average=="6.0")
     assert(t.peak==2 and t.classes[3].left==2 and t.classes[3].right=="—")
     assert(t.classes[5].left==0 and t.classes[5].right==1)
-    liveLabel("Avg. rank   8.5")
+    labelFor("Avg. rank   8.5")
     local nodes=model.context.nodes
     local labels=P.window.ui.pools.text
     for j=1,labels.used do
@@ -189,34 +189,34 @@ local function checkLive(live,scene)
         assert(labels[j].text~="Under assault" and labels[j].text~="Other objectives")
     end
     if scene=="Basin" then
-        assert(liveLabel("Stables").x<570 and liveLabel("Farm").x>570)
+        assert(labelFor("Stables").x<570 and labelFor("Farm").x>570)
         assert(nodes[3].attacker=="Horde" and not nodes[3].faction)
-        assert(liveLabel("Lumber Mill").x>570)
-        assert(liveLabel("Contested   "..nodes[3].status).y==liveLabel("Lumber Mill").y)
+        assert(labelFor("Lumber Mill").x>570)
+        assert(labelFor("Contested   "..nodes[3].status).y==labelFor("Lumber Mill").y)
         live.nodes[3].side,live.nodes[3].ends="Alliance",nil
         P.refresh()
-        assert(liveLabel("Lumber Mill").x<570 and liveLabel("Contested").x<570)
+        assert(labelFor("Lumber Mill").x<570 and labelFor("Contested").x<570)
         live.nodes[3].state,live.nodes[3].ends,live.nodes[3].side="Horde",nil,nil
         P.refresh()
-        assert(liveLabel("Lumber Mill").x>570)
+        assert(labelFor("Lumber Mill").x>570)
         live.nodes[3].state="Neutral"
         P.refresh()
-        assert(liveLabel("Lumber Mill").x>570 and liveLabel("Neutral").y==liveLabel("Lumber Mill").y)
+        assert(labelFor("Lumber Mill").x>570 and labelFor("Neutral").y==labelFor("Lumber Mill").y)
     elseif scene=="Pines" then
-        assert(liveLabel("Alliance flag").x<570 and liveLabel("Horde flag").x>570)
-        assert(liveLabel("Taken by Horde").x<570 and liveLabel("Taken by Alliance").x>570)
+        assert(labelFor("Alliance flag").x<570 and labelFor("Horde flag").x>570)
+        assert(labelFor("Taken by Horde").x<570 and labelFor("Taken by Alliance").x>570)
     elseif scene=="Isles" then
-        assert(nodes[5].faction=="Alliance" and liveLabel("Center flag").x<570)
+        assert(nodes[5].faction=="Alliance" and labelFor("Center flag").x<570)
     elseif scene=="Frost" then
         assert(not nodes[2].faction and nodes[3].attacker=="Horde")
-        assert(liveLabel(nodes[2].name).x<570 and liveLabel(nodes[7].name).x>570)
-        assert(liveLabel(nodes[3].name).x>570 and liveLabel(nodes[6].name).x<570)
-        assert(not nodes[12].homeFaction and liveLabel(nodes[12].name).x<570)
+        assert(labelFor(nodes[2].name).x<570 and labelFor(nodes[7].name).x>570)
+        assert(labelFor(nodes[3].name).x>570 and labelFor(nodes[6].name).x<570)
+        assert(not nodes[12].homeFaction and labelFor(nodes[12].name).x<570)
         for _,state in ipairs({"Unknown","Alliance","Horde"}) do
             for _,n in ipairs(live.nodes) do n.state,n.ends,n.side=state,nil,nil end
             P.refresh()
-            liveLabel("Team composition")
-            for _,n in ipairs(live.nodes) do liveLabel(n.name) end
+            labelFor("Team composition")
+            for _,n in ipairs(live.nodes) do labelFor(n.name) end
         end
     end
 end
@@ -227,7 +227,7 @@ local function checkCards(compare)
         local function expect(text)
             for j=1,labels.used do
                 local l=labels[j]
-                if l.x>=x and l.x<x+254 and -l.y>=(compare and 455 or 430) and -l.y<(compare and 598 or 582) and l.text==text then return l end
+                if l.x>=x and l.x<x+254 and -l.y>=(compare and 445 or 430) and -l.y<(compare and 588 or 582) and l.text==text then return l end
             end
             error(e.name.." missing "..text)
         end
@@ -259,6 +259,9 @@ local function checkStudio()
     checkCards(false)
     click(1190,353)
     checkCards(true)
+    local compare=labelFor("Compare battlegrounds")
+    assert(compare.font==20 and compare.y==labelFor(model.queued and "Including queues" or "Battle time only").y)
+    assert(labelFor("Reports").y==labelFor("Map details").y)
     model.toggleQueue()
     checkCards(true)
     model.toggleQueue()
@@ -273,6 +276,8 @@ local function checkStudio()
     assert(model.view.pick==2)
     click(94,425,"RightButton") -- Quick Launch map details
     assert(model.page=="maps" and model.focus.scene=="Basin")
+    local bests,activity=labelFor("Personal bests"),labelFor("Recorded activity")
+    assert(bests.y==activity.y and bests.height==48 and bests.font==activity.font)
     click(346,335)
     assert(model.page=="gear" and model.scope=="maps")
     home()
@@ -296,12 +301,18 @@ local function checkStudio()
     assert(model.view.saved)
     click(61,131) -- All matches
     assert(not model.view.saved)
+    assert(P.world.search.font==15)
+    assert(labelFor("All battlegrounds").y==labelFor("Reset filters").y)
+    local lastRow=labelFor("DI-12")
+    assert(-lastRow.y+lastRow.height<=710 and -labelFor("Export CSV").y>710)
     click(805,205)
     assert(model.m==character.matches[23] and #model.view.sequence==23)
-    click(459,234)
-    click(956,236)
+    assert(labelFor("Player").y==labelFor("Healing").y)
+    assert(labelFor("Damage").width>labelFor("KB").width)
+    click(459,217)
+    click(956,217)
     assert(model.m==character.matches[22] and model.view.tab==2)
-    click(644,238)
+    click(644,217)
     assert(model.view.tab==3)
     model.back()
     assert(model.page=="history")
@@ -373,10 +384,10 @@ local function checkStudio()
     }
     P.render()
     assert(model.context.kind=="queue" and model.context.map.scene=="Basin")
-    assert(liveLabel("Weekly quests").width>=130)
-    local waited,estimate=liveLabel("00:44"),liveLabel("04:46")
-    assert(waited.x==liveLabel("Waited").x and estimate.x==liveLabel("Estimate").x)
-    assert(waited.y==estimate.y and -waited.y+waited.height<=-liveLabel("Battlegrounds").y)
+    assert(labelFor("Weekly quests").width>=130)
+    local waited,estimate=labelFor("00:44"),labelFor("04:46")
+    assert(waited.x==labelFor("Waited").x and estimate.x==labelFor("Estimate").x)
+    assert(waited.y==estimate.y and -waited.y+waited.height<=-labelFor("Battlegrounds").y)
     click(365,285)
     assert(model.m==character.matches[22])
     P.queues={}
@@ -411,7 +422,9 @@ local function checkStudio()
     click(86,277)
     click(1031,358)
     assert(model.enemies[1].reason==model.reasons[1])
-    click(1062,633)
+    local lastReason=labelFor(model.reasons[#model.reasons])
+    assert(-lastReason.y+lastReason.height < -labelFor("Remove mark").y)
+    click(1062,661)
     assert(not model.enemies[1].reason)
     home()
     assert(model.s==s and model.context.kind=="field")
