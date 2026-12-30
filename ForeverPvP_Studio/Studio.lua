@@ -205,7 +205,7 @@ function U.empty(c,x,y,w,label,hint)
     mid(c,x,y+34,w,26,hint,15,"dim")
 end
 U.mid,U.right,U.rule,U.frame=mid,right,rule,frame
-U.art,U.cover,U.landscape=art,cover,landscape
+U.art,U.cover,U.landscape,U.corners=art,cover,landscape,corners
 U.icon,U.button,U.tabs,U.pager=icon,button,tabs,pager
 
 local function sidebar(c,v)
@@ -261,34 +261,25 @@ end
 local titles={home="Now",maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
     gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}
 local areas={city="In the capital",field="In the field",queue="In queue",live="Live battle",result="Battle complete"}
-local function searchField(c,v,x,w,hint)
-    frame(c,x,15,w,34,"faint")
-    art(c,"Search",x+13,24,15,15,"dim",1)
-    if hint then v.search(x+29,15,w-32,34,hint)
-    else
-        c:label(x+39,15,w-57,34,"Search matches",15,"dim")
-        c:hit(x,15,w,34,function() v.go("history",true) end)
-    end
-end
 local function header(c,v)
     local p=v.page
     local title=p=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[p]
     if p~="home" then icon(c,226,16,"Left",v.back,"Back") end
-    local quests=p=="quests"
-    c:label(p=="home" and 236 or 270,8,p=="home" and 70 or quests and 174 or 207,47,title,21)
-    local x=p=="home" and 310 or quests and 452 or 492
+    c:label(p=="home" and 236 or 270,8,p=="home" and 70 or 207,47,title,21)
+    local x=p=="home" and 310 or 492
     c:art("Disc",x,28,8,8,v.offline and "dim" or v.context.kind=="live" and "red" or "mint")
-    fit(c,x+16,12,quests and 124 or 164,39,v.offline and "Saved profile" or areas[v.context.kind],14,"dim")
-    if quests then
-        searchField(c,v,604,188,"Search quests")
-        U.questControls(c,v)
+    c:label(x+16,12,164,39,v.offline and "Saved profile" or areas[v.context.kind],14,"dim")
+    local hint=({history="Map, date, result or ID",gear="Search items or ID",world="Search players"})[p]
+    frame(c,720,15,257,34,"faint")
+    art(c,"Search",733,24,15,15,"dim",1)
+    if hint then v.search(749,15,225,34,hint)
     else
-        local hint=({history="Map, date, result or ID",gear="Search items or ID",world="Search players"})[p]
-        searchField(c,v,720,257,hint)
-        icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
-        fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")
-        icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
+        c:label(759,15,200,34,"Search matches",15,"dim")
+        c:hit(720,15,257,34,function() v.go("history",true) end)
     end
+    icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
+    fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")
+    icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
     c:rect(1155,20,1,24,"track")
     icon(c,1174,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")
     icon(c,1221,16,"BattleHUD",function() v.go("designs") end,"Change interface")

@@ -314,42 +314,21 @@ local function checkQuests()
         IsOnQuest=function(id) return id==96919 end,
         GetQuestObjectives=function() return {{numRequired=25,numFulfilled=0}} end,
     }
-    local function weeks(expected)
-        local labels,shown=P.window.ui.pools.text,{}
-        for i=1,labels.used do
-            local text=labels[i].text
-            assert(not text:find("Field of Honor",1,true))
-            if text:match("^Week %d+$") then shown[#shown+1]=text:sub(6) end
-        end
-        assert(table.concat(shown,",")==expected,table.concat(shown,","))
-    end
-    local function filter(nextLabel,current)
-        click(880,30)
-        selectFilter(nextLabel,current)
-    end
     model.go("quests")
-    assert(P.world.search:IsShown() and labelFor("Week 8").y==labelFor("0 / 25").y)
-    weeks("8,9,10")
-    filter("Completed","Open & current")
-    weeks("1,2,3,4,5,6,7")
-    filter("All quests","Completed")
-    weeks("8,9,10,1,2,3,4,5,6,7")
-    P.world.search:SetText("ALTERAC")
-    P.interface.searchChanged()
-    weeks("9")
-    P.world.search:SetText("")
-    P.interface.searchChanged()
-    filter("Current only","All quests")
-    weeks("8")
-    C_QuestLog.IsOnQuest=function(id) return id==96919 or id==96921 end
-    C_QuestLog.ReadyForTurnIn=function(id) return id==96921 end
-    P.refresh()
-    weeks("10,8")
-    labelFor("Ready to turn in")
-    C_QuestLog.IsQuestFlaggedCompleted=function() return true end
-    P.refresh()
-    weeks("")
-    labelFor("No quests in this view")
+    labelFor("Field of Honor     /     7 / 10 completed")
+    labelFor("Show quest giver")
+    assert(not P.world.search:IsShown())
+    assert(labelFor("Week 8").y==labelFor("0 / 25").y)
+    local previous
+    for i=1,10 do
+        local row=labelFor("Week "..i)
+        assert(row.height<=48 and -row.y+row.height<=750)
+        assert(not previous or previous.y>row.y)
+        previous=row
+    end
+    P.interface.scroll(-1)
+    assert(labelFor("Week 1").y==-150)
+    labelFor("Week 10")
     C_QuestLog=prior
     home()
 end
