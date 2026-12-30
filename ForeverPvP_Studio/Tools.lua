@@ -107,8 +107,14 @@ end
 
 function pages.gear(c,v)
     U.toolbar(c)
-    tabs(c,236,84,600,{"Rank","Honor","Epic sets","Wishlist","Faction"},({ranks=1,honor=2,sets=3,favorites=4,maps=5})[v.scope],
-        function(i) v.rewards(({"ranks","honor","sets","favorites","maps"})[i]) end)
+    local wishlist=v.scope=="favorites"
+    if wishlist then
+        fit(c,236,84,875,34,v.favoriteCost,16,"accent")
+        c:hit(236,84,875,34,nil,v.favoriteTip)
+    else
+        tabs(c,236,84,600,{"Rank","Honor","Epic sets","Faction"},({ranks=1,honor=2,sets=3,maps=4})[v.scope],
+            function(i) v.rewards(({"ranks","honor","sets","maps"})[i]) end)
+    end
     if v.scope=="maps" then
         local maps,selected={}
         for i,entry in ipairs(v.maps) do
@@ -119,17 +125,14 @@ function pages.gear(c,v)
     end
     button(c,1141,84,159,"Reset filters",v.resetFilters)
     for i,f in ipairs(v.filters) do
-        local y=150+(i-1)*68
-        c:label(236,y+6,200,22,f.label,13,"dim")
-        fit(c,236,y+28,186,30,f.value,15)
-        c:icon("Right",432,y+37,12,"dim")
-        rule(c,236,y+67,212)
-        c:hit(236,y,212,67,f.change,f.tip)
+        local y=150+(i-1)*76
+        c:label(236,y,212,22,f.label,13,"dim")
+        U.dropdown(c,v,236,y+26,212,f.options,f.selected,f.choose)
     end
-    button(c,236,654,212,"View wishlist",function() v.rewards("favorites") end,false,v.favoriteTip)
     c:rect(468,150,1,548,"line")
-    fit(c,488,150,812,34,v.favoriteCost,16,"accent")
-    c:hit(488,150,812,34,nil,v.favoriteTip)
+    c:label(488,150,344,34,"Item",13,"dim")
+    c:label(888,150,264,34,"Cost",13,"dim")
+    right(c,1180,150,110,34,#v.items==1 and "1 item" or #v.items.." items",13,"dim")
     local a,b=U.slice(c,v,"gear",v.items,12)
     for i=a,b do
         local item,y=v.items[i],188+(i-a)*U.itemRowHeight
@@ -142,7 +145,9 @@ function pages.gear(c,v)
         for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
         icon(c,1265,y+6,item.saved and "Check" or "Plus",item.favorite,item.saved and "Remove from wishlist" or "Add to wishlist",item.saved and "accent" or "sub")
     end
-    if b<a then U.empty(c,491,378,801,"No items in this view","Change the filters or save items using the plus button.") end
+    if b<a then
+        U.empty(c,491,378,801,"No items in this view",wishlist and "Change the filters or save items using the plus button." or "Try another search or reset your filters.")
+    end
 end
 function pages.world(c,v)
     U.toolbar(c)

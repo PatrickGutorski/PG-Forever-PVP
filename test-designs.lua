@@ -130,14 +130,16 @@ local function selectFilter(name,current)
         local t=textures[i]
         if t.texturePath:match("Check%.tga$") then
             assert(not checked)
-            checked=t.y
+            checked=t
         end
     end
     assert(checked)
     for i=1,labels.used do
         local label=labels[i]
         if label.text==name then option=hits[i] end
-        assert((checked<=label.y and checked>label.y-label.height)==(label.text==current))
+        local h=hits[i]
+        local marked=checked.x>=h.x and checked.x<h.x+h.width and checked.y<=h.y and checked.y>h.y-h.height
+        assert(marked==(label.text==current))
     end
     assert(option,name)
     option.scripts.OnClick(option,"LeftButton")
@@ -155,10 +157,10 @@ local function inspectMatch()
     assert(model.page=="history")
     home()
 end
-local function labelFor(text)
+local function labelFor(text,minX)
     local labels=P.window.ui.pools.text
     for i=1,labels.used do
-        if labels[i].text==text then return labels[i] end
+        if labels[i].text==text and (not minX or labels[i].x>=minX) then return labels[i] end
     end
     error("Missing label "..text)
 end
@@ -408,19 +410,28 @@ local function checkStudio()
     assert(model.m==character.matches[22])
     model.back()
     assert(model.view.pick==2)
-    click(94,425,"RightButton") -- Quick Launch map details
+    click(94,170) -- Battlegrounds
+    assert(model.page=="maps" and not model.focus)
+    click(570,474) -- Map details
     assert(model.page=="maps" and model.focus.scene=="Basin")
     local bests,activity=labelFor("Personal bests"),labelFor("Recorded activity")
     assert(bests.y==activity.y and bests.height==48 and bests.font==activity.font)
     click(346,335)
     assert(model.page=="gear" and model.scope=="maps")
     home()
-    click(95,423) -- Latest report
-    assert(model.m==character.matches[22])
-    model.back()
+    click(95,441)
+    assert(model.page=="records")
+    click(95,485)
+    assert(model.page=="quests")
+    click(95,657)
+    assert(model.page=="settings")
+    click(95,729)
+    assert(model.page=="characters")
+    click(95,127)
+    assert(model.page=="home")
     click(1285,650)
     assert(character.matches[23].bookmarked)
-    click(82,163)
+    click(82,350)
     assert(model.page=="history" and model.view.saved)
     click(650,99)
     selectFilter("Warsong Gulch","All battlegrounds")
@@ -433,7 +444,7 @@ local function checkStudio()
     assert(not character.matches[23].bookmarked)
     model.back()
     assert(model.view.saved)
-    click(61,131) -- All matches
+    click(61,305) -- All matches
     assert(not model.view.saved)
     assert(P.world.search.font==15)
     assert(labelFor("All battlegrounds").y==labelFor("Reset filters").y)
@@ -522,7 +533,7 @@ local function checkStudio()
     assert(labelFor("Weekly quests").width>=130)
     local waited,estimate=labelFor("00:44"),labelFor("04:46")
     assert(waited.x==labelFor("Waited").x and estimate.x==labelFor("Estimate").x)
-    assert(waited.y==estimate.y and -waited.y+waited.height<=-labelFor("Battlegrounds").y)
+    assert(waited.y==estimate.y and -waited.y+waited.height<=-labelFor("Battlegrounds",208).y)
     click(365,285)
     assert(model.m==character.matches[22])
     P.queues={}
@@ -554,7 +565,7 @@ local function checkStudio()
     P.summary=nil
     P.queues,GetRealZoneText=queues,getZone
     home()
-    click(86,277)
+    click(86,217)
     click(1031,358)
     assert(model.enemies[1].reason==model.reasons[1])
     local lastReason=labelFor(model.reasons[#model.reasons])
@@ -596,6 +607,61 @@ local function hudTool(tip)
     end
     error("Missing HUD control "..tip)
 end
+local function checkGearFilters()
+    local function choose(label,current,choice)
+        local y=-labelFor(label,208).y+26
+        click(300,y+17)
+        local menu=P.window.filterMenu
+        assert(menu:IsShown() and y+38+menu.height<=model.h)
+        if label=="Slot" then assert(menu.width==424 and menu.ui.pools.hits.used==16) end
+        P.refresh() -- A periodic dashboard refresh leaves the popup usable.
+        selectFilter(choice,current)
+    end
+    local function verifyPage(wishlist)
+        assert((model.scope=="favorites")==wishlist)
+        assert((model.favoriteCost~=nil)==wishlist)
+        local labels=P.window.ui.pools.text
+        for i=1,labels.used do
+            local l=labels[i]
+            assert(l.text~="QUICK LAUNCH" and l.text~="View wishlist")
+            if l.x>=208 then
+                assert(l.text~="Wishlist" or wishlist and -l.y<64)
+                if wishlist then assert(l.text~="Faction" and l.text~="Epic sets") end
+            end
+        end
+    end
+    click(95,530)
+    verifyPage(false)
+    choose("Class","Mage","Priest")
+    choose("Specialization","All specs","Shadow")
+    choose("Slot","All slots","Weapons")
+    choose("Affordable","Off","On")
+    local rewards=character.gearFilters
+    assert(rewards.spec=="Shadow" and rewards.slot==14 and rewards.afford)
+    click(95,572)
+    verifyPage(true)
+    assert(character.wishlistFilters~=rewards)
+    choose("Class","Mage","Druid")
+    choose("Specialization","All specs","Feral")
+    choose("Slot","All slots","Head")
+    choose("Unlocked","Off","On")
+    local wishlist=character.wishlistFilters
+    assert(wishlist.spec=="Feral" and wishlist.slot==2 and wishlist.unlocked and not wishlist.afford)
+    click(95,530)
+    labelFor("Shadow")
+    labelFor("Weapons")
+    click(1190,99)
+    assert(not rewards.slot and not rewards.spec and not rewards.afford)
+    click(95,572)
+    labelFor("Feral")
+    labelFor("Head")
+    choose("Class","Druid","All classes")
+    assert(wishlist.classIndex==0 and not wishlist.spec)
+    click(1190,99)
+    assert(not wishlist.unlocked and not wishlist.slot and not wishlist.classIndex)
+    assert(not rewards.classIndex and not rewards.unlocked)
+end
+
 local function checkDesign(title)
     cmd("ui "..title)
     assert(P.design.title==title and P.cfg.design==title:lower() and model.page=="home")
@@ -627,6 +693,7 @@ local function checkDesign(title)
     model.world(3)
     model.enemies[1].encounters()
     assert(model.filtered and model.enemies[1].result=="Victory")
+    checkGearFilters()
     for _,scope in ipairs({"ranks","honor","sets"}) do
         model.rewards(scope)
         assert(#model.items>0,scope)
@@ -661,16 +728,17 @@ local function checkDesign(title)
         click(878,100)
         selectFilter(entry.name,model.maps[math.max(1,i-1)].name)
         assert(model.rewardScene==entry.scene and #model.items>0)
-        assert(model.filters[1].label=="Class" and labelFor("Class").y==-156)
+        assert(model.filters[1].label=="Class" and labelFor("Class").y==-150)
         for _,f in ipairs(model.filters) do assert(f.label~="Source") end
     end
     for _,entry in ipairs(model.maps) do
         model.rewards("maps",entry)
         assert(#model.items>0,entry.name)
-        for i=1,#model.filters do
-            model.filters[i].change("LeftButton")
-            model.filters[i].change("RightButton")
-        end
+        local standing=labelFor("Standing")
+        click(300,42-standing.y)
+        selectFilter("Honored","All rewards")
+        click(300,42-standing.y)
+        selectFilter("All rewards","Honored")
         model.map(entry)
         assert(model.focus.scene==entry.scene)
         model.history(entry)

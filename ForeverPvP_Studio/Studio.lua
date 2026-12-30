@@ -127,20 +127,25 @@ function U.dropdown(c,v,x,y,w,options,selected,choose)
     c:icon("Right",x+w-24,y+11,12,"sub"):SetTexCoord(0,1,1,1,0,0,1,0)
     local trigger
     trigger=c:hit(x,y,w,34,function()
-        local height=8+#options*32
-        local menu=v.filterMenu(trigger,w,height)
+        -- Keep the full equipment slot list inside the dashboard, even below Specialization.
+        local columns=#options>10 and 2 or 1
+        local rows=math.ceil(#options/columns)
+        local width,height=w*columns,8+rows*32
+        local menu=v.filterMenu(trigger,width,height)
         if not menu then return end
         local ui=menu.ui
         ui:begin()
-        frame(ui,0,0,w,height)
+        frame(ui,0,0,width,height)
+        if columns==2 then ui:rect(w,8,1,height-16,"line") end
         for i,label in ipairs(options) do
-            local top=4+(i-1)*32
+            local left=floor((i-1)/rows)*w
+            local top=4+(i-1)%rows*32
             if i==selected then
-                ui:card(4,top,w-8,32,"active")
-                ui:icon("Check",w-25,top+9,14,"accent")
+                ui:card(left+4,top,w-8,32,"active")
+                ui:icon("Check",left+w-25,top+9,14,"accent")
             end
-            fit(ui,13,top,w-43,32,label,15,i==selected and "accent" or "text")
-            ui:hit(4,top,w-8,32,function()
+            fit(ui,left+13,top,w-43,32,label,15,i==selected and "accent" or "text")
+            ui:hit(left+4,top,w-8,32,function()
                 menu:Hide()
                 if i~=selected then choose(i) end
             end)
@@ -216,47 +221,45 @@ local function sidebar(c,v)
     c:icon("Play",27,24,16,"white")
     c:label(60,11,138,41,"PvP Studio",20)
     c:hit(12,6,181,50,function() v.go("home") end,"Open Now")
+    rule(c,0,63,207)
+    local function section(y,title)
+        c:label(24,y,160,24,title,12,"dim")
+    end
     local function nav(y,t,file,fn,on,count)
         local color=on and "accent" or "sub"
-        if on then c:card(11,y,185,35,"active",-5) end
-        if file=="Bookmark" then art(c,file,24,y+10,14,15,color,1)
-        else c:icon(file,24,y+10,15,color) end
-        fit(c,51,y,count and 85 or 136,35,t,15,color)
-        if count then fit(c,137,y,49,35,count,13,on and "accent" or "dim","RIGHT") end
-        c:hit(11,y,185,35,fn)
+        if on then c:card(11,y,185,38,"active",-5) end
+        if file=="Bookmark" then art(c,file,24,y+11,14,15,color,1)
+        else c:icon(file,24,y+11,16,color) end
+        fit(c,52,y,count and 85 or 136,38,t,15,color)
+        if count then fit(c,138,y,46,38,count,13,on and "accent" or "dim","RIGHT") end
+        c:hit(11,y,185,38,fn)
     end
+    section(80,"BATTLES")
+    nav(110,"Now","Overview",function() v.go("home") end,p=="home")
+    nav(154,"Battlegrounds","Maps",function() v.map() end,p=="maps")
+    nav(198,"World PvP","Players",function() v.world(1) end,p=="world")
+
     local library=p=="history" or p=="match"
-    nav(73,"Now","Overview",function() v.go("home") end,p=="home")
-    nav(111,"Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
-    nav(149,"Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
-    nav(187,"Progress","Ranks",function() v.records() end,p=="records")
-    nav(225,"Weekly quests","Field",function() v.go("quests") end,p=="quests")
-    nav(263,"World PvP","Players",function() v.world(1) end,p=="world")
-    rule(c,19,315,168)
-    c:label(23,328,128,28,"QUICK LAUNCH",13,"dim")
-    icon(c,159,326,"Maps",function() v.map() end,"Compare battlegrounds")
-    for i,e in ipairs(v.maps) do
-        local y=365+(i-1)*42
-        local recent=e.summary.matches[1]
-        local on=v.focus==e
-        if on then c:card(11,y,185,38,"active",-6) end
-        cover(c,e,22,y+6,26,26,5,on and "active" or "nav")
-        fit(c,57,y,134,38,e.name,14,on and "accent" or "sub")
-        c:hit(11,y,185,38,function(b)
-            if recent and b~="RightButton" then v.match(recent,e) else v.map(e) end
-        end,recent and "Latest match • "..v.stamp(recent.ended).."|nRight-click for map details" or "Map details")
-    end
-    rule(c,19,543,168)
-    nav(560,"Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
-    nav(598,"Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
-    nav(662,"Settings","Settings",function() v.settings(1) end,p=="settings")
-    rule(c,19,706,168)
-    c:art("Disc",18,726,32,32,"active")
-    c:icon("Characters",26,734,16,"accent"):SetDrawLayer("ARTWORK",2)
-    fit(c,58,719,133,23,v.name,15)
-    c:label(58,742,116,21,(v.offline and "Saved  •  " or "").."Rank "..(v.rank or "—"),13,"dim")
-    c:icon("Right",176,746,12,"dim")
-    c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
+    section(258,"HISTORY")
+    nav(288,"Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
+    nav(332,"Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
+
+    section(392,"SEASON")
+    nav(422,"Progress","Ranks",function() v.records() end,p=="records")
+    nav(466,"Weekly quests","Field",function() v.go("quests") end,p=="quests")
+    nav(510,"Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
+    nav(554,"Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
+
+    nav(640,"Settings","Settings",function() v.settings(1) end,p=="settings")
+    rule(c,19,690,168)
+    c:art("Disc",19,711,32,32,"active")
+    c:icon("Characters",27,719,16,"accent"):SetDrawLayer("ARTWORK",2)
+    fit(c,60,704,133,23,v.name,15)
+    fit(c,60,727,112,21,(v.offline and "Saved  •  " or "").."Rank "..(v.rank or "—"),13,"dim")
+    c:icon("Right",176,732,12,"dim")
+    local progress=U.pct(v)
+    if progress then c:bar(19,756,169,4,progress,"accent") end
+    c:hit(11,696,186,75,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
 end
 local titles={home="Now",maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
     gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}

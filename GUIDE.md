@@ -36,7 +36,7 @@ During a battle, **Now** groups objectives by faction. Contested objectives appe
 
 On **Now**, battleground cards show games, wins, win rate, honor and RP per hour of battle time, and reputation progress. **Compare maps** also shows queue times and marks. Toggle **Including queues** there to change the comparison rates.
 
-On **Now**, select a featured map again for details or right-click for history. **Quick Launch** opens the latest report for a map. Right-click that shortcut for map details. Use the bookmark beside any match to save it to **Bookmarks**.
+On **Now**, select a featured map again for details or right-click for history. Choose **Battlegrounds** under **Battles** to compare maps or open their reports. **History** groups Library and Bookmarks. **Season** groups Progress, Weekly quests, Rewards and Wishlist. Use the bookmark beside any match to save it to **Bookmarks**.
 
 Studio and Studio Dark use Original’s game fonts. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from **Sort by**. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
@@ -263,7 +263,9 @@ Choose **Overview** for a compact comparison and drag the banner to move the win
 
 Select a battleground card on Overview or a battleground in Battlegrounds to open Statistics and Match history. In Gear, Battlegrounds only list reputation and quest rewards. Open Gear → Honor & Ranks → Honor gear for purchases with no rank requirement, or All ranks for rank-gated purchases. Mark costs remain visible in both lists. Alterac Valley also has a Quests section.
 
-In Studio, choose Rank, Honor, Epic sets, Wishlist or Faction in the Rewards header. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.
+In Studio, open **Rewards** or **Wishlist** from the sidebar. Each page has its own filter dropdowns and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus or checkmark beside an item to add or remove it. Wishlist totals include saved items hidden by filters.
+
+The **Rewards** header offers Rank, Honor, Epic sets and Faction. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.
 
 In Original, open **Gear** and expand **Honor & Ranks** or **Battlegrounds**. **All ranks** groups rewards by rank. **Epic sets** groups only rank-required epic pieces for the selected class by specialization. Rare prerequisites are listed in **Honor gear**. Classes with a shared set have one group. Honor gear and battleground rewards are grouped by equipment slot. Items without a known slot appear under Other. Click a rank, specialization or slot header to collapse or expand its items. Each character remembers these choices separately for each gear source.
 
