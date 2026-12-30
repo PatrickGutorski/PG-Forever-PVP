@@ -814,8 +814,8 @@ local function makeWheel(toggle,attack)
     local menu=CreateFrame("Frame",nil,toggle,"SecureHandlerShowHideTemplate")
     P.UI.hudLayer(menu,5)
     menu:SetSize(182,182)
-    -- Clamping would shift Cancel away from the cursor near screen edges.
-    menu:SetClampedToScreen(false)
+    -- Keep the cursor anchor unless the outer disc would cross a screen edge.
+    menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
     menu:Hide()
     local function layer(asset,size,r,g,b,level)

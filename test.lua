@@ -3679,7 +3679,7 @@ do
             self.visible=true
             self.anchor="previous"
             setfenv(assert(loadstring(self._onshow)),{self=self})()
-            assert(self.anchor=="$cursor" and not self.clamped)
+            assert(self.anchor=="$cursor" and self.clamped==true)
         end
         function menu:Hide() self.visible=false; setfenv(assert(loadstring(self._onhide)),{self=self})() end
     end
