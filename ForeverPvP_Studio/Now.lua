@@ -277,13 +277,13 @@ function U.mapStats(c,v,e,x,y,pace)
     local top=y+116
     c:card(x+10,top,234,27,"nav",-3)
     if pace.hour or pace.rpHour then
-        local function rate(dx,width,image,n,suffix,tint)
-            c:icon(image,x+dx,top+7,13,tint)
-            local label=c:label(x+dx+18,top,width,27,n and v.digits(n)..suffix or "—",13,tint)
-            c.fitHudText(label,13)
-        end
-        rate(19,98,"Honor",pace.hour," honor/h","gold")
-        rate(142,76,"Ranks",pace.rpHour," RP/h","mint")
+        local honor=pace.hour and v.digits(pace.hour).." honor/h" or "—"
+        local rp=pace.rpHour and v.digits(pace.rpHour).." RP/h" or "—"
+        c:icon("Honor",x+19,top+7,13,"gold")
+        U.fit(c,x+37,top,98,27,honor,13,"gold")
+        local label=U.fit(c,x+160,top,75,27,rp,13,"mint","RIGHT")
+        -- Keep the trophy beside the fitted value as the digit count changes.
+        c:icon("Ranks",x+235-min(75,math.ceil(label:GetStringWidth()))-18,top+7,13,"mint")
     else
         mid(c,x+12,top,230,27,"No timed battles",13,"dim")
     end

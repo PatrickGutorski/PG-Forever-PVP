@@ -263,7 +263,10 @@ local function checkCards(compare)
         else expect("No games played") end
         local pace=compare and e.rates or e.summary
         if pace.hour then expect(model.digits(pace.hour).." honor/h") end
-        if pace.rpHour then expect(model.digits(pace.rpHour).." RP/h") end
+        if pace.rpHour then
+            local rp=expect(model.digits(pace.rpHour).." RP/h")
+            assert(rp.align=="RIGHT" and rp.x+rp.width==x+235)
+        end
         if not pace.hour and not pace.rpHour then expect("No timed battles") end
         if e.rep then
             assert(expect(e.tier).y>expect(e.amount or "Maximum standing").y)
