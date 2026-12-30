@@ -188,6 +188,32 @@ function U.metric(c,x,y,w,k,val,tint)
     fit(c,x,y,w,22,k,14,"dim")
     fit(c,x,y+22,w,32,val,21,tint)
 end
+-- Align missing quantities under the same mark in the price. Thumbnails
+-- leave the entire row available for the item and currency tooltip.
+function U.itemCost(c,x,y,w,item,compact)
+    local marks=item.marks
+    local offset=compact and w-#marks*50 or 152
+    local textWidth=#marks>0 and offset-6 or w
+    fit(c,x,y,textWidth,21,item.price,14,compact and "dim" or "text")
+    if not compact then
+        fit(c,x,y+21,textWidth,18,item.short or item.slot or "",13,item.short and "red" or "dim")
+    end
+    if #marks==0 then return end
+    local span=floor((w-offset)/#marks)
+    local height=compact and 21 or 39
+    local size=compact and 19 or 29
+    for i,mark in ipairs(marks) do
+        local pos=x+offset+(i-1)*span
+        local left,width=pos+size+5,span-size-5
+        c:thumbnail(pos,y+(height-size)/2,size,mark.id)
+        local short=not compact and mark.short
+        fit(c,left,y,width,short and 21 or height,mark.count,14)
+        if short then
+            fit(c,left,y+21,width,18,width<56 and "-"..short or short.." short",13,"red")
+        end
+    end
+end
+
 -- Reports reserve the end of the detail line for the item level.
 U.itemRowHeight=43
 function U.itemRow(c,x,y,w,textWidth,key,title,detail,detailWidth)

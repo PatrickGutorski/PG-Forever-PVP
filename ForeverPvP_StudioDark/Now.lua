@@ -81,7 +81,7 @@ function modes.city(c,v)
             rule(c,998,y,278)
             c:item(998,y+9,35,item.id)
             c.fitHudText(c:label(1045,y+3,196,23,item.name,15),15)
-            c:label(1045,y+26,196,21,item.price,14,"dim")
+            U.itemCost(c,1045,y+26,196,item,true)
             c:hit(1041,y,202,52,nil,item.tip)
             U.icon(c,1249,y+10,item.saved and "Check" or "Plus",item.favorite,"Toggle wishlist","accent")
             count=count+1

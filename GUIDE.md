@@ -267,6 +267,8 @@ Select a battleground card on Overview or a battleground in Battlegrounds to ope
 
 In Studio Dark, open **Rewards** or **Wishlist** from the sidebar. In **Class & specialization**, choose a class on the left for all its specializations or a class and specialization on the right. **All classes** clears the restriction. Each page has its own filters and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus or checkmark beside an item to add or remove it. Wishlist totals include saved items hidden by filters.
 
+The **Marks** column pairs each battleground’s in-game icon with the required quantity. A red number beneath it shows how many more you need. Hover over the row to see the battleground name and exact amounts. Disable **Currency shortages** in Equipment settings to hide the shortfalls.
+
 On **Rewards → Rank**, open **Ranks** to select one or more ranks. The list updates with each click. Click outside the menu to close it. Choose **All ranks** or deselect the last rank to show the full list. Rank selections apply only to this tab.
 
 The **Rewards** header also offers Honor, Epic sets and Faction. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.

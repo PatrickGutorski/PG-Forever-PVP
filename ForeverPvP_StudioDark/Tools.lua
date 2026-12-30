@@ -131,7 +131,8 @@ function pages.gear(c,v)
     end
     c:rect(468,150,1,548,"line")
     c:label(488,150,344,34,"Item",13,"dim")
-    c:label(888,150,264,34,"Cost",13,"dim")
+    c:label(888,150,146,34,"Cost",13,"dim")
+    c:label(1040,150,130,34,"Marks",13,"dim")
     right(c,1180,150,110,34,#v.items==1 and "1 item" or #v.items.." items",13,"dim")
     local a,b=U.slice(c,v,"gear",v.items,12)
     for i=a,b do
@@ -139,8 +140,7 @@ function pages.gear(c,v)
         local requirement=item.requirement..(item.gain and "   •   "..item.gain or "")
         U.itemRow(c,488,y,812,340,item.id,item.name,requirement)
         local edge=#item.components>0 and 1170 or 1252
-        fit(c,888,y+2,edge-888,21,item.price,14)
-        fit(c,888,y+23,edge-888,18,item.short or item.slot or "",13,item.short and "red" or "dim")
+        U.itemCost(c,888,y+2,edge-888,item)
         c:hit(522,y,edge-522,U.itemRowHeight,nil,item.tip)
         for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
         icon(c,1265,y+6,item.saved and "Check" or "Plus",item.favorite,item.saved and "Remove from wishlist" or "Add to wishlist",item.saved and "accent" or "sub")

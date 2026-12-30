@@ -476,26 +476,44 @@ local function gearView(v,preview)
         local name=read(C_Item and C_Item.GetItemInfo or GetItemInfo,e.id)
         if not name then P.UI.requestItem(e.id); name="Item #"..e.id end
         local price=P.rewards.cost(v.d,e)
-        local amounts,short,components={},{},{}
-        local function charge(title,n,have)
-            if not n or n==0 then return end
-            amounts[#amounts+1]=v.digits(n).." "..title
-            if have and have<n then short[#short+1]=v.digits(n-have).." "..title end
+        local amounts,marks,components={},{},{}
+        local showShort=P.cfg.showShort~=false
+        local missing
+        local function addMark(part)
+            if not part or (part.marks or 0)<=0 then return end
+            local map=currency[part.mark]
+            local gap=showShort and map and map.marks and part.marks-map.marks
+            local mark={id=part.mark,count=part.marks,name=(map and map.name.." " or "").."marks"}
+            if gap and gap>0 then mark.short=gap end
+            marks[#marks+1]=mark
         end
         if price then
-            charge("honor",price.honor,v.honor)
-            local mark=currency[price.mark]
-            charge("marks",price.marks,mark and mark.marks)
+            if (price.honor or 0)>0 then
+                amounts[#amounts+1]=v.digits(price.honor).." honor"
+                if showShort and v.honor and v.honor<price.honor then
+                    missing="Missing "..v.digits(price.honor-v.honor).." honor"
+                end
+            end
+            -- A combined price merges identical currencies. Different marks
+            -- must be compared with their own balances, once per unowned part.
+            if price.incomplete then
+                if not price.baseOwned then addMark(price.base) end
+                if not price.sealOwned then addMark(price.seal) end
+            else addMark(price) end
             if (price.money or 0)>0 then amounts[#amounts+1]=catalog.coins(price.money) end
             if price.baseOwned and price.sealOwned then amounts[1]="Both owned" end
         end
-        local cost=#amounts>0 and table.concat(amounts," + ") or e.quest and "Quest reward" or "Price unknown"
+        local cost=table.concat(amounts," + ")
+        if cost=="" then cost=#marks>0 and "Marks only" or e.quest and "Quest reward" or "Price unknown" end
         local req=catalog.requirement(e)
         local spec=P.rewards.specialty[e.id]
         local tip={name,req,catalog.vendor(e) or "Vendor unavailable",cost}
         if spec then tip[#tip+1]=spec end
-        if price and price.incomplete then tip[#tip+1]="Partial price • check each component’s mark requirements" end
-        if price and currency[price.mark] then tip[#tip+1]=currency[price.mark].name.." marks" end
+        for _,mark in ipairs(marks) do
+            local line=mark.name.." • "..mark.count.." required"
+            if mark.short then line=line.." • "..mark.short.." missing" end
+            tip[#tip+1]=line
+        end
         if e.base and e.seal and price then
             components={e.base.id,e.seal[1]}
             for i,key in ipairs({"base","seal"}) do
@@ -513,10 +531,9 @@ local function gearView(v,preview)
         if owned and owned>0 then req="Owned • "..req; tip[#tip+1]="Owned" end
         local gain=P.cfg.showGain~=false and G.gain(e)
         if gain then tip[#tip+1]="+"..gain.." item levels" end
-        local missing=P.cfg.showShort~=false and #short>0 and "Missing "..table.concat(short," + ") or nil
         if missing then tip[#tip+1]=missing end
         v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
-            price=cost,owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,short=missing,saved=not not saved[e.id],
+            price=cost,marks=marks,owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,short=missing,saved=not not saved[e.id],
             components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
     end
 end

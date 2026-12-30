@@ -761,6 +761,71 @@ local function checkRanks()
     assert(#model.items==all and not character.gearFilters.ranks)
 end
 
+local function checkMarkCosts()
+    local prices,honor,favorites=character.gearPrices,character.honor,character.favorites
+    local getCount,getIcon,showShort=C_Item.GetItemCount,C_Item.GetItemIconByID,P.cfg.showShort
+    local bag={[20559]=3,[20560]=0}
+    C_Item.GetItemCount=function(id) return bag[id] end
+    C_Item.GetItemIconByID=function(id) return id+9000 end
+    P.cfg.showShort=true
+    model.rewards("sets")
+    local upgrade=model.items[1]
+    local base,seal=unpack(upgrade.components)
+    assert(base and seal)
+    character.honor=100
+    character.gearPrices={
+        [base]={honor=500,mark=20559,marks=10},
+        [seal]={honor=100,mark=20560,marks=4},
+    }
+    character.favorites={upgrade.id}
+    local function verify()
+        local item=model.items[1]
+        assert(item.id==upgrade.id and item.short=="Missing 500 honor")
+        assert(item.marks[1].count==10 and item.marks[1].short==7)
+        assert(item.marks[2].count==4 and item.marks[2].short==4)
+        assert(item.tip:find("Arathi Basin marks • 10 required • 7 missing",1,true))
+        assert(item.tip:find("Alterac Valley marks • 4 required • 4 missing",1,true))
+        local icons,ids=P.window.ui.pools.item,{}
+        for i=1,icons.used do
+            local t=icons[i]
+            if t.x>=1040 and t.x<1170 and -t.y>=188 and -t.y<231 then ids[#ids+1]=t.texturePath end
+        end
+        assert(#ids==2 and ids[1]==20559+9000 and ids[2]==20560+9000)
+        assert(labelFor("-7",1040).y==labelFor("-4",1040).y)
+    end
+    P.refresh()
+    verify()
+    model.rewards("favorites")
+    verify()
+    P.cfg.showShort=false
+    P.refresh()
+    local item=model.items[1]
+    assert(not item.short and not item.marks[1].short and not item.marks[2].short)
+    assert(#item.marks==2 and not item.tip:find("missing"))
+    P.cfg.showShort=true
+    character.gearPrices[seal].mark=20559
+    P.refresh()
+    item=model.items[1]
+    assert(#item.marks==1 and item.marks[1].count==14 and item.marks[1].short==11)
+    labelFor("11 short",1040)
+    bag[base]=1
+    P.refresh()
+    item=model.items[1]
+    assert(not item.short and item.marks[1].count==4 and item.marks[1].short==1)
+    bag[20559]=nil
+    P.refresh()
+    assert(not model.items[1].marks[1].short)
+    bag[20559]=4
+    P.refresh()
+    assert(not model.items[1].marks[1].short)
+    bag[seal]=1
+    P.refresh()
+    assert(#model.items[1].marks==0 and model.items[1].price=="Both owned")
+    character.gearPrices,character.honor,character.favorites=prices,honor,favorites
+    C_Item.GetItemCount,C_Item.GetItemIconByID,P.cfg.showShort=getCount,getIcon,showShort
+    home()
+end
+
 local function checkHeader()
     local rank,step,threshold,week,cap=P.rank,P.step,P.threshold,P.week,P.cap
     local honor,rp=P.d.honor,P.d.rp
@@ -850,6 +915,7 @@ local function checkDesign(title)
     assert(model.filtered and model.enemies[1].result=="Victory")
     checkGearFilters()
     checkRanks()
+    checkMarkCosts()
     for _,scope in ipairs({"ranks","honor","sets"}) do
         model.rewards(scope)
         assert(#model.items>0,scope)
