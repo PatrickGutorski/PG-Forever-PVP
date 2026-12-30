@@ -266,6 +266,9 @@ local groups={
     {title="Tracking",icon="Players"},{title="Enemy alerts",icon="Battle"},
     {title="Equipment",icon="Gear"},{title="Tools",icon="Settings"},
 }
+local function cycle(index,count,button)
+    return 1+(index-1+(button=="RightButton" and -1 or 1))%count
+end
 local function options(v)
     local cfg,rows,i=P.cfg,{},v.group
     v.options=rows
@@ -367,8 +370,7 @@ local function gearView(v,preview)
     if not preview then screen.gear=g end
     v.scope=g.scope
     local catalog=I.catalog
-    local wishlist=g.scope=="favorites"
-    local book=catalog.open(g,wishlist and "wishlistFilters" or "gearFilters")
+    local book=catalog.open(g)
     local G=catalog.logic
     local favorites,saved={},{}
     for _,id in ipairs(v.d.favorites or {}) do
@@ -377,27 +379,25 @@ local function gearView(v,preview)
             favorites[#favorites+1]=book.byID[id]
         end
     end
-    local currency={}
-    for _,map in ipairs(v.maps) do currency[map.id]=map end
-    if wishlist or preview then
-        local totals=P.rewards.favoriteTotals(v.d,favorites)
-        v.favoriteCost=#favorites.." saved   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
-        if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
-        local function need(title,n,balance)
-            local gap=n==0 and 0 or balance and math.max(0,n-balance)
-            return title.."   "..v.digits(n).."  ("..v.digits(gap).." missing)"
-        end
-        local costs={need("Honor",totals.honor,v.honor)}
-        for _,map in ipairs(v.maps) do
-            costs[#costs+1]=need(map.name,totals.byMark[map.id] or 0,map.marks)
-        end
-        if totals.unknown>0 then costs[#costs+1]=totals.unknown.." unpriced • known costs only" end
-        v.favoriteTip=table.concat(costs,"|n")
+    local totals=P.rewards.favoriteTotals(v.d,favorites)
+    v.favoriteCost=#favorites.." saved   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
+    if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
+    local function need(title,n,balance)
+        local gap=n==0 and 0 or balance and math.max(0,n-balance)
+        return title.."   "..v.digits(n).."  ("..v.digits(gap).." missing)"
     end
+    local costs={need("Honor",totals.honor,v.honor)}
+    local currency={}
+    for _,map in ipairs(v.maps) do
+        currency[map.id]=map
+        costs[#costs+1]=need(map.name,totals.byMark[map.id] or 0,map.marks)
+    end
+    if totals.unknown>0 then costs[#costs+1]=totals.unknown.." unpriced • known costs only" end
+    v.favoriteTip=table.concat(costs,"|n")
     v.filters={}
-    local function filter(label,choices,selected,change)
-        v.filters[#v.filters+1]={label=label,options=choices,selected=selected,
-            choose=function(i) change(i); redraw() end}
+    local function filter(label,value,change)
+        v.filters[#v.filters+1]={label=label,value=value,tip=label.." • "..value.."|nClick for next, right-click for previous",
+            change=function(button) change(button); redraw() end}
     end
     if g.scope=="maps" then
         v.rewardScene=g.scene
@@ -408,28 +408,28 @@ local function gearView(v,preview)
         end
     end
     local class=catalog.selectedClass()
-    filter("Class",{"All classes",unpack(catalog.classNames)},(catalog.classIndex[class] or 0)+1,function(i)
-        g.classIndex,g.spec=i-1,nil
+    local index=catalog.classIndex[class] or 0
+    filter("Class",catalog.classNames[index] or "All classes",function(button)
+        g.classIndex=cycle(index+1,#catalog.classNames+1,button)-1
+        g.spec=nil
     end)
     local specs=G.specs[class]
     if specs then
         local spec=1
         for i,s in ipairs(specs) do if s==g.spec then spec=i+1 end end
-        filter("Specialization",{"All specs",unpack(specs)},spec,function(i) g.spec=specs[i-1] end)
+        filter("Spec",g.spec or "All specs",function(button) g.spec=specs[cycle(spec,#specs+1,button)-1] end)
     end
-    filter("Slot",catalog.slots,g.slot or 1,function(i) g.slot=i end)
+    local slots=catalog.slots
+    filter("Slot",slots[g.slot or 1],function(button) g.slot=cycle(g.slot or 1,#slots,button) end)
     if g.scope=="maps" then
         local tiers={0,5,6,7,8}
         if g.scene=="Frost" then tiers[6]=9 end
-        local labels,tier={},1
-        for i,n in ipairs(tiers) do
-            labels[i]=catalog.tierNames[n]
-            if n==g.tier then tier=i end
-        end
-        filter("Standing",labels,tier,function(i) g.tier=tiers[i] end)
+        local tier=1
+        for i,n in ipairs(tiers) do if n==g.tier then tier=i end end
+        filter("Standing",catalog.tierNames[tiers[tier]],function(button) g.tier=tiers[cycle(tier,#tiers,button)] end)
     end
-    filter("Affordable",{"Off","On"},g.afford and 2 or 1,function(i) g.afford=i==2 end)
-    filter("Unlocked",{"Off","On"},g.unlocked and 2 or 1,function(i) g.unlocked=i==2 end)
+    filter("Affordable",g.afford and "On" or "Off",function() g.afford=not g.afford end)
+    filter("Unlocked",g.unlocked and "On" or "Off",function() g.unlocked=not g.unlocked end)
     v.resetFilters=function()
         for _,key in ipairs(G.filterKeys) do g[key]=nil end
         g.tier=0
@@ -437,7 +437,7 @@ local function gearView(v,preview)
         resetControls()
         redraw()
     end
-    local entries=catalog.entries(book,wishlist and favorites or nil)
+    local entries=catalog.entries(book,g.scope=="favorites" and favorites or nil)
     local result=G.filter(entries)
     v.items={}
     for _,e in ipairs(result) do

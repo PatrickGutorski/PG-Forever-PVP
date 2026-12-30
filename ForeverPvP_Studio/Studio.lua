@@ -127,25 +127,20 @@ function U.dropdown(c,v,x,y,w,options,selected,choose)
     c:icon("Right",x+w-24,y+11,12,"sub"):SetTexCoord(0,1,1,1,0,0,1,0)
     local trigger
     trigger=c:hit(x,y,w,34,function()
-        -- Keep the full equipment slot list inside the dashboard, even below Specialization.
-        local columns=#options>10 and 2 or 1
-        local rows=math.ceil(#options/columns)
-        local width,height=w*columns,8+rows*32
-        local menu=v.filterMenu(trigger,width,height)
+        local height=8+#options*32
+        local menu=v.filterMenu(trigger,w,height)
         if not menu then return end
         local ui=menu.ui
         ui:begin()
-        frame(ui,0,0,width,height)
-        if columns==2 then ui:rect(w,8,1,height-16,"line") end
+        frame(ui,0,0,w,height)
         for i,label in ipairs(options) do
-            local left=floor((i-1)/rows)*w
-            local top=4+(i-1)%rows*32
+            local top=4+(i-1)*32
             if i==selected then
-                ui:card(left+4,top,w-8,32,"active")
-                ui:icon("Check",left+w-25,top+9,14,"accent")
+                ui:card(4,top,w-8,32,"active")
+                ui:icon("Check",w-25,top+9,14,"accent")
             end
-            fit(ui,left+13,top,w-43,32,label,15,i==selected and "accent" or "text")
-            ui:hit(left+4,top,w-8,32,function()
+            fit(ui,13,top,w-43,32,label,15,i==selected and "accent" or "text")
+            ui:hit(4,top,w-8,32,function()
                 menu:Hide()
                 if i~=selected then choose(i) end
             end)

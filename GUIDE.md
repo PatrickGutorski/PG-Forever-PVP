@@ -263,9 +263,7 @@ Choose **Overview** for a compact comparison and drag the banner to move the win
 
 Select a battleground card on Overview or a battleground in Battlegrounds to open Statistics and Match history. In Gear, Battlegrounds only list reputation and quest rewards. Open Gear → Honor & Ranks → Honor gear for purchases with no rank requirement, or All ranks for rank-gated purchases. Mark costs remain visible in both lists. Alterac Valley also has a Quests section.
 
-In Studio, open **Rewards** or **Wishlist** from the sidebar. Each page has its own filter dropdowns and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus or checkmark beside an item to add or remove it. Wishlist totals include saved items hidden by filters.
-
-The **Rewards** header offers Rank, Honor, Epic sets and Faction. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.
+In Studio, choose Rank, Honor, Epic sets, Wishlist or Faction in the Rewards header. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.
 
 In Original, open **Gear** and expand **Honor & Ranks** or **Battlegrounds**. **All ranks** groups rewards by rank. **Epic sets** groups only rank-required epic pieces for the selected class by specialization. Rare prerequisites are listed in **Honor gear**. Classes with a shared set have one group. Honor gear and battleground rewards are grouped by equipment slot. Items without a known slot appear under Other. Click a rank, specialization or slot header to collapse or expand its items. Each character remembers these choices separately for each gear source.
 

@@ -3002,19 +3002,17 @@ function G.toggleSlots()
     menu:Show()
 end
 G.filterKeys={"classIndex","spec","slot","afford","unlocked"}
-function G.book(state,filterKey)
+function G.book(state)
     gear=state
     if not gear.transient and P.cfg.remember~=false then
         local d=character()
-        filterKey=filterKey or "gearFilters"
-        local filters=d[filterKey] or {}
-        d[filterKey]=filters
+        d.gearFilters=d.gearFilters or {}
         if not gear.initialized then
-            filters.query=nil
-            for _,key in ipairs(G.filterKeys) do gear[key]=filters[key] end
+            d.gearFilters.query=nil
+            for _,key in ipairs(G.filterKeys) do gear[key]=d.gearFilters[key] end
             gear.initialized=true
         else
-            for _,key in ipairs(G.filterKeys) do filters[key]=gear[key] end
+            for _,key in ipairs(G.filterKeys) do d.gearFilters[key]=gear[key] end
         end
     end
     local d=character()

@@ -130,16 +130,14 @@ local function selectFilter(name,current)
         local t=textures[i]
         if t.texturePath:match("Check%.tga$") then
             assert(not checked)
-            checked=t
+            checked=t.y
         end
     end
     assert(checked)
     for i=1,labels.used do
         local label=labels[i]
         if label.text==name then option=hits[i] end
-        local h=hits[i]
-        local marked=checked.x>=h.x and checked.x<h.x+h.width and checked.y<=h.y and checked.y>h.y-h.height
-        assert(marked==(label.text==current))
+        assert((checked<=label.y and checked>label.y-label.height)==(label.text==current))
     end
     assert(option,name)
     option.scripts.OnClick(option,"LeftButton")
@@ -157,10 +155,10 @@ local function inspectMatch()
     assert(model.page=="history")
     home()
 end
-local function labelFor(text,minX)
+local function labelFor(text)
     local labels=P.window.ui.pools.text
     for i=1,labels.used do
-        if labels[i].text==text and (not minX or labels[i].x>=minX) then return labels[i] end
+        if labels[i].text==text then return labels[i] end
     end
     error("Missing label "..text)
 end
@@ -598,61 +596,6 @@ local function hudTool(tip)
     end
     error("Missing HUD control "..tip)
 end
-local function checkGearFilters()
-    local function choose(label,current,choice)
-        local y=-labelFor(label,208).y+26
-        click(300,y+17)
-        local menu=P.window.filterMenu
-        assert(menu:IsShown() and y+38+menu.height<=model.h)
-        if label=="Slot" then assert(menu.width==424 and menu.ui.pools.hits.used==16) end
-        P.refresh() -- A periodic dashboard refresh leaves the popup usable.
-        selectFilter(choice,current)
-    end
-    local function verifyPage(wishlist)
-        assert((model.scope=="favorites")==wishlist)
-        assert((model.favoriteCost~=nil)==wishlist)
-        local labels=P.window.ui.pools.text
-        for i=1,labels.used do
-            local l=labels[i]
-            assert(l.text~="View wishlist")
-            if l.x>=208 then
-                assert(l.text~="Wishlist" or wishlist and -l.y<64)
-                if wishlist then assert(l.text~="Faction" and l.text~="Epic sets") end
-            end
-        end
-    end
-    click(95,577)
-    verifyPage(false)
-    choose("Class","Mage","Priest")
-    choose("Specialization","All specs","Shadow")
-    choose("Slot","All slots","Weapons")
-    choose("Affordable","Off","On")
-    local rewards=character.gearFilters
-    assert(rewards.spec=="Shadow" and rewards.slot==14 and rewards.afford)
-    click(95,615)
-    verifyPage(true)
-    assert(character.wishlistFilters~=rewards)
-    choose("Class","Mage","Druid")
-    choose("Specialization","All specs","Feral")
-    choose("Slot","All slots","Head")
-    choose("Unlocked","Off","On")
-    local wishlist=character.wishlistFilters
-    assert(wishlist.spec=="Feral" and wishlist.slot==2 and wishlist.unlocked and not wishlist.afford)
-    click(95,577)
-    labelFor("Shadow")
-    labelFor("Weapons")
-    click(1190,99)
-    assert(not rewards.slot and not rewards.spec and not rewards.afford)
-    click(95,615)
-    labelFor("Feral")
-    labelFor("Head")
-    choose("Class","Druid","All classes")
-    assert(wishlist.classIndex==0 and not wishlist.spec)
-    click(1190,99)
-    assert(not wishlist.unlocked and not wishlist.slot and not wishlist.classIndex)
-    assert(not rewards.classIndex and not rewards.unlocked)
-end
-
 local function checkDesign(title)
     cmd("ui "..title)
     assert(P.design.title==title and P.cfg.design==title:lower() and model.page=="home")
@@ -684,7 +627,6 @@ local function checkDesign(title)
     model.world(3)
     model.enemies[1].encounters()
     assert(model.filtered and model.enemies[1].result=="Victory")
-    checkGearFilters()
     for _,scope in ipairs({"ranks","honor","sets"}) do
         model.rewards(scope)
         assert(#model.items>0,scope)
@@ -719,17 +661,16 @@ local function checkDesign(title)
         click(878,100)
         selectFilter(entry.name,model.maps[math.max(1,i-1)].name)
         assert(model.rewardScene==entry.scene and #model.items>0)
-        assert(model.filters[1].label=="Class" and labelFor("Class").y==-150)
+        assert(model.filters[1].label=="Class" and labelFor("Class").y==-156)
         for _,f in ipairs(model.filters) do assert(f.label~="Source") end
     end
     for _,entry in ipairs(model.maps) do
         model.rewards("maps",entry)
         assert(#model.items>0,entry.name)
-        local standing=labelFor("Standing")
-        click(300,42-standing.y)
-        selectFilter("Honored","All rewards")
-        click(300,42-standing.y)
-        selectFilter("All rewards","Honored")
+        for i=1,#model.filters do
+            model.filters[i].change("LeftButton")
+            model.filters[i].change("RightButton")
+        end
         model.map(entry)
         assert(model.focus.scene==entry.scene)
         model.history(entry)
