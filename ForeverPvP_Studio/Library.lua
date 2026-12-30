@@ -142,15 +142,14 @@ local function equipment(c,v)
         return
     end
     c:label(236,266,480,34,"Equipped at entry",19)
-    local a,b,prev,more=v.slice("equipment",items,6)
-    U.pager(c,791,268,#items,a,b,prev,more)
-    for i=a,b do
-        local item,y=items[i],316+(i-a)*72
-        local click,tip=U.itemRow(c,236,y,738,480,item.key,nil,slotNames[item.slot])
+    local width=#items>10 and 357 or 738
+    for i,item in ipairs(items) do
+        local x=236+(i>10 and width+24 or 0)
+        local y=316+(i-1)%10*43
+        local click,tip=U.itemRow(c,x,y,width,width-48,item.key,nil,slotNames[item.slot],true)
         local level=v.itemLevel(item.key)
-        right(c,792,y,122,72,"Item level",14,"dim")
-        right(c,922,y,44,72,level or "—",15,"accent")
-        c:hit(284,y,690,71,click,tip)
+        right(c,x+width-132,y+23,128,18,"Item level  "..(level or "—"),13,"accent")
+        c:hit(x+34,y,width-34,43,click,tip)
     end
 end
 function pages.match(c,v)

@@ -2524,10 +2524,16 @@ function G.readQuests()
     local tips={}
     for i,week in ipairs(G.weeks) do
         local status,color,description,done=G.questStatus(96911+i)
-        rows[i]={status=status,color=color,description=description}
-        if done then completed=completed+1
-        elseif status=="Unknown" then unknown=true
-        elseif not profile and status~="—" then
+        local row={status=status,color=color,description=description,state="open"}
+        rows[i]=row
+        if done then
+            row.state="completed"
+            completed=completed+1
+        elseif profile or status=="Unknown" then
+            row.state="unknown"
+            unknown=not profile
+        elseif status~="—" then
+            row.state="current"
             active=i
             tips[#tips+1]="Week "..i.." • "..(description or week[1]).."|n"..status
         end

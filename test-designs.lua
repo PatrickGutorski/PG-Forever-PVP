@@ -285,26 +285,70 @@ local function checkEquipment()
     for i=1,19 do m.gear[i]=100+i end
     model.match(m,nil,{tab=3})
     assert(labelFor("Saved helm").x==labelFor("Head").x)
-    assert(labelFor("69").y==labelFor("Item level").y)
+    assert(labelFor("Item level  69").y==labelFor("Head").y)
+    assert(#model.loadout==19 and labelFor("Ring 1").x>labelFor("Head").x)
+    assert(labelFor("Feet").y<labelFor("Tabard").y)
+    for i=2,19 do labelFor("Item #"..(100+i)) end
     click(380,342)
     assert(inserted==saved)
     inserted=nil
     click(254,345)
     assert(inserted==saved)
-    click(957,283)
-    labelFor("Ring 2")
     P.interface.scroll(-1)
-    labelFor("Off hand")
-    P.interface.scroll(-1)
+    labelFor("Saved helm")
     labelFor("Tabard")
-    P.interface.scroll(1)
-    labelFor("Main hand")
     m.gear,m.links=nil,nil
     P.refresh()
     labelFor("No equipment saved")
     m.gear,m.links=gear,links
     C_Item.GetDetailedItemLevelInfo,IsShiftKeyDown,ChatEdit_InsertLink=level,shift,insert
     model.back()
+end
+local function checkQuests()
+    local prior=C_QuestLog
+    C_QuestLog={
+        IsQuestFlaggedCompleted=function(id) return id<96919 end,
+        IsOnQuest=function(id) return id==96919 end,
+        GetQuestObjectives=function() return {{numRequired=25,numFulfilled=0}} end,
+    }
+    local function weeks(expected)
+        local labels,shown=P.window.ui.pools.text,{}
+        for i=1,labels.used do
+            local text=labels[i].text
+            assert(not text:find("Field of Honor",1,true))
+            if text:match("^Week %d+$") then shown[#shown+1]=text:sub(6) end
+        end
+        assert(table.concat(shown,",")==expected,table.concat(shown,","))
+    end
+    local function filter(nextLabel,current)
+        click(880,30)
+        selectFilter(nextLabel,current)
+    end
+    model.go("quests")
+    assert(P.world.search:IsShown() and labelFor("Week 8").y==labelFor("0 / 25").y)
+    weeks("8,9,10")
+    filter("Completed","Open & current")
+    weeks("1,2,3,4,5,6,7")
+    filter("All quests","Completed")
+    weeks("8,9,10,1,2,3,4,5,6,7")
+    P.world.search:SetText("ALTERAC")
+    P.interface.searchChanged()
+    weeks("9")
+    P.world.search:SetText("")
+    P.interface.searchChanged()
+    filter("Current only","All quests")
+    weeks("8")
+    C_QuestLog.IsOnQuest=function(id) return id==96919 or id==96921 end
+    C_QuestLog.ReadyForTurnIn=function(id) return id==96921 end
+    P.refresh()
+    weeks("10,8")
+    labelFor("Ready to turn in")
+    C_QuestLog.IsQuestFlaggedCompleted=function() return true end
+    P.refresh()
+    weeks("")
+    labelFor("No quests in this view")
+    C_QuestLog=prior
+    home()
 end
 local function checkStudio()
     local s=model.s
@@ -529,6 +573,7 @@ local function checkDesign(title)
     if title=="StudioDark" then assert(P.UI.palette.shade) end
     inspectMatch()
     checkEquipment()
+    checkQuests()
     checkStudio()
     local s=model.s
     assert(s==P.analytics.summary(5) and #model.maps==4)

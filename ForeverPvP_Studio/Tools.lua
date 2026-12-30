@@ -85,20 +85,55 @@ function pages.maps(c,v)
         button(c,x+122,701,118,"Map details",function() v.map(e) end,true,e.detail)
     end
 end
+local questFilters={"Open & current","Current only","Completed","All quests"}
+local function questFilter(v)
+    return v.view.questFilter or (v.offline and 4 or 1)
+end
+function U.questControls(c,v)
+    U.dropdown(c,v,804,15,164,questFilters,questFilter(v),function(i)
+        v.view.questFilter=i
+        v.resetPages()
+    end)
+    button(c,980,15,157,"Show quest giver",v.questMap,true,"Wizzik Dustfizz • Gadgetzan, Tanaris")
+end
+local questOrder={current=1,open=2,unknown=3,completed=4}
+local function questRows(v)
+    local filter,query=questFilter(v),v.query:lower()
+    local rows={}
+    for _,q in ipairs(v.quests) do
+        local show=filter==4 or filter==1 and (q.state=="open" or q.state=="current")
+            or filter==2 and q.state=="current" or filter==3 and q.state=="completed"
+        if show and (query=="" or ("Week "..q.week.." "..q.title):lower():find(query,1,true)) then
+            rows[#rows+1]=q
+        end
+    end
+    -- Keep the quest featured on Now first, followed by any other quests in the log.
+    table.sort(rows,function(a,b)
+        if a.current~=b.current then return a.current==true end
+        if a.state~=b.state then return questOrder[a.state]<questOrder[b.state] end
+        return a.week<b.week
+    end)
+    return rows
+end
 function pages.quests(c,v)
-    U.toolbar(c,"Field of Honor     /     "..v.questSummary)
-    button(c,1094,84,206,"Show quest giver",v.questMap,true,"Wizzik Dustfizz • Gadgetzan, Tanaris")
-    local a,b=U.slice(c,v,"quests",v.quests,10)
+    local rows=questRows(v)
+    if #rows==0 then
+        local hint=v.query~="" and "Try another search or quest filter." or v.questSummary
+        return U.empty(c,236,362,1064,"No quests in this view",hint)
+    end
+    local a,b,prev,more=v.slice("quests",rows,10)
+    if prev or more then U.pager(c,1117,740,#rows,a,b,prev,more) end
     for i=a,b do
-        local q,y=v.quests[i],150+(i-a)*55
-        if q.current then c:card(236,y,1064,53,"paper",-5) end
-        c:art("Disc",252,y+23,9,9,q.color)
-        c:label(277,y,105,54,"Week "..q.week,15,q.current and "accent" or "dim")
-        fit(c,388,y,492,54,q.title,15)
-        fit(c,896,y,158,54,q.reward,15,"accent","RIGHT")
-        fit(c,1070,y,212,54,q.status,14,q.color,"RIGHT")
-        c:hit(236,y,1064,54,v.questMap,q.title.."|n"..q.status.."|nShow quest giver")
-        rule(c,236,y+54,1064)
+        local q,y=rows[i],84+(i-a)*65
+        -- At 64 units the shared card renderer uses fixed-size rounded corners.
+        if q.current then c:card(236,y,1064,64,"paper",-5)
+        elseif i>a and not rows[i-1].current then rule(c,236,y,1064) end
+        c:art("Disc",252,y+28,9,9,q.color)
+        c:label(277,y,105,64,"Week "..q.week,15,q.current and "accent" or "dim")
+        fit(c,388,y,492,64,q.title,15)
+        fit(c,896,y,158,64,q.reward,15,"accent","RIGHT")
+        fit(c,1070,y,212,64,q.state=="open" and "Not in log" or q.status,14,q.color,"RIGHT")
+        c:hit(236,y,1064,64,v.questMap,q.title.."|n"..q.status.."|nShow quest giver")
     end
 end
 
