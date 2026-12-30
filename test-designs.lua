@@ -165,7 +165,8 @@ end
 
 local function checkLive(live,scene)
     -- The prior battleground's scoreboard must not leak into a new match.
-    liveLabel("Team composition")
+    local statsTop=-liveLabel("KB").y
+    assert(statsTop>192 and statsTop+60 < -liveLabel("Team composition").y)
     liveLabel("Warrior")
     local empty=model.context.composition
     assert(empty.sides[1].total==0 and empty.classes[3].left=="—")

@@ -123,16 +123,16 @@ function modes.result(c,v)
 end
 local function teamSummary(c,ctx)
     local teams=ctx.composition
-    frame(c,934,208,366,442)
-    c:label(953,218,328,35,"Team composition",20)
+    frame(c,934,310,366,442)
+    c:label(953,320,328,35,"Team composition",20)
     for i,side in ipairs(teams.sides) do
         local x=954+(i-1)*180
-        c:label(x,266,108,27,side.label,17,side.tint)
-        right(c,x+109,266,37,27,side.total>0 and side.total or "—",19)
-        c:label(x,293,146,23,"Avg. rank   "..side.average,14,"dim")
+        c:label(x,368,108,27,side.label,17,side.tint)
+        right(c,x+109,368,37,27,side.total>0 and side.total or "—",19)
+        c:label(x,395,146,23,"Avg. rank   "..side.average,14,"dim")
     end
     for i,k in ipairs(teams.classes) do
-        local y=325+(i-1)*35
+        local y=427+(i-1)*35
         rule(c,954,y,326)
         mid(c,954,y,30,35,k.left,16,k.left==0 and "dim" or "blue")
         mid(c,1063,y,108,35,k.label,15)
@@ -149,11 +149,11 @@ local function flag(c,n,x,score,opponent)
     local status,tint=n.status,n.color
     if n.state=="Carried" then status="Taken by "..opponent.label
     elseif n.state=="Dropped" and n.timer then status,tint="Dropped   "..status,"gold" end
-    c:art("Disc",x+115,344,104,104,score.color,-3,.12)
-    c:icon(n.icon,x+141,370,52,score.color)
-    mid(c,x+18,469,298,38,n.name,21)
-    mid(c,x+18,511,298,32,status,18,tint)
-    if n.timer then c:bar(x+59,563,216,5,n.pct,tint) end
+    c:art("Disc",x+115,446,104,104,score.color,-3,.12)
+    c:icon(n.icon,x+141,472,52,score.color)
+    mid(c,x+18,571,298,38,n.name,21)
+    mid(c,x+18,613,298,32,status,18,tint)
+    if n.timer then c:bar(x+59,665,216,5,n.pct,tint) end
 end
 
 local function objective(c,n,x,y,w,h)
@@ -192,18 +192,18 @@ local function objectives(c,ctx)
     local step=min(72,floor(350/rows))
     for i,score in ipairs(ctx.scores) do
         local x=236+(i-1)*348
-        frame(c,x,208,334,442)
-        c:label(x+19,217,184,47,score.label,21,score.color)
-        right(c,x+205,217,110,47,score.value,27,score.color)
-        c:bar(x+19,269,296,6,score.pct,score.color)
+        frame(c,x,310,334,442)
+        c:label(x+19,319,184,47,score.label,21,score.color)
+        right(c,x+205,319,110,47,score.value,27,score.color)
+        c:bar(x+19,371,296,6,score.pct,score.color)
         local list=columns[score.label]
         if ctx.map and ctx.map.scene=="Pines" and list[1] then
             flag(c,list[1],x,score,ctx.scores[3-i])
         elseif #list==0 then
-            mid(c,x+18,287,298,360,#ctx.nodes==0 and "Waiting for objectives" or "No objectives held",15,"dim")
+            mid(c,x+18,389,298,360,#ctx.nodes==0 and "Waiting for objectives" or "No objectives held",15,"dim")
         else
             for j,n in ipairs(list) do
-                local y=286+(j-1)*step
+                local y=388+(j-1)*step
                 if j>1 then rule(c,x+19,y,296) end
                 objective(c,n,x+19,y,296,step)
             end
@@ -221,18 +221,18 @@ local function live(c,v)
     if ctx.estimate then c:label(432,100,648,26,ctx.estimate,16,"white","LEFT",true) end
     c:label(260,127,815,48,m.map,33,"white","LEFT",true)
     button(c,1118,118,158,"Back to battle",v.close,true,nil,40)
-    objectives(c,ctx)
-    teamSummary(c,ctx)
-    frame(c,236,666,1064,86)
+    frame(c,236,208,1064,86)
     local function stat(i,label,value,tint)
         local x=236+(i-1)*152
-        if i>1 then c:rect(x,685,1,48,"line") end
-        mid(c,x+5,677,142,24,label,15,"dim")
-        mid(c,x+5,701,142,37,value,23,tint)
+        if i>1 then c:rect(x,227,1,48,"line") end
+        mid(c,x+5,219,142,24,label,15,"dim")
+        mid(c,x+5,243,142,37,value,23,tint)
     end
     for i,s in ipairs(ctx.stats) do stat(i,s.label,s.value) end
     stat(6,"Honor",v.digits(ctx.honor),"gold")
     stat(7,"RP",v.digits(ctx.rp),"accent")
+    objectives(c,ctx)
+    teamSummary(c,ctx)
 end
 
 -- Now uses battle time like Original. Compare Maps can include queue time.
