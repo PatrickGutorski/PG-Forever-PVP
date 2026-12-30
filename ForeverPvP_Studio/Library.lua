@@ -22,14 +22,14 @@ end
 function U.row(c,v,y,m,open)
     rule(c,236,y,1064)
     cover(c,U.map(v,m),239,y+6,64,31,5)
-    c:label(315,y,161,43,m.map,16)
-    c:label(479,y,86,43,code(v,m),14,"dim")
+    c.fitHudText(c:label(315,y,157,43,m.map,15),15)
+    c:label(479,y,86,43,code(v,m),13,"dim")
     U.outcome(c,576,y+9,m)
     right(c,671,y,109,43,v.digits(m.killingBlows).." KB",15,"sub")
-    right(c,788,y,127,43,v.honorText(m).." honor",16)
+    right(c,788,y,127,43,v.honorText(m).." honor",15)
     right(c,921,y,98,43,v.digits(m.rp).." RP",15,"accent")
-    right(c,1027,y,94,43,v.clock(m.duration),15,"sub")
-    right(c,1124,y,123,43,v.stamp(m.ended),15,"dim")
+    right(c,1027,y,82,43,v.clock(m.duration),14,"sub")
+    right(c,1124,y,123,43,v.stamp(m.ended),14,"dim")
     c:hit(236,y,1024,43,open,hint(v,m))
     save(c,v,1267,y+6,m)
 end
@@ -72,7 +72,7 @@ local function list(c,v,rows)
     c:label(249,151,208,36,"Battleground",14,"dim")
     c:label(479,151,89,36,"ID",14,"dim")
     c:label(590,151,94,36,"Result",14,"dim")
-    for _,col in ipairs({{780,"Final blows"},{915,"Honor"},{1019,"RP"},{1121,"Duration"},{1247,"Played"}}) do
+    for _,col in ipairs({{780,"Final blows"},{915,"Honor"},{1019,"RP"},{1109,"Duration"},{1247,"Played"}}) do
         right(c,col[1]-86,151,86,36,col[2],14,"dim")
     end
     for i=a,b do U.row(c,v,187+(i-a)*43,rows[i],open(v,rows,i)) end

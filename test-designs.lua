@@ -144,7 +144,7 @@ local function selectFilter(name,current)
     assert(not menu:IsShown())
 end
 local function inspectMatch()
-    click(325,307) -- Latest report
+    click(325,285) -- Latest report
     assert(model.m==character.matches[23])
     model.back()
     click(1172,607) -- Open library
@@ -227,7 +227,7 @@ local function checkCards(compare)
         local function expect(text)
             for j=1,labels.used do
                 local l=labels[j]
-                if l.x>=x and l.x<x+254 and -l.y>=458 and -l.y<596 and l.text==text then return l end
+                if l.x>=x and l.x<x+254 and -l.y>=(compare and 455 or 430) and -l.y<(compare and 598 or 582) and l.text==text then return l end
             end
             error(e.name.." missing "..text)
         end
@@ -257,7 +257,7 @@ local function checkStudio()
     end
     home()
     checkCards(false)
-    click(1190,389)
+    click(1190,353)
     checkCards(true)
     model.toggleQueue()
     checkCards(true)
@@ -267,7 +267,7 @@ local function checkStudio()
     local getZone,queues,prior=GetRealZoneText,P.queues,character.gearFilters
     click(570,474) -- Spotlight Arathi Basin
     assert(model.view.pick==2)
-    click(505,311)
+    click(505,285)
     assert(model.m==character.matches[22])
     model.back()
     assert(model.view.pick==2)
@@ -363,14 +363,21 @@ local function checkStudio()
     GetRealZoneText=function() return "Stormwind City" end
     P.render()
     assert(model.context.kind=="city" and model.items and not model.view.pick)
-    click(318,310)
+    click(318,285)
     assert(model.page=="gear" and model.scope=="ranks" and character.gearFilters.slot==3)
     model.back()
     character.gearFilters=prior
-    P.queues={{map="Warsong Gulch",wait=12},{map="Arathi Basin",wait=33,ready=true}}
+    P.queues={
+        {map="Warsong Gulch",wait=12},{map="Arathi Basin",wait=33,ready=true},
+        {map="Alterac Valley",wait=3700,estimate=4000},{map="Darkspear Islands",wait=44,estimate=286},
+    }
     P.render()
     assert(model.context.kind=="queue" and model.context.map.scene=="Basin")
-    click(365,307)
+    assert(liveLabel("Weekly quests").width>=130)
+    local waited,estimate=liveLabel("00:44"),liveLabel("04:46")
+    assert(waited.x==liveLabel("Waited").x and estimate.x==liveLabel("Estimate").x)
+    assert(waited.y==estimate.y and -waited.y+waited.height<=-liveLabel("Battlegrounds").y)
+    click(365,285)
     assert(model.m==character.matches[22])
     P.queues={}
     P.render()
@@ -392,11 +399,11 @@ local function checkStudio()
     P.view=3
     P.render()
     assert(model.context.kind=="result")
-    click(492,312)
+    click(492,285)
     assert(P.summary.bookmarked)
-    click(492,312)
+    click(492,285)
     assert(not P.summary.bookmarked)
-    click(315,311)
+    click(315,285)
     assert(model.m==P.summary)
     P.summary=nil
     P.queues,GetRealZoneText=queues,getZone

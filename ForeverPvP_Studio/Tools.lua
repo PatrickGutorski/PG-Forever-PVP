@@ -70,8 +70,8 @@ function pages.maps(c,v)
     rates(c,v)
     for i,e in ipairs(v.maps) do
         local x=236+(i-1)*270
-        cover(c,e,x,150,254,307,10,nil,true)
-        U.mapStats(c,v,e,x,464,e.rates)
+        cover(c,e,x,150,254,299,10,nil,true)
+        U.mapStats(c,v,e,x,455,e.rates)
         c:hit(x,150,254,444,function(b)
             if b=="RightButton" then v.history(e) else v.map(e) end
         end,U.mapTip(v,e).."|nMap details • Right-click for history")

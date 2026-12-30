@@ -3,38 +3,40 @@ local U,pages=D.ui,D.pages
 local right,mid,rule,frame,button=U.right,U.mid,U.rule,U.frame,U.button
 local min,floor=math.min,math.floor
 
+-- The banner and every activity panel share the same lower edge.
+local bannerHeight=244
 local function nextUp(c,v)
-    frame(c,977,84,323,279)
-    c:label(998,96,230,33,"Up next",21)
+    frame(c,977,84,323,bannerHeight)
+    c:label(998,96,230,33,"Up next",19)
     U.icon(c,1254,97,"Right",function() v.records() end,"Review progress")
     local function step(y,image,t,detail,fn,tip)
         c:art("Tile",997,y+5,33,33,"paper",-2)
         c:icon(image,1006,y+14,15,"accent")
-        c:label(1044,y,238,23,t,16)
-        c:label(1044,y+24,238,20,detail,14,"dim")
+        c.fitHudText(c:label(1042,y,238,22,t,15),15)
+        c.fitHudText(c:label(1042,y+22,238,20,detail,14,"dim"),14)
         c:hit(990,y-4,294,57,fn,tip)
     end
-    step(139,"Ranks",v.goal.progress,v.goal.estimate or v.goal.reward or "View rank rewards",function() v.records() end,v.rankTip)
-    c:bar(1044,192,232,4,U.pct(v),"accent")
-    rule(c,998,209,279)
+    step(133,"Ranks",v.goal.progress,v.goal.estimate or v.goal.reward or "View rank rewards",function() v.records() end,v.rankTip)
+    c:bar(1042,181,238,4,U.pct(v),"accent")
+    rule(c,998,196,280)
     local current
     for _,q in ipairs(v.quests) do if q.current then current=q end end
-    step(221,"Season",current and current.title or "Weekly quests",
+    step(206,"Season",current and current.title or "Weekly quests",
         current and current.status.."    •    "..current.reward or v.questSummary,function() v.go("quests") end,v.questSummary)
-    rule(c,998,281,279)
-    step(295,"Bolt",v.queued and "Best honor/h incl. queues" or "Best honor per hour",v.bestHonor,function() v.map() end,
+    rule(c,998,258,280)
+    step(267,"Bolt",v.queued and "Best honor/h incl. queues" or "Best honor per hour",v.bestHonor,function() v.map() end,
         v.periods[v.period].." • "..(v.queued and "Including queues" or "Play time only"))
 end
 
 local function banner(c,e,tag,title,headline,sub,primary,action,secondary,other)
     local ink=e and "white" or "text"
-    U.landscape(c,e,236,84,723,279,13)
-    c:label(268,112,416,24,tag,14,e and "sky" or "violet")
-    c:label(266,139,494,55,title,40,ink)
-    c:label(268,201,420,32,headline,19,ink)
-    c:label(268,235,414,26,sub,16,e and "sky" or "sub")
-    button(c,268,292,160,primary,action,true,nil,40)
-    button(c,440,292,143,secondary,other,false,nil,40)
+    U.landscape(c,e,236,84,723,bannerHeight,12)
+    c:label(264,106,440,21,tag,13,e and "sky" or "violet")
+    c.fitHudText(c:label(262,130,495,46,title,34,ink),34)
+    c.fitHudText(c:label(264,183,465,26,headline,18,ink),18)
+    c.fitHudText(c:label(264,212,465,23,sub,15,e and "sky" or "sub"),15)
+    button(c,264,266,180,primary,action,true,nil,38)
+    button(c,456,266,166,secondary,other,false,nil,38)
 end
 local function focusMap(c,v,e)
     local latest=e.summary.matches[1]
@@ -42,16 +44,16 @@ local function focusMap(c,v,e)
         v.digits(e.marks).." marks     •     "..(e.tier or "Standing unavailable"),
         "Map details",function() v.map(e) end,latest and "Latest match" or "Rewards",
         function() if latest then v.match(latest,e) else v.rewards("maps",e) end end)
-    frame(c,977,84,323,279)
-    c:label(998,95,238,37,"Map activity",21)
+    frame(c,977,84,323,bannerHeight)
+    c:label(998,96,238,33,"Map activity",19)
     U.icon(c,1256,98,"Close",function() v.view.pick=nil; v.refresh() end,"Return to Now")
     for i,k in ipairs({{"Honor / hour",v.digits(e.rates.hour)},{"RP / hour",v.digits(e.rates.rpHour)},{"Average queue",e.queue}}) do
-        local y=147+(i-1)*47
+        local y=138+(i-1)*42
         rule(c,998,y,280)
-        c:label(998,y,155,47,k[1],16,"sub")
-        right(c,1158,y,120,47,k[2],19)
+        c:label(998,y,155,42,k[1],15,"sub")
+        right(c,1158,y,120,42,k[2],17)
     end
-    button(c,998,303,280,"Open map library",function() v.history(e) end)
+    button(c,998,277,280,"Open map library",function() v.history(e) end)
 end
 
 local modes={}
@@ -70,26 +72,26 @@ end
 function modes.city(c,v)
     banner(c,nil,"CAPITAL CITY","Plan your loadout","Rank "..(v.rank or "—").."     •     "..v.digits(v.honor).." honor",
         v.favoriteCost,"Available gear",function() v.rewards("ranks",nil,true) end,"Wishlist",function() v.rewards("favorites") end)
-    frame(c,977,84,323,279)
-    c:label(997,95,268,36,"Ready to buy",21)
-    c:label(998,132,279,25,"Unlocked rank rewards you can afford",15,"dim")
+    frame(c,977,84,323,bannerHeight)
+    c:label(998,96,268,33,"Ready to buy",19)
+    c:label(998,129,279,23,"Unlocked rank rewards you can afford",15,"dim")
     local count=0
     for _,item in ipairs(v.items) do
         if not item.owned then
-            local y=164+count*61
+            local y=157+count*52
             rule(c,998,y,278)
-            c:item(998,y+13,35,item.id)
-            c:label(1045,y+5,196,25,item.name,16)
-            c:label(1045,y+30,196,22,item.price,14,"dim")
-            c:hit(1041,y,202,59,nil,item.tip)
-            U.icon(c,1249,y+15,item.saved and "Check" or "Plus",item.favorite,"Toggle wishlist","accent")
+            c:item(998,y+9,35,item.id)
+            c.fitHudText(c:label(1045,y+3,196,23,item.name,15),15)
+            c:label(1045,y+26,196,21,item.price,14,"dim")
+            c:hit(1041,y,202,52,nil,item.tip)
+            U.icon(c,1249,y+10,item.saved and "Check" or "Plus",item.favorite,"Toggle wishlist","accent")
             count=count+1
             if count==3 then break end
         end
     end
     if count==0 then
         mid(c,996,197,285,45,"No new rank purchases available.",16,"sub")
-        button(c,997,283,282,"Browse honor gear",function() v.rewards("honor") end)
+        button(c,997,266,282,"Browse honor gear",function() v.rewards("honor") end)
     end
 end
 function modes.queue(c,v)
@@ -101,16 +103,26 @@ function modes.queue(c,v)
         e and e.rate.." won     •     "..e.queue.." average queue" or "Waiting for map information",
         m and "Review last battle" or "Compare maps",function() if m then v.match(m,e) else v.map() end end,
         "Edit HUD",function() v.edit(1) end)
-    frame(c,977,84,323,279)
-    c:label(998,96,272,32,"Active queues",21)
-    c:label(998,130,279,25,"Waited   /   Estimated",14,"dim")
+    frame(c,977,84,323,bannerHeight)
+    c:label(998,96,280,33,"Active queues",19)
+    c:label(998,132,144,24,"Battleground",13,"dim")
+    right(c,1144,132,63,24,"Waited",13,"dim")
+    right(c,1210,132,69,24,"Estimate",13,"dim")
+    local height=#ctx.queues>3 and 40 or 50
     for i,item in ipairs(ctx.queues) do
         if i>4 then break end
-        local y=159+(i-1)*48
+        local y=160+(i-1)*height
         rule(c,998,y,281)
-        c:label(998,y,152,47,item.map,15)
-        right(c,1152,y,126,47,item.ready and "Ready" or v.clock(item.wait).."   /   "..v.clock(item.estimate),15,item.ready and "mint" or "accent")
-        c:hit(990,y,293,47,function() v.map(U.map(v,item)) end,"Map details")
+        c.fitHudText(c:label(998,y,144,height,item.map,15),15)
+        if item.ready then
+            local top=y+floor((height-24)/2)
+            c:card(1211,top,68,24,"winFill")
+            mid(c,1211,top,68,24,"Ready",14,"mint")
+        else
+            c.fitHudText(right(c,1144,y,63,height,v.clock(item.wait),14),14)
+            c.fitHudText(right(c,1210,y,69,height,v.clock(item.estimate),14,"sub"),14)
+        end
+        c:hit(990,y,293,height,function() v.map(U.map(v,item)) end,"Map details")
     end
 end
 function modes.result(c,v)
@@ -239,41 +251,41 @@ end
 function U.mapStats(c,v,e,x,y,pace)
     if e.rep then
         local gain=e.summary.repGained
-        c:label(x+14,y,115,22,e.tier,16)
-        if gain then right(c,x+133,y,107,22,"+"..v.digits(gain).." rep",13,"mint") end
-        c:bar(x+14,y+25,226,8,e.rep,"accent")
+        c:label(x+14,y,115,21,e.tier,15)
+        if gain then right(c,x+133,y,107,21,"+"..v.digits(gain).." rep",13,"mint") end
+        c:bar(x+14,y+25,226,6,e.rep,"accent")
         c:label(x+14,y+36,158,20,e.amount or "Maximum standing",13,"dim")
-        right(c,x+173,y+36,67,20,string.format("%.1f%%",e.rep*100),14,"sub")
+        right(c,x+173,y+36,67,20,string.format("%.1f%%",e.rep*100),13,"sub")
     else
         mid(c,x,y,254,56,"Reputation unavailable",13,"dim")
     end
-    rule(c,x+14,y+59,226)
+    rule(c,x+14,y+60,226)
     local function stat(dx,title,value,tint)
-        local label=mid(c,x+dx,y+62,76,25,value,21,tint)
-        c.fitHudText(label,21)
-        mid(c,x+dx,y+87,76,17,title,13,"dim")
+        local label=mid(c,x+dx,y+66,76,25,value,19,tint)
+        c.fitHudText(label,19)
+        mid(c,x+dx,y+91,76,19,title,13,"dim")
     end
     if e.games>0 then
-        c:rect(x+88,y+68,1,32,"line")
-        c:rect(x+166,y+68,1,32,"line")
+        c:rect(x+88,y+70,1,36,"line")
+        c:rect(x+166,y+70,1,36,"line")
         stat(11,"Games",v.digits(e.games))
         stat(89,"Wins",v.digits(e.wins))
         stat(167,"Win rate",e.rate,"mint")
     else
-        mid(c,x,y+62,254,42,"No games played",14,"dim")
+        mid(c,x,y+66,254,44,"No games played",14,"dim")
     end
-    local top=y+107
-    c:card(x+10,top,234,25,"nav",-3)
+    local top=y+116
+    c:card(x+10,top,234,27,"nav",-3)
     if pace.hour or pace.rpHour then
-        local function rate(dx,image,n,suffix,tint)
-            c:icon(image,x+dx,top+6,13,tint)
-            local label=c:label(x+dx+19,top,94,25,n and v.digits(n)..suffix or "—",13,tint)
+        local function rate(dx,width,image,n,suffix,tint)
+            c:icon(image,x+dx,top+7,13,tint)
+            local label=c:label(x+dx+18,top,width,27,n and v.digits(n)..suffix or "—",13,tint)
             c.fitHudText(label,13)
         end
-        rate(15,"Honor",pace.hour," honor/h","gold")
-        rate(132,"Ranks",pace.rpHour," RP/h","mint")
+        rate(19,98,"Honor",pace.hour," honor/h","gold")
+        rate(142,76,"Ranks",pace.rpHour," RP/h","mint")
     else
-        mid(c,x+12,top,230,25,"No timed battles",13,"dim")
+        mid(c,x+12,top,230,27,"No timed battles",13,"dim")
     end
 end
 
@@ -288,38 +300,42 @@ function pages.home(c,v)
     if kind=="live" then return live(c,v) end
     local chosen=v.maps[v.view.pick]
     if chosen then focusMap(c,v,chosen) else modes[kind](c,v) end
-    c:label(236,363,467,45,"Battlegrounds",21)
-    right(c,999,363,276,45,"Compare maps",15,"accent")
-    c:icon("Right",1286,380,12,"accent")
-    c:hit(1110,365,190,43,function() v.map() end)
+    local function section(y,title,link,action)
+        c:label(236,y,735,48,title,20)
+        right(c,1088,y,187,48,link,14,"accent")
+        c:icon("Right",1286,y+18,12,"accent")
+        c:hit(1100,y+6,200,36,action)
+    end
+    local heading=84+bannerHeight
+    local y,height=heading+48,206
+    section(heading,"Battlegrounds","Compare maps",function() v.map() end)
     for i,e in ipairs(v.maps) do
-        local x,y=236+(i-1)*270,408
+        local x=236+(i-1)*270
         local on=chosen==e
-        frame(c,x,y,254,188,"card",on and "accent" or "track")
+        frame(c,x,y,254,height,"card",on and "accent" or "track")
         U.cover(c,e,x+1,y+1,252,45)
         c:art("MapFade",x+1,y+1,242,45,"0C131F",-5):SetTexCoord(1,0,0,1)
         c:rect(x+1,y+1,252,45,"0C131F",-4,.24)
-        U.corners(c,x,y,254,188,9)
-        c:label(x+14,y+1,210,44,e.name,18,"white","LEFT",true)
+        U.corners(c,x,y,254,height,9)
+        c:label(x+14,y+1,210,44,e.name,17,"white","LEFT",true)
         c:icon(on and "Check" or "Right",x+228,y+17,12,"white")
         if on then c:rect(x+1,y+43,252,3,"accent",-2) end
-        U.mapStats(c,v,e,x,y+50,e.summary)
-        c:hit(x,y,254,188,function(b)
+        U.mapStats(c,v,e,x,y+54,e.summary)
+        c:hit(x,y,254,height,function(b)
             if b=="RightButton" then v.history(e)
             elseif on then v.map(e)
             else v.view.pick=i; v.refresh() end
         end,U.mapTip(v,e).."|nRates exclude queues.|nSelect to feature • Select again for details • Right-click for history")
     end
     local matches=chosen and chosen.summary.matches or v.s.matches
-    c:label(236,598,735,32,chosen and chosen.name.."    /    Recent matches" or "Recent matches",21)
-    right(c,1088,598,187,32,"Open library",15,"accent")
-    c:icon("Right",1286,608,12,"accent")
-    c:hit(1100,598,200,32,function() v.history(chosen) end)
+    local recent=y+height
+    section(recent,chosen and chosen.name.."    /    Recent matches" or "Recent matches",
+        "Open library",function() v.history(chosen) end)
     if #matches==0 then
         U.empty(c,236,659,1064,"No matches here yet","Complete a battle or choose a different period.")
     end
     for i=1,min(3,#matches) do
         local m=matches[i]
-        U.row(c,v,630+(i-1)*43,m,function() v.match(m,chosen) end)
+        U.row(c,v,recent+48+(i-1)*43,m,function() v.match(m,chosen) end)
     end
 end

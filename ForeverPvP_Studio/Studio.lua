@@ -84,7 +84,9 @@ local function button(c,x,y,w,t,fn,primary,tip,h)
         c:card(x,y,w,h,"track",-3)
         c:card(x+1,y+1,w-2,h-2,"card",-2)
     end
-    mid(c,x+3,y,w-6,h,t,h>36 and 17 or 15,primary and "white" or "text")
+    local size=h>36 and 16 or 15
+    local pad=math.min(10,math.floor(w/10))
+    c.fitHudText(mid(c,x+pad,y,w-pad*2,h,t,size,primary and "white" or "text"),size)
     c:hit(x,y,w,h,fn,tip)
 end
 function U.dropdown(c,v,x,y,w,options,selected,choose)
@@ -168,15 +170,15 @@ local function sidebar(c,v)
     c:rect(207,0,1,v.h,"line",-7)
     c:art("Tile",19,17,30,30,"primary",-3)
     c:icon("Play",27,24,16,"white")
-    c:label(61,11,138,41,"PvP Studio",22)
+    c:label(60,11,138,41,"PvP Studio",20)
     c:hit(12,6,181,50,function() v.go("home") end,"Open Now")
     local function nav(y,t,file,fn,on,count)
         local color=on and "accent" or "sub"
         if on then c:card(11,y,185,35,"active",-5) end
         if file=="Bookmark" then art(c,file,24,y+10,14,15,color,1)
         else c:icon(file,24,y+10,15,color) end
-        c:label(51,y,109,35,t,16,color)
-        if count then right(c,162,y,24,35,count,14,on and "accent" or "dim") end
+        c.fitHudText(c:label(51,y,count and 85 or 136,35,t,15,color),15)
+        if count then c.fitHudText(right(c,137,y,49,35,count,13,on and "accent" or "dim"),13) end
         c:hit(11,y,185,35,fn)
     end
     local library=p=="history" or p=="match"
@@ -195,7 +197,7 @@ local function sidebar(c,v)
         local on=v.focus==e
         if on then c:card(11,y,185,38,"active",-6) end
         cover(c,e,22,y+6,26,26,5,on and "active" or "nav")
-        c:label(58,y,134,38,e.name,15,on and "accent" or "sub")
+        c.fitHudText(c:label(57,y,134,38,e.name,14,on and "accent" or "sub"),14)
         c:hit(11,y,185,38,function(b)
             if recent and b~="RightButton" then v.match(recent,e) else v.map(e) end
         end,recent and "Latest match • "..v.stamp(recent.ended).."|nRight-click for map details" or "Map details")
@@ -205,12 +207,12 @@ local function sidebar(c,v)
     nav(598,"Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
     nav(662,"Settings","Settings",function() v.settings(1) end,p=="settings")
     rule(c,19,706,168)
-    c:art("Disc",20,724,35,35,"active")
-    c:icon("Characters",29,733,17,"accent"):SetDrawLayer("ARTWORK",2)
-    c:label(66,716,106,26,v.name,16)
-    c:label(66,742,124,21,(v.offline and "Saved  •  " or "").."Rank "..(v.rank or "—"),14,"dim")
-    c:icon("Right",176,734,13,"dim")
-    c:hit(11,707,186,66,function() v.go("characters") end,v.rankTip.."|nSwitch character")
+    c:art("Disc",18,726,32,32,"active")
+    c:icon("Characters",26,734,16,"accent"):SetDrawLayer("ARTWORK",2)
+    c.fitHudText(c:label(58,719,133,23,v.name,15),15)
+    c:label(58,742,116,21,(v.offline and "Saved  •  " or "").."Rank "..(v.rank or "—"),13,"dim")
+    c:icon("Right",176,746,12,"dim")
+    c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
 end
 local titles={home="Now",maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
     gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}
@@ -219,10 +221,10 @@ local function header(c,v)
     local p=v.page
     local title=p=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[p]
     if p~="home" then icon(c,226,16,"Left",v.back,"Back") end
-    c:label(p=="home" and 236 or 270,8,p=="home" and 70 or 207,47,title,23)
+    c:label(p=="home" and 236 or 270,8,p=="home" and 70 or 207,47,title,21)
     local x=p=="home" and 310 or 492
     c:art("Disc",x,28,8,8,v.offline and "dim" or v.context.kind=="live" and "red" or "mint")
-    c:label(x+16,12,164,39,v.offline and "Saved profile" or areas[v.context.kind],15,"dim")
+    c:label(x+16,12,164,39,v.offline and "Saved profile" or areas[v.context.kind],14,"dim")
     local hint=({history="Find map, date, result or ID",gear="Search items or ID",world="Search players"})[p]
     frame(c,720,15,257,34,"faint")
     art(c,"Search",733,24,15,15,"dim",1)
@@ -232,7 +234,7 @@ local function header(c,v)
         c:hit(720,15,257,34,function() v.go("history",true) end)
     end
     icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
-    mid(c,1027,15,79,34,v.periods[v.period],16)
+    mid(c,1027,15,79,34,v.periods[v.period],15)
     icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
     c:rect(1155,20,1,24,"track")
     icon(c,1174,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")
