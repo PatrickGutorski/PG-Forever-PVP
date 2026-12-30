@@ -98,6 +98,7 @@ local function explore()
     for _,page in ipairs({"maps","history","gear","quests","world","settings","designs","characters","records"}) do
         model.go(page)
         assert(model.page==page)
+        assert(P.world.search:IsShown()==(page=="history" or page=="gear" or page=="world"))
         if page=="designs" then
             assert(#model.designs==#names+1)
             P.interface.scroll(-1)
@@ -206,7 +207,7 @@ local function checkLiveUpdates(m)
         model.rewards(scope)
         assert(not damage.visible and scores.used==0)
         labelFor("QUICK LAUNCH")
-        click(300,192)
+        click(300,42-labelFor("Class",208).y)
         event("UPDATE_BATTLEFIELD_SCORE")
         selectFilter("Priest","Mage")
         labelFor("Specialization")
@@ -680,12 +681,64 @@ local function checkGearFilters()
     assert(not rewards.classIndex and not rewards.unlocked)
 end
 
+local function checkHeaders()
+    local rank,step,threshold,week,cap=P.rank,P.step,P.threshold,P.week,P.cap
+    local honor,rp=P.d.honor,P.d.rp
+    P.rank,P.step,P.threshold,P.week,P.cap=8,4250,7200,3850,18000
+    P.d.honor,P.d.rp=9730,1750
+    local getCount=C_Item.GetItemCount
+    local amounts={[20560]=42,[20559]=0,[20558]=15,[274895]=127}
+    C_Item.GetItemCount=function(id) return amounts[id] end
+    local function verify()
+        local labels=P.window.ui.pools.text
+        local text={}
+        for i=1,labels.used do
+            local l=labels[i]
+            if -l.y<64 then
+                assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
+                text[#text+1]=l.text
+            end
+        end
+        local header=table.concat(text,"|")
+        for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","Weekly RP","3,850 / 18,000","9,730","1,750"}) do
+            assert(header:find(value,1,true),value)
+        end
+        for _,entry in ipairs(model.maps) do
+            assert(entry.marks==amounts[entry.id])
+            assert(-labelFor(tostring(entry.marks),700).y<64)
+        end
+        assert(not P.world.search:IsShown())
+    end
+    home()
+    verify()
+    local current="Standard"
+    for _,style in ipairs({"Faction","Tiles","Standard"}) do
+        click(1235,32)
+        assert(model.page=="designs")
+        click(1170,101)
+        selectFilter(style,current)
+        current=style
+        assert(P.cfg.studioHeader==style)
+        click(30,32)
+        assert(model.page=="home" and model.headerStyle==style)
+        verify()
+    end
+    C_Item.GetItemCount=getCount
+    P.rank,P.step,P.threshold,P.week=nil,nil,nil,nil
+    P.refresh()
+    labelFor("Unavailable")
+    P.rank,P.step,P.threshold,P.week,P.cap=rank,step,threshold,week,cap
+    P.d.honor,P.d.rp=honor,rp
+    home()
+end
+
 local function checkDesign(title)
     cmd("ui "..title)
     assert(P.design.title==title and P.cfg.design==title:lower() and model.page=="home")
     assert(P.UI.font==nil)
     assert(P.window.ui.pools.text[1].fontPath==(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"))
     if title=="StudioDark" then assert(P.UI.palette.shade) end
+    checkHeaders()
     inspectMatch()
     checkEquipment()
     checkQuests()
@@ -746,7 +799,7 @@ local function checkDesign(title)
         click(878,100)
         selectFilter(entry.name,model.maps[math.max(1,i-1)].name)
         assert(model.rewardScene==entry.scene and #model.items>0)
-        assert(model.filters[1].label=="Class" and labelFor("Class").y==-150)
+        assert(model.filters[1].label=="Class" and labelFor("Class").y==-200)
         for _,f in ipairs(model.filters) do assert(f.label~="Source") end
     end
     for _,entry in ipairs(model.maps) do
@@ -772,6 +825,7 @@ local function checkDesign(title)
     assert(model.page=="home")
     for _,p in ipairs(model.characters) do if not p.selected then p.choose(); break end end
     assert(model.offline and P.d==character and model.s.n==0)
+    assert(-labelFor("Maximum",208).y<64)
     for _,p in ipairs(model.characters) do if not p.selected then p.choose(); break end end
     assert(not model.offline and model.s==s)
     for i=1,3 do

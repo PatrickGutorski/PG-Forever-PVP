@@ -215,12 +215,8 @@ U.icon,U.button,U.tabs,U.pager=icon,button,tabs,pager
 
 local function sidebar(c,v)
     local p=v.page
-    c:rect(0,0,208,v.h,"nav",-8)
-    c:rect(207,0,1,v.h,"line",-7)
-    c:art("Tile",19,17,30,30,"primary",-3)
-    c:icon("Play",27,24,16,"white")
-    c:label(60,11,138,41,"PvP Studio",20)
-    c:hit(12,6,181,50,function() v.go("home") end,"Open Now")
+    c:rect(0,64,208,v.h-64,"nav",-8)
+    c:rect(207,64,1,v.h-64,"line",-7)
     local function nav(y,t,file,fn,on,count)
         local color=on and "accent" or "sub"
         if on then c:card(11,y,185,35,"active",-5) end
@@ -263,25 +259,115 @@ local function sidebar(c,v)
     c:icon("Right",176,746,12,"dim")
     c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
 end
-local titles={home="Now",maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
+function U.search(c,v,x,y,w,hint)
+    frame(c,x,y,w,34,"faint")
+    art(c,"Search",x+12,y+10,14,14,"dim",1)
+    v.search(x+27,y,w-30,34,hint)
+end
+
+local titles={maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
     gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}
-local areas={city="In the capital",field="In the field",queue="In queue",live="Live battle",result="Battle complete"}
-local function header(c,v)
-    local p=v.page
-    local title=p=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[p]
-    if p~="home" then icon(c,226,16,"Left",v.back,"Back") end
-    c:label(p=="home" and 236 or 270,8,p=="home" and 70 or 207,47,title,21)
-    local x=p=="home" and 310 or 492
-    c:art("Disc",x,28,8,8,v.offline and "dim" or v.context.kind=="live" and "red" or "mint")
-    c:label(x+16,12,164,39,v.offline and "Saved profile" or areas[v.context.kind],14,"dim")
-    local hint=({history="Map, date, result or ID",gear="Search items or ID",world="Search players"})[p]
-    frame(c,720,15,257,34,"faint")
-    art(c,"Search",733,24,15,15,"dim",1)
-    if hint then v.search(749,15,225,34,hint)
+U.headers={"Standard","Faction","Tiles"}
+local markNames={Frost="AV",Basin="AB",Pines="WSG",Isles="DI"}
+local function brand(c,v,faction,tiles)
+    if faction then
+        c:art(v.factionSky,0,0,v.w,63,"white",-7):SetTexCoord(0,1,.28,.7)
+        c:rect(0,0,v.w,63,"bg",-6,.72)
     else
-        c:label(759,15,200,34,"Search matches",15,"dim")
-        c:hit(720,15,257,34,function() v.go("history",true) end)
+        c:rect(0,0,v.w,63,tiles and "nav" or "card",-8)
     end
+    local title=v.page=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[v.page]
+    c:art("Tile",19,17,30,30,"primary",-3)
+    c:icon(title and "Left" or "Play",27,24,16,"white")
+    fit(c,60,title and 8 or 0,142,title and 26 or 63,"Forever PvP",19)
+    if title then fit(c,60,34,142,21,title,13,"sub") end
+    if title then c:hit(12,6,42,50,v.back,"Back to previous view") end
+    local left=title and 54 or 12
+    c:hit(left,6,201-left,50,function() v.go("home") end,"Open Now")
+end
+
+local function rankSummary(c,v,faction,tiles)
+    local pct=U.pct(v)
+    local progress=v.rank==14 and "Maximum" or pct and v.digits(v.step).." / "..v.digits(v.threshold) or "Unavailable"
+    local percent=pct and string.format("%.1f%%",min(1,max(0,pct))*100) or ""
+    local rank="Rank "..(v.rank or "—")
+    if tiles then
+        c:card(209,7,268,49,"card",-4)
+        fit(c,222,9,71,20,rank,15)
+        fit(c,293,9,171,20,progress.."   "..percent,13,"sub","RIGHT")
+        c:bar(222,30,242,3,pct,"accent")
+        if v.weekly then
+            c:label(222,34,90,20,"Weekly RP",12,"sub")
+            fit(c,312,34,152,20,v.weekly,13,"mint","RIGHT")
+        end
+    elseif faction then
+        fit(c,220,6,78,26,rank,17)
+        if v.weekly then fit(c,298,6,171,26,"Weekly RP  "..v.weekly,12,"mint","RIGHT") end
+        c:rect(220,35,249,18,"202C41",-4)
+        c:bar(220,35,249,18,pct,"187363",0)
+        fit(c,228,35,165,18,progress,12,"white")
+        right(c,394,35,67,18,percent,12,"white")
+    else
+        fit(c,220,4,81,24,rank,16)
+        fit(c,301,4,168,24,progress,13,"sub","RIGHT")
+        c:bar(220,30,249,4,pct,"accent")
+        fit(c,220,35,182,24,v.weekly and "Weekly RP  "..v.weekly or "",12,"mint")
+        right(c,402,35,67,24,percent,13,"accent")
+    end
+    c:hit(209,5,268,53,nil,v.rankTip)
+end
+
+local function balances(c,v,faction,tiles)
+    if not tiles then
+        for _,x in ipairs({201,487,702}) do c:rect(x,14,1,36,"track") end
+    end
+    for i,stat in ipairs({{"Honor","Honor",v.honor,"gold"},{"Ranks","RP",v.rp,"mint"}}) do
+        local x=493+(i-1)*103
+        if tiles then
+            c:card(x-7,7,96,49,"card",-4)
+            c:icon(stat[1],x+1,22,19,stat[4])
+            fit(c,x+25,10,60,18,stat[2],12,"sub")
+            fit(c,x+25,28,60,24,v.digits(stat[3]),16,stat[4])
+        else
+            c:icon(stat[1],x+16,12,14,stat[4])
+            c:label(x+36,8,61,20,stat[2],13,"sub")
+            fit(c,x+16,28,80,27,v.digits(stat[3]),18,stat[4])
+        end
+        c:hit(x,9,92,44,nil,i==1 and "Current honor" or "Current rank points")
+    end
+    if tiles then c:card(692,7,286,49,"card",-4) end
+    for i,e in ipairs(v.maps) do
+        local x=714+(i-1)*68
+        local value,abbr=v.digits(e.marks),markNames[e.scene]
+        local tip=e.name.." marks"
+        if faction then
+            x=724+(i-1)%2*134
+            local y=7+floor((i-1)/2)*26
+            c:item(x,y,23,e.id,nil,false,true)
+            c:label(x+29,y,38,23,abbr,12,"sub")
+            fit(c,x+67,y,42,23,value,15,nil,"RIGHT")
+            c:hit(x+23,y,88,23,nil,tip)
+        elseif tiles then
+            x=703+(i-1)*69
+            c:item(x,19,26,e.id,nil,false,true)
+            fit(c,x+28,12,39,40,value,15)
+            c:hit(x+26,12,41,40,nil,tip)
+        else
+            mid(c,x,6,59,23,abbr,12,"dim")
+            c:item(x+4,29,24,e.id,nil,false,true)
+            fit(c,x+31,29,37,24,value,15)
+            c:hit(x,6,59,23,nil,tip)
+            c:hit(x+28,29,40,24,nil,tip)
+        end
+    end
+end
+
+local function header(c,v)
+    local faction,tiles=v.headerStyle=="Faction",v.headerStyle=="Tiles"
+    brand(c,v,faction,tiles)
+    rankSummary(c,v,faction,tiles)
+    balances(c,v,faction,tiles)
+    c:rect(992,15,1,33,"track")
     icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
     fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")
     icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
@@ -289,10 +375,10 @@ local function header(c,v)
     icon(c,1174,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")
     icon(c,1221,16,"BattleHUD",function() v.go("designs") end,"Change interface")
     icon(c,1275,16,"Close",v.close,"Close")
-    rule(c,208,63,1120)
+    rule(c,0,63,v.w)
 end
 function D.draw(c,v)
-    c:rect(208,0,v.w-208,v.h,"bg",-8)
+    c:rect(208,64,v.w-208,v.h-64,"bg",-8)
     sidebar(c,v)
     header(c,v)
     pages[v.page](c,v)

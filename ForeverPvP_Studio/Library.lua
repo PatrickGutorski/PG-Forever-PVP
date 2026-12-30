@@ -85,10 +85,10 @@ function pages.history(c,v)
         maps[i+1]=e.name
         if e==v.focus then selected=i+1 end
     end
-    U.dropdown(c,v,548,84,232,maps,selected,function(i) v.filterMap(v.maps[i-1]) end)
+    U.dropdown(c,v,548,84,198,maps,selected,function(i) v.filterMap(v.maps[i-1]) end)
     local orders={"Newest first","Oldest first","Longest first","Highest honor"}
-    right(c,810,84,139,34,"Sort by",15,"dim")
-    U.dropdown(c,v,961,84,176,orders,view.sort or 1,function(i)
+    U.search(c,v,758,84,202,"Map, date, result or ID")
+    U.dropdown(c,v,972,84,165,orders,view.sort or 1,function(i)
         view.sort=i
         v.resetPages()
     end)

@@ -38,7 +38,9 @@ On **Now**, battleground cards show games, wins, win rate, honor and RP per hour
 
 On **Now**, select a featured map again for details or right-click for history. **Quick Launch** opens the latest report for a map. Right-click that shortcut for map details. Use the bookmark beside any match to save it to **Bookmarks**.
 
-Studio and Studio Dark use Original’s game fonts. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from **Sort by**. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
+Studio and Studio Dark use Original’s game fonts. Both show current rank progress, weekly RP when available, honor, rank points and all four mark balances in the header. Click the helmet icon to open **Interfaces** and choose **Standard**, **Faction** or **Tiles** under **Header**. Both Studio themes use this choice. Select **Forever PvP** to return to **Now** or the arrow beside it to go back.
+
+Search is available on each list. Use the field above the filters in **Rewards** and **Wishlist** or beside the tabs in **World PvP**. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from the sort dropdown. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
 See the [comparison previews](README.md#interface-designs). The walkthrough below describes the original interface.
 

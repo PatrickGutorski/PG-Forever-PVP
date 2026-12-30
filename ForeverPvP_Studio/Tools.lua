@@ -124,8 +124,9 @@ function pages.gear(c,v)
         U.dropdown(c,v,852,84,266,maps,selected,function(i) v.selectRewardMap(v.maps[i]) end)
     end
     button(c,1141,84,159,"Reset filters",v.resetFilters)
+    U.search(c,v,236,150,212,"Search items or ID")
     for i,f in ipairs(v.filters) do
-        local y=150+(i-1)*76
+        local y=200+(i-1)*76
         c:label(236,y,212,22,f.label,13,"dim")
         U.dropdown(c,v,236,y+26,212,f.options,f.selected,f.choose)
     end
@@ -151,6 +152,7 @@ function pages.gear(c,v)
 end
 function pages.world(c,v)
     U.toolbar(c)
+    U.search(c,v,940,84,360,"Search players")
     tabs(c,236,84,475,v.worldTabs,v.worldTab,v.world)
     if v.filtered then button(c,723,84,153,"All players",function() v.world(1) end) end
     local a,b=U.slice(c,v,"world",v.enemies,9)
@@ -222,7 +224,13 @@ local function selection(c,v)
     local profiles=v.page=="characters"
     local rows=profiles and v.characters or v.designs
     U.toolbar(c)
-    c:label(236,84,1064,34,profiles and "View the battles and rewards of a saved character." or "Switch outside combat. Matches and settings are shared.",15,"dim")
+    c:label(236,84,700,34,profiles and "View the battles and rewards of a saved character." or "Switch outside combat. Matches and settings are shared.",15,"dim")
+    if not profiles then
+        local selected=1
+        for i,name in ipairs(U.headers) do if name==v.headerStyle then selected=i end end
+        right(c,957,84,119,34,"Header",15,"dim")
+        U.dropdown(c,v,1090,84,210,U.headers,selected,function(i) v.setHeaderStyle(U.headers[i]) end)
+    end
     local a,b=U.slice(c,v,"selection",rows,15)
     for i=a,b do
         local p,x,y=rows[i],236+(i-a)%3*360,150+floor((i-a)/3)*112
