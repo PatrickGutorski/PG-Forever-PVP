@@ -220,10 +220,34 @@ local function checkLive(live,scene)
         end
     end
 end
+-- Preview renders preserve submission order. In the client a background
+-- sharing the artwork's sublayer can cover it after texture batching.
+local function checkCardArt(x,compare)
+    local textures=P.window.ui.pools.tex
+    local top,height=compare and 150 or 376,compare and 602 or 206
+    local image,body,border,inner,outer
+    for i=1,textures.used do
+        local t=textures[i]
+        if t.x==x and -t.y==top and t.width==254 and t.height==height then border=t end
+        if t.x==x+1 and t.width==252 then
+            if t.texturePath:match(compare and "Covers%.tga$" or "Rows%.tga$") then image=t end
+            if -t.y+t.height==top+height-1 then body=t end
+        end
+        if t.texturePath:match("Corner%.tga$") then
+            if t.x==x and -t.y==top then outer=t end
+            if t.x==x+1 and -t.y==top+1 then inner=t end
+        end
+    end
+    assert(image and -image.y==top+1 and body and -body.y==top+1+image.height)
+    assert(border.drawOrder<image.drawOrder and image.drawOrder<inner.drawOrder)
+    assert(inner.drawOrder<outer.drawOrder and inner.width+1==outer.width)
+    assert(inner.tint==border.tint)
+end
 local function checkCards(compare)
     local labels=P.window.ui.pools.text
     for i,e in ipairs(model.maps) do
         local x=236+(i-1)*270
+        checkCardArt(x,compare)
         local function expect(text)
             for j=1,labels.used do
                 local l=labels[j]
@@ -248,6 +272,40 @@ local function checkCards(compare)
         else expect("Reputation unavailable") end
     end
 end
+local function checkEquipment()
+    local m=character.matches[22]
+    local gear,links=m.gear,m.links
+    local level,shift,insert=C_Item.GetDetailedItemLevelInfo,IsShiftKeyDown,ChatEdit_InsertLink
+    local saved="|cff0070dd|Hitem:123:456|h[Saved helm]|h|r"
+    local inserted
+    C_Item.GetDetailedItemLevelInfo=function(key) if key==saved then return 69 end end
+    IsShiftKeyDown=function() return true end
+    ChatEdit_InsertLink=function(link) inserted=link end
+    m.gear,m.links={}, {[1]=saved}
+    for i=1,19 do m.gear[i]=100+i end
+    model.match(m,nil,{tab=3})
+    assert(labelFor("Saved helm").x==labelFor("Head").x)
+    assert(labelFor("69").y==labelFor("Item level").y)
+    click(380,342)
+    assert(inserted==saved)
+    inserted=nil
+    click(254,345)
+    assert(inserted==saved)
+    click(957,283)
+    labelFor("Ring 2")
+    P.interface.scroll(-1)
+    labelFor("Off hand")
+    P.interface.scroll(-1)
+    labelFor("Tabard")
+    P.interface.scroll(1)
+    labelFor("Main hand")
+    m.gear,m.links=nil,nil
+    P.refresh()
+    labelFor("No equipment saved")
+    m.gear,m.links=gear,links
+    C_Item.GetDetailedItemLevelInfo,IsShiftKeyDown,ChatEdit_InsertLink=level,shift,insert
+    model.back()
+end
 local function checkStudio()
     local s=model.s
     local oldRep=P.reputationInfo
@@ -270,6 +328,7 @@ local function checkStudio()
     local getZone,queues,prior=GetRealZoneText,P.queues,character.gearFilters
     click(570,474) -- Spotlight Arathi Basin
     assert(model.view.pick==2)
+    checkCardArt(506,false)
     click(505,285)
     assert(model.m==character.matches[22])
     model.back()
@@ -314,6 +373,7 @@ local function checkStudio()
     assert(model.m==character.matches[22] and model.view.tab==2)
     click(644,217)
     assert(model.view.tab==3)
+    assert(labelFor("Item #124").x==labelFor("Ring 2").x)
     model.back()
     assert(model.page=="history")
     P.interface.scroll(-1)
@@ -468,6 +528,7 @@ local function checkDesign(title)
     assert(P.window.ui.pools.text[1].fontPath==(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"))
     if title=="StudioDark" then assert(P.UI.palette.shade) end
     inspectMatch()
+    checkEquipment()
     checkStudio()
     local s=model.s
     assert(s==P.analytics.summary(5) and #model.maps==4)

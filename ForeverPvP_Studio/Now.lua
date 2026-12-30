@@ -312,11 +312,7 @@ function pages.home(c,v)
     for i,e in ipairs(v.maps) do
         local x=236+(i-1)*270
         local on=chosen==e
-        frame(c,x,y,254,height,"card",on and "accent" or "track")
-        U.cover(c,e,x+1,y+1,252,45)
-        c:art("MapFade",x+1,y+1,242,45,"0C131F",-5):SetTexCoord(1,0,0,1)
-        c:rect(x+1,y+1,252,45,"0C131F",-4,.24)
-        U.corners(c,x,y,254,height,9)
+        U.mapCard(c,e,x,y,254,height,45,on and "selected")
         c:label(x+14,y+1,210,44,e.name,17,"white","LEFT",true)
         c:icon(on and "Check" or "Right",x+228,y+17,12,"white")
         if on then c:rect(x+1,y+43,252,3,"accent",-2) end

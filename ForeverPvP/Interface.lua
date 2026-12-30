@@ -186,6 +186,7 @@ local function match(v)
     v.teams,v.team={"Both","Alliance","Horde"},screen.team or 1
     v.setTeam=function(i) screen.team=i; redraw() end
     v.roster,v.timeline,v.loadout={},{},{}
+    v.itemLevel=I.catalog.logic.itemLevel
     if not m then return end
     local function rate(n)
         return n and m.duration and m.duration>0 and v.digits(math.floor(n*60/m.duration)) or "—"
@@ -203,7 +204,7 @@ local function match(v)
     end
     for _,i in ipairs({1,2,3,15,5,9,10,6,7,8,11,12,13,14,16,17,18,4,19}) do
         local item=m.links and m.links[i] or m.gear and m.gear[i]
-        if item then v.loadout[#v.loadout+1]=item end
+        if item then v.loadout[#v.loadout+1]={key=item,slot=i} end
     end
     local tips={m.map.." • "..v.stamp(m.ended),v.clock(m.duration).." elapsed • "..v.clock(m.wait).." queue",
         A.honorTip(m),v.digits(m.rp).." RP • "..v.digits(m.repGained).." reputation",objectiveText(m.objectives)}

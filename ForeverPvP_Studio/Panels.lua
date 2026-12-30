@@ -152,7 +152,7 @@ function D.threat(c,t)
     local x,y,w=t.x,t.y,t.w
     local dx=floor(w*.49)
     c:rect(x,y,w,43,t.selected and "active" or "card")
-    c:rect(x+5,y+6,3,31,t.color)
+    c:rect(x+5,y+6,3,31,t.color,-3)
     local name=fit(c,x+16,y+1,dx-22,22,t.name,14,t.reason and "red" or "text")
     fit(c,x+16,y+23,dx-22,19,t.level.."   "..(t.class or ""),13,t.danger and "red" or "dim")
     fit(c,x+dx,y+1,w-dx-12,22,t.warning or t.ping or t.reason or (t.active and "Nearby" or t.age.."s ago"),14,"violet","RIGHT")
@@ -183,7 +183,7 @@ function D.teams(c,v)
             for j=a,b do
                 local y,r=114+(j-a)*34,s.rows[j]
                 if r.heading then c:card(left,y,334,33,"raised",-5) else rule(c,left,y,334) end
-                c:rect(left+8,y+7,4,20,r.color)
+                c:rect(left+8,y+7,4,20,r.color,-3)
                 fit(c,left+22,y,240,33,r.name,14,r.own and "accent" or "text")
                 right(c,left+270,y,52,33,r.heading and (r.folded and "+" or "–") or (r.rank and "R"..r.rank or "—"),14)
                 c:hit(left,y,334,33,r.toggle,r.tip)

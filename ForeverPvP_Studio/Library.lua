@@ -2,7 +2,7 @@ local _,D=...
 local U,pages=D.ui,D.pages
 local mid,right,icon,button,tabs=U.mid,U.right,U.icon,U.button,U.tabs
 local frame,rule,cover,save=U.frame,U.rule,U.cover,U.save
-local floor,fit=math.floor,U.fit
+local fit=U.fit
 
 -- An ID refers to a position in the complete character log. Never assign
 -- new IDs when the user narrows a period, searches or changes the sort.
@@ -131,6 +131,28 @@ local function roster(c,v)
     end
     if #v.roster==0 then mid(c,236,436,738,60,"No scoreboard saved for this team",18,"dim") end
 end
+-- Saved inventory indices distinguish both rings, trinkets and weapon hands
+-- even when the item cache is cold or an intervening slot was empty.
+local slotNames={"Head","Neck","Shoulders","Shirt","Chest","Waist","Legs","Feet","Wrists","Hands",
+    "Ring 1","Ring 2","Trinket 1","Trinket 2","Back","Main hand","Off hand","Ranged","Tabard"}
+local function equipment(c,v)
+    local items=v.loadout
+    if #items==0 then
+        mid(c,236,431,738,50,"No equipment saved",18,"dim")
+        return
+    end
+    c:label(236,266,480,34,"Equipped at entry",19)
+    local a,b,prev,more=v.slice("equipment",items,6)
+    U.pager(c,791,268,#items,a,b,prev,more)
+    for i=a,b do
+        local item,y=items[i],316+(i-a)*72
+        local click,tip=U.itemRow(c,236,y,738,480,item.key,nil,slotNames[item.slot])
+        local level=v.itemLevel(item.key)
+        right(c,792,y,122,72,"Item level",14,"dim")
+        right(c,922,y,44,72,level or "—",15,"accent")
+        c:hit(284,y,690,71,click,tip)
+    end
+end
 function pages.match(c,v)
     local m=v.m
     if not m then return U.empty(c,236,352,1064,"No report selected","Open a battle from the library.") end
@@ -164,9 +186,7 @@ function pages.match(c,v)
             c:hit(236,y,738,43,nil,r.text)
         end
         if b<a then mid(c,236,431,738,50,"No events recorded",18,"dim") end
-    elseif view.tab==3 then
-        c:label(236,266,738,34,#v.loadout>0 and "Equipped at entry" or "No equipment saved",19)
-        for i,id in ipairs(v.loadout) do c:item(237+(i-1)%7*108,316+floor((i-1)/7)*108,88,id) end
+    elseif view.tab==3 then equipment(c,v)
     else roster(c,v) end
     frame(c,990,84,310,668,"faint")
     c:label(1010,100,210,34,"Properties",19)

@@ -33,28 +33,48 @@ local function art(c,file,x,y,w,h,tint,z)
     t:SetTexCoord(0,1,0,1)
     return t
 end
-local function corners(c,x,y,w,h,r,bg)
+local function corners(c,x,y,w,h,r,bg,layer)
     for i=0,3 do
         local a,b=i%2,floor(i/2)
-        art(c,"Corner",x+(w-r)*a,y+(h-r)*b,r,r,bg or "bg",-1):SetTexCoord(a,1-a,b,1-b)
+        art(c,"Corner",x+(w-r)*a,y+(h-r)*b,r,r,bg or "bg",layer or -1):SetTexCoord(a,1-a,b,1-b)
     end
 end
 -- Portraits use the 2x2 cover sheet. Each panorama occupies one quarter
 -- of Rows vertically. Leave a gutter so adjacent scenes never bleed in.
 local crops={Frost={0,0,0,"AV"},Basin={.5,0,1,"AB"},Pines={0,.5,2,"WG"},Isles={.5,.5,3,"DI"}}
-local function cover(c,e,x,y,w,h,r,bg,full)
+local function cover(c,e,x,y,w,h,r,bg,layer)
     local uv=e and crops[e.scene]
-    if uv and full then
-        local l,t=uv[1]+.003,uv[2]+.002
-        art(c,"Covers",x,y,w,h):SetTexCoord(l,l+.494,t,t+min(.494,.33*h/w))
-    elseif uv then
+    if uv then
         local dx=min(.99,.238*w/h)
         local dy=dx*h/w
         local center=uv[3]*.25+.125
-        art(c,"Rows",x,y,w,h,nil,-6):SetTexCoord(.5-dx/2,.5+dx/2,center-dy/2,center+dy/2)
-    else art(c,"Dawn",x,y,w,h):SetTexCoord(.59,.99,.1,.9) end
+        art(c,"Rows",x,y,w,h,nil,layer):SetTexCoord(.5-dx/2,.5+dx/2,center-dy/2,center+dy/2)
+    else art(c,"Dawn",x,y,w,h,nil,layer):SetTexCoord(.59,.99,.1,.9) end
     if r then corners(c,x,y,w,h,r,bg) end
 end
+
+-- Keep the body out of the image area. WoW can batch different textures
+-- on a single sublayer in a different order than they were submitted.
+function U.mapCard(c,e,x,y,w,h,imageHeight,style)
+    local border=style=="selected" and "accent" or "track"
+    local left,top,width=x+1,y+1,w-2
+    c:rect(x,y,w,h,border,-7)
+    c:rect(left,top+imageHeight,width,h-imageHeight-2,"card",-6)
+    local uv=e and crops[e.scene]
+    if style=="poster" and uv then
+        local l,t=uv[1]+.003,uv[2]+.002
+        art(c,"Covers",left,top,width,imageHeight,nil,-5):SetTexCoord(l,l+.494,t,t+min(.494,.33*imageHeight/width))
+    else
+        cover(c,e,left,top,width,imageHeight)
+        c:art("MapFade",left,top,width,imageHeight,"0B1020",-4,.84):SetTexCoord(1,0,0,1)
+        c:rect(left,top,width,imageHeight,"0B1020",-3,.22)
+    end
+    -- Concentric cutouts keep the one-unit outline around both the image
+    -- and the body, including the highlighted card's top corners.
+    corners(c,left,top,width,h-2,7,border,-2)
+    corners(c,x,y,w,h,8,"bg",-1)
+end
+
 local function landscape(c,e,x,y,w,h,r,bg)
     if e then
         local span=min(.95,w/(4*h))
@@ -62,11 +82,11 @@ local function landscape(c,e,x,y,w,h,r,bg)
         c:art(e.scene,x,y,w,h,"white",-6):SetTexCoord(.98-span,.98,.5-dy/2,.5+dy/2)
         c:art("MapFade",x,y,w*.84,h,"0B1230",-5,.98):SetTexCoord(1,0,0,1)
     else
-        art(c,"Dawn",x,y,w,h,nil,-6)
+        art(c,"Dawn",x,y,w,h,nil,-7)
         if c.palette.shade then
-            c:rect(x,y,w,h,"shade",-5,.26)
-            c:art("MapFade",x,y,w*.88,h,"shade",-4):SetTexCoord(1,0,0,1)
-            c:art("MapFade",x,y,w*.7,h,"shade",-3,.85):SetTexCoord(1,0,0,1)
+            c:rect(x,y,w,h,"shade",-6,.26)
+            c:art("MapFade",x,y,w*.88,h,"shade",-5):SetTexCoord(1,0,0,1)
+            c:art("MapFade",x,y,w*.7,h,"shade",-4,.85):SetTexCoord(1,0,0,1)
         else
             c:art("MapFade",x,y,w*.57,h,"ECECFF",-5,.88):SetTexCoord(1,0,0,1)
         end
@@ -168,13 +188,22 @@ function U.metric(c,x,y,w,k,val,tint)
     fit(c,x,y,w,22,k,14,"dim")
     fit(c,x,y+22,w,32,val,21,tint)
 end
+-- Rewards and saved equipment share a 72-unit row and a 44-unit icon.
+function U.itemRow(c,x,y,w,textWidth,key,title,detail)
+    rule(c,x,y,w)
+    local name,_,tip,click=c:item(x,y+14,44,key)
+    local savedName=type(key)=="string" and key:match("%[([^%]]+)%]")
+    fit(c,x+60,y+10,textWidth,28,title or savedName or name or "Item #"..(c.itemID(key) or key),15)
+    fit(c,x+60,y+38,textWidth,24,detail,14,"dim")
+    return click,tip
+end
 function U.pct(v) return v.rank==14 and 1 or v.threshold and v.threshold>0 and v.step and v.step/v.threshold end
 function U.empty(c,x,y,w,label,hint)
     mid(c,x,y,w,33,label,20)
     mid(c,x,y+34,w,26,hint,15,"dim")
 end
 U.mid,U.right,U.rule,U.frame=mid,right,rule,frame
-U.art,U.corners,U.cover,U.landscape=art,corners,cover,landscape
+U.art,U.cover,U.landscape=art,cover,landscape
 U.icon,U.button,U.tabs,U.pager=icon,button,tabs,pager
 
 local function sidebar(c,v)
@@ -256,7 +285,7 @@ local function header(c,v)
     rule(c,208,63,1120)
 end
 function D.draw(c,v)
-    c:rect(0,0,v.w,v.h,"bg",-8)
+    c:rect(208,0,v.w-208,v.h,"bg",-8)
     sidebar(c,v)
     header(c,v)
     pages[v.page](c,v)

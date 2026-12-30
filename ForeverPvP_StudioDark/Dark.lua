@@ -5,9 +5,9 @@ D.plainSearch=true
 D.originalHUD=true
 function D.hudBackdrop(c,scene,height)
     local w=c.panelWidth
-    D.ui.cover(c,{scene=scene},0,0,w,height)
-    c:rect(0,0,w,height,"shade",-5,.53)
-    c:art("MapFade",0,0,w*.8,height,"dark",-5,.94):SetTexCoord(1,0,0,1)
+    D.ui.cover(c,{scene=scene},0,0,w,height,nil,nil,-8)
+    c:rect(0,0,w,height,"shade",-7,.53)
+    c:art("MapFade",0,0,w*.8,height,"dark",-6,.94):SetTexCoord(1,0,0,1)
 end
 D.palette={
     bg="121620",card="1A202E",nav="0C101A",raised="21293A",track="333F57",hover="26304A",

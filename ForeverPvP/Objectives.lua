@@ -1387,7 +1387,7 @@ local function callButton(c,m,node,x,y,w,rowLeft)
     local color=active and (active.confirmed and "mint" or missing and "red" or "gold") or "sub"
     local h=w
     local inset=2
-    c:card(x+inset,y+inset,w-2*inset,h-2*inset,active and "active" or "raised")
+    c:card(x+inset,y+inset,w-2*inset,h-2*inset,active and "active" or "raised",-3)
     if active then
         c:label(x,y,w,h,missing and "!" or active.count or "OK",style.body,color,"CENTER")
     else
@@ -1411,7 +1411,7 @@ end
 
 local function objectiveIcon(c,asset,x,y,tint,contested)
     c:icon(asset,x,y,15,tint)
-    if contested then c:icon("Clock",x+11,y-3,9,"gold") end
+    if contested then c:icon("Clock",x+11,y-3,9,"gold"):SetDrawLayer("ARTWORK",2) end
 end
 O.hudWidth=368
 local panelInset,rowInset=style.inset,6
@@ -1732,7 +1732,7 @@ function O.announcementHeader(c,count)
     local height,x,y=style.header,panelInset,0
     local muted=P.announcementsMuted()
     c:panelHeader(y,c.panelWidth,P.UI.panelIcons[2],"Battle Alerts",count,muted)
-    if muted then c:icon("Close",x+8,y+height/2,9,"red") end
+    if muted then c:icon("Close",x+8,y+height/2,9,"red"):SetDrawLayer("ARTWORK",2) end
     if not c.readOnly then
         c:hit(x-5,y,24,height,function()
             P.toggleAnnouncementAudio()

@@ -70,9 +70,7 @@ function pages.maps(c,v)
     rates(c,v)
     for i,e in ipairs(v.maps) do
         local x=236+(i-1)*270
-        frame(c,x,150,254,602)
-        cover(c,e,x+1,151,252,282,nil,nil,true)
-        U.corners(c,x,150,254,602,9)
+        U.mapCard(c,e,x,150,254,602,282,"poster")
         U.mapStats(c,v,e,x,445,e.rates)
         c:hit(x,150,254,446,function(b)
             if b=="RightButton" then v.history(e) else v.map(e) end
@@ -124,11 +122,9 @@ function pages.gear(c,v)
     local a,b=U.slice(c,v,"gear",v.items,7)
     for i=a,b do
         local item,y=v.items[i],196+(i-a)*72
-        rule(c,488,y,812)
-        c:item(488,y+14,44,item.id)
+        local requirement=item.requirement..(item.gain and "   •   "..item.gain or "")
+        U.itemRow(c,488,y,812,330,item.id,item.name,requirement)
         local edge=#item.components>0 and 1150 or 1248
-        fit(c,548,y+10,330,28,item.name,15)
-        fit(c,548,y+38,330,24,item.requirement..(item.gain and "   •   "..item.gain or ""),14,"dim")
         fit(c,894,y+10,edge-894,28,item.price,15)
         fit(c,894,y+38,edge-894,24,item.short or item.slot or "",14,item.short and "red" or "dim")
         c:hit(544,y,edge-544,71,nil,item.tip)
