@@ -186,9 +186,28 @@ local function checkLiveUpdates(m)
     row.damageDone,row.honorableKills=98765,21
     event("UPDATE_BATTLEFIELD_SCORE")
     assert(model.context.stats[2].value=="21" and m.damageDone==8341)
-    assert(labelFor("98765").font==19)
+    local scores=P.window.ui.pools.liveScores
+    local damage
+    for i=1,scores.used do
+        if scores[i].text=="98765" then damage=scores[i] end
+    end
+    assert(damage and damage.visible and damage.font==19)
     local refused={SetFormattedText=function() error("display restricted") end}
     assert(model.context.stats[4].paint(refused)==false)
+    -- A region that has displayed a restricted score must never be measured
+    -- or handed to a later page. Exercise the transition with the match active.
+    model.go("quests")
+    assert(not damage.visible and scores.used==0 and not model.context.stats)
+    labelFor("Week 10")
+    home()
+    model.rewards("favorites")
+    labelFor("Reset filters")
+    home()
+    model.history()
+    labelFor("All battlegrounds")
+    explore()
+    P.refresh()
+    assert(damage.visible and damage.text=="98765")
     row.damageDone=17777
     event("UPDATE_BATTLEFIELD_SCORE")
     assert(m.damageDone==17777 and not model.context.stats[4].paint)

@@ -262,8 +262,7 @@ local function live(c,v)
     local function stat(i,title,value,tint,paint)
         local x=236+(i-1)*152
         if i>1 then c:rect(x,224,1,44,"line") end
-        local label=U.fit(c,x+8,221,136,26,value,19,tint,"CENTER")
-        if paint then paint(label) end
+        c:scoreLabel(x+8,221,136,26,value,19,tint,paint)
         mid(c,x+8,249,136,20,title,13,"dim")
     end
     for i,s in ipairs(ctx.stats) do

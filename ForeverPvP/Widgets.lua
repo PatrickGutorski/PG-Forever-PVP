@@ -171,6 +171,23 @@ function UI.fitHudText(label,size,short)
         if not label:IsTruncated() then break end
     end
 end
+-- A FontString that has displayed a restricted PvP value can remain
+-- restricted after SetText. Keep it out of the shared, measured text pool.
+function UI:scoreLabel(x,y,w,h,value,size,color,paint)
+    if not paint then
+        local label=self:label(x,y,w,h,value,size,color,"CENTER")
+        UI.fitHudText(label,size)
+        return
+    end
+    local label=nextRegion(self,"liveScores",text)
+    place(label,x,y,w,h)
+    label:SetFont(UI.font or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size,"")
+    label:SetJustifyV("MIDDLE")
+    label:SetJustifyH("CENTER")
+    label:SetWordWrap(false)
+    label:SetTextColor(rgb(color or "text"))
+    if not paint(label) then label:SetText(value) end
+end
 local function fade(self)
     if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
 end

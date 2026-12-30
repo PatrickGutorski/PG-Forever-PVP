@@ -103,8 +103,7 @@ function D.hud(c,h)
         for i,k in ipairs(h.stats) do
             local x=5+(i-1)*step
             fit(c,x+2,y,step-4,22,k.label,13,"dim","CENTER")
-            local label=fit(c,x+2,y+22,step-4,24,k.value,15,nil,"CENTER")
-            if k.paint then k.paint(label) end
+            c:scoreLabel(x+2,y+22,step-4,24,k.value,15,nil,k.paint)
         end
         y=y+51
     end
