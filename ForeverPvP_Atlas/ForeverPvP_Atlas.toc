@@ -1,5 +1,0 @@
-## Interface: 16001
-## Title: Forever PvP - Atlas
-## Notes: Explore an illustrated campaign journal with facing pages and a field HUD.
-## Dependencies: ForeverPvP
-Atlas.lua

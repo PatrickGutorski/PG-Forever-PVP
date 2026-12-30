@@ -1,8 +1,0 @@
-## Interface: 16001
-## Title: Forever PvP - Director
-## Notes: A changing workspace for preparation, queues, battles, reports and session recaps.
-## Dependencies: ForeverPvP
-Director.lua
-Review.lua
-Tools.lua
-Panels.lua

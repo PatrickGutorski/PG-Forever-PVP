@@ -621,12 +621,10 @@ do
     kind="pvp"
     P.d.live={map="Arathi Basin",duration=30,opening=true,events={}}
     P.view=2
-    P.cfg.separateAnnouncements=true
     check(true,true,false)
     P.nav[12].action()
     click(P.window.ui,"Battlegrounds • Battle Alerts")
     check(true,false,false)
-    P.cfg.separateAnnouncements=false
     P.objectives.report(P.d.live,"Farm 3 incoming","Scout")
     local function inline()
         for _,label in ipairs(P.hud.ui.pools.text) do
@@ -634,11 +632,11 @@ do
         end
     end
     P.render()
-    assert(not inline())
+    assert(not inline() and not P.announcementPanel:IsShown())
     click(P.window.ui,"Battlegrounds • Battle Alerts")
-    assert(inline())
+    assert(not inline() and P.announcementPanel:IsShown())
     click(P.window.ui,"Battlegrounds • Battle Alerts")
-    assert(not inline())
+    assert(not inline() and not P.announcementPanel:IsShown())
     P.nav[13].action()
     click(P.window.ui,"Panel")
     click(P.window.ui,"Battlegrounds • Threat Tracker")
@@ -816,7 +814,6 @@ do
     check(true,false,true)
     emit("PARTY_KILL",P.guid,"Player-1")
     assert(#log==2)
-    P.cfg.separateAnnouncements=false
     -- Enable every area using the individual panel pages.
     for i,name in ipairs({"Battle HUD","Battle Alerts","Threat Tracker"}) do
         P.nav[10+i].action()

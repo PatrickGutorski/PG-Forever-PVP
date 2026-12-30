@@ -6,6 +6,8 @@ local choices,byKey={original},{original=original}
 P.designs=choices
 
 function ForeverPvP_RegisterDesign(name,design,baseKey)
+    -- Older optional folders may still be enabled after an update.
+    if name~="ForeverPvP_Studio" and name~="ForeverPvP_StudioDark" then return end
     local key=name:match("^ForeverPvP_(%w+)$")
     if not key or byKey[key:lower()] or P.window then return end
     -- A theme can depend on a loaded sibling for its renderers and geometry.
@@ -55,7 +57,7 @@ function P.initDesign()
     end)
     local selected=byKey[P.cfg.design]
     if not selected then
-        selected=#choices==2 and choices[2] or original
+        selected=not P.cfg.design and #choices==2 and choices[2] or original
         if selected==original then print("Forever PvP • Type /fpvp ui to try the installed designs.") end
     end
     activate(selected)

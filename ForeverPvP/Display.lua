@@ -695,12 +695,12 @@ local function dismissSummary()
 end
 local factionSky={[1]="AllianceSky",[0]="HordeSky"}
 local function drawCalls(ui,m)
-    local height=O.drawAnnouncements(ui,m,0,true)
+    local height=O.drawAnnouncements(ui,m)
     if height==0 and (m.layout or P.cfg.showAnnouncements~=false and not P.cfg.alertHideEmpty) then
-        if P.hudDesign then return O.designAlertHeader(ui,0,true,0) end
+        if P.hudDesign then return O.designAlertHeader(ui,0) end
         height=O.announcementHeaderHeight
         ui:card(0,0,ui.panelWidth,height)
-        O.announcementHeader(ui,0,true)
+        O.announcementHeader(ui,0)
     end
     return height
 end
@@ -708,11 +708,9 @@ local alertSample={map="Arathi Basin",team=1}
 local function detachedAnnouncements()
     local f=P.announcementPanel
     local m=P.d.live
-    -- Outside a match there are no objective rows to host inline calls.
     local testing=not m and O.hasReports(alertSample)
     local outside=not m and (testing or L.area()~="pvp")
-    local separate=P.cfg.separateAnnouncements or outside or P.cfg.hidden or not L.visible(1)
-    if P.uiHidden or (not testing and not L.visible(2)) or not separate or (not m and not outside) or (m and m.result) then
+    if P.uiHidden or (not testing and not L.visible(2)) or (not m and not outside) or (m and m.result) then
         f:Hide()
         return
     end
@@ -796,10 +794,6 @@ local function designHUD(c,m,cfg,h)
     end
     h.gains={metric("Honor",honor,m and m.ended and m.honorGained==nil),metric("RP",rp)}
     if h.kind=="live" then O.describe(c,m,h) end
-    h.alerts=function(y)
-        if h.kind~="live" then return y end
-        return O.inlineAnnouncements(c,m,y,y)
-    end
     return P.hudDesign.hud(c,h)
 end
 local hud
@@ -925,11 +919,6 @@ local function drawHUD(c,m,mode,cfg)
                 end
             end
         end
-        if live and not m.layout and (not hasPanel or scoreOnly) then
-            local bottom=small and y-6 or y+6
-            local finish=O.inlineAnnouncements(c,m,bottom,bottom)
-            if finish>bottom then return finish+6 end
-        end
         if m.result then return matchStats(c,y,m,value,small)+6 end
     else
         if duel then row(GetRealZoneText(),clock(time()-duel)) end
@@ -1017,7 +1006,7 @@ G.tools={name="Tools",banner="Frost",icon="Ledger",note="Export matches, start a
 G.settingsGroups={
     {name="Battle HUD",panel=1,banner="Basin",icon=UI.panelIcons[1],note="Choose what appears on your HUD and where it is visible."},
     {name="Battle Alerts",panel=2,banner="Watch",icon=UI.panelIcons[2],sections={
-        {name="Panel",note="Choose where alerts appear and how they fit into the HUD."},
+        {name="Panel",note="Choose where the Battle Alerts panel appears."},
         {name="Ping sounds",note="Choose which updates play a ping and adjust the volume."},
     }},
     {name="Threat Tracker",panel=3,banner="Pines",icon=UI.panelIcons[3],sections={
@@ -2313,8 +2302,8 @@ function G.panelSettings(group)
         end
     elseif i==2 then
         c:label(X+20,239,440,28,"Alert placement",14)
-        c:label(X+20,272,440,24,"Choose Inline, Attached or Separate in Edit HUD.",13,"sub")
-        c:label(X+20,300,440,24,"Outside battlegrounds, alerts use a separate panel.",13,"sub")
+        c:label(X+20,272,440,24,"Battle Alerts always use their own panel.",13,"sub")
+        c:label(X+20,300,440,24,"Move it or attach it to a panel edge in Edit HUD.",13,"sub")
         c:art("Strip",X+20,339,440,1,"track")
         switch(X+20,350,440,"Open announcement ring on hover",cfg.ringHover==true,function()
             cfg.ringHover=not cfg.ringHover
@@ -2399,7 +2388,7 @@ local function settings()
         options={
             {UI.panelIcons[2],"Player calls","Ping for player calls in battleground chat.",P.cfg.playerPing and "On" or "Off",function() P.cfg.playerPing=not P.cfg.playerPing end},
             {"Maps","Game objective updates","Ping for assaults, captures, defenses and flag updates.",P.cfg.gamePing and "On" or "Off",function() P.cfg.gamePing=not P.cfg.gamePing end},
-            {UI.panelIcons[2],"Ping sound","Mute or unmute alert pings. Also available on the HUD.",P.announcementsMuted() and "Off" or "On",P.toggleAnnouncementAudio},
+            {UI.panelIcons[2],"Ping sound","Mute or unmute pings here or on the Battle Alerts panel.",P.announcementsMuted() and "Off" or "On",P.toggleAnnouncementAudio},
             {UI.panelIcons[2],"Play ping","Check the ping at the selected volume.","Play",P.playPingSample},
         }
     elseif group.name=="Equipment" then
@@ -2448,22 +2437,18 @@ local function settings()
     if group==G.tools and #P.designs>1 then
         c:label(X,312,W,28,"Interface design",16,"text")
         c:label(X,342,W,22,"Switch outside combat. All designs share your matches, settings and HUD layout.",13,"sub")
-        local cols=math.min(4,#P.designs)
-        local compact=#P.designs>12
-        local step=compact and 63 or #P.designs>8 and 84 or 100
-        local height=step-(compact and 6 or 10)
+        local y,height=378,90
         for i,choice in ipairs(P.designs) do
-            local x,w=grid((i-1)%cols,cols)
-            local y=378+math.floor((i-1)/cols)*step
+            local x,w=grid(i-1,#P.designs)
             local active=choice==(P.design or P.designs[1])
             local colors=choice.palette or {}
             local accent=colors.accent or colors.mint or "60e8c1"
             c:card(x,y,w,height,colors.nav or "101929",-5)
             c:rect(x+5,y,w-10,3,accent,-4)
-            c:icon(choice.icon,x+15,y+(compact and 8 or 18),22,accent)
-            c:label(x+48,y+(compact and 4 or 14),w-82,compact and 25 or 30,choice.displayTitle or choice.title,17,colors.text or "f2f6ff")
-            if active then c:icon("Check",x+w-30,y+(compact and 11 or 21),16,accent) end
-            c:label(x+16,y+(compact and 29 or step==84 and 45 or 51),w-32,24,choice.caption,13,colors.sub or "a9bcd4")
+            c:icon(choice.icon,x+15,y+18,22,accent)
+            c:label(x+48,y+14,w-82,30,choice.displayTitle or choice.title,17,colors.text or "f2f6ff")
+            if active then c:icon("Check",x+w-30,y+21,16,accent) end
+            c:label(x+16,y+51,w-32,24,choice.caption,13,colors.sub or "a9bcd4")
             c:hit(x,y,w,height,function() run("ui "..choice.key) end,
                 active and "Current design" or "Switch to "..choice.title)
         end

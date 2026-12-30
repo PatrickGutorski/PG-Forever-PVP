@@ -312,14 +312,13 @@ const art = ['ab','av','wg','di'];
     const panel = () => draft.p[selected];
     const other = () => draft.p[3-selected];
     const linked = p => p.mode==='Attached';
-    const canLink = () => other().mode!=='Inline' && !(linked(other()) && other().parent===selected);
+    const canLink = () => !(linked(other()) && other().parent===selected);
     function taken() {
       if (!linked(other())) return '';
       return other().parent===panel().parent ? other().side : sides[(sides.indexOf(other().side)+2)%4];
     }
     function normalize() {
       const p=panel();
-      if (p.mode==='Inline' && other().parent===selected) other().parent=0;
       if (!linked(p)) return;
       if (!canLink()) p.parent=0;
       if (p.side===taken()) p.side=sides.find(s => s!==taken());
@@ -342,7 +341,7 @@ const art = ['ab','av','wg','di'];
     }
     function modes() {
       if (!selected) return '';
-      const options=selected===1 ? ['Inline','Attached','Separate']:['Attached','Separate'];
+      const options=['Attached','Separate'];
       return `<div class="segments ${live?'push':''}" role="group" aria-label="Placement">${options.map(m=>choice('mode',m,m,m===panel().mode)).join('')}</div>`;
     }
     function number(key,name) {
@@ -382,8 +381,7 @@ const art = ['ab','av','wg','di'];
     function details() {
       const p=panel();
       const placement=selected&&!live?`<div class="line">Placement${modes()}</div>`:'';
-      const inline=`<div class="note">${icon('Alerts','accent')}Inline alerts appear inside the Battle HUD and share its position and scale.</div>`;
-      return placement+(linked(p)?attachment():p.mode==='Inline'?inline:positions());
+      return placement+(linked(p)?attachment():positions());
     }
     function loadouts() {
       const list=presets.map((preset,i)=>{
@@ -392,7 +390,7 @@ const art = ['ab','av','wg','di'];
       }).join('');
       const rows=draft.p.map((p,i)=>{
         const open=selected===i && !folded;
-        const summary=linked(p)?tabs[p.parent]+' · '+p.side:p.mode==='Inline'?'Inline':p.scale+'%'+(i?' · Separate':'');
+        const summary=linked(p)?tabs[p.parent]+' · '+p.side:p.scale+'%'+(i?' · Separate':'');
         return `<div class="layer"><button data-do="tab" data-value="${i}" aria-expanded="${open}">${icon(tabs[i])}${panels[i]}<span class="summary push">${summary}</span>${icon(open?'up':'down')}</button>${open?`<div class="body">${details()}</div>`:''}</div>`;
       }).join('');
       return `<div class="deck"><div class="legend">Quick layouts</div><div class="presets">${list}</div></div>${rows}`;
@@ -406,16 +404,14 @@ const art = ['ab','av','wg','di'];
       const objectives=flags[map].map((flag,i)=>row(flag,['Held','0:28','Lost'][i],['blue','gold','red'][i],'flag')).join('');
       const event=scene>=4&&scene<=7 ? 'Gates closed':alerts[map];
       const alertList=row(event,'8s','gold')+row(scene===3?'Incoming ×3':'Rally at '+flags[map][0],'21s','blue');
-      const inline=draft.p[1].mode==='Inline';
-      let battle=scene===0?row('Honor','+380','gold'):scene<4?score+(scene>1?objectives:''):
+      const battle=scene===0?row('Honor','+380','gold'):scene<4?score+(scene>1?objectives:''):
         row(scenes[scene],['In queue','~1 min','0:45','0:08','0:45','0:20','+380 honor','+120 honor','+90 honor','—','Open world'][scene-4],'gold');
-      if(inline) battle+=alertList;
       const cards=[
         name(0,scene===14?'World PvP':maps[map],scene>=4&&scene<8?'00:00':'13:32')+`<span class="readout">${battle}</span>`,
         name(1,panels[1],'2')+`<span class="readout">${alertList}</span>`,
         name(2,panels[2],'2')+`<span class="readout">${row('Vexora','Rogue','gold','Threats')}${row('Thorn','Warrior','red','Threats')}</span>`
       ];
-      return cards.map((card,i)=>i===1&&inline?'':choice('tab',i,card,i===selected||(i===0&&selected===1&&inline),
+      return cards.map((card,i)=>choice('tab',i,card,i===selected,
         `class="sample" style="width:${[224,228,190][i]}px" aria-label="Select ${panels[i]}"`)).join('');
     }
     function canvas() {

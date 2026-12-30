@@ -2,7 +2,7 @@ local _,D=...
 local U,pages=D.ui,D.pages
 local mid,right,icon,button,tabs=U.mid,U.right,U.icon,U.button,U.tabs
 local frame,rule,cover,save=U.frame,U.rule,U.cover,U.save
-local floor,min,max=math.floor,math.min,math.max
+local floor=math.floor
 
 -- An ID refers to a position in the complete character log. Never assign
 -- new IDs when the user narrows a period, searches or changes the sort.
@@ -66,26 +66,6 @@ local function open(v,rows,i)
         v.match(rows[i],v.focus,{sequence=rows,at=i,saved=v.view.saved})
     end
 end
-local function covers(c,v,rows)
-    local a,b=U.slice(c,v,"covers",rows,8)
-    for i=a,b do
-        local m=rows[i]
-        local x,y=236+(i-a)%4*270,152+floor((i-a)/4)*278
-        local e=U.map(v,m)
-        frame(c,x,y,254,262)
-        cover(c,e,x+1,y+1,252,151,9)
-        c:label(x+14,y+160,188,30,m.map,18)
-        save(c,v,x+211,y+160,m)
-        c:label(x+14,y+191,133,23,v.stamp(m.ended),14,"dim")
-        right(c,x+151,y+191,87,23,code(v,m),14,"dim")
-        U.outcome(c,x+13,y+223,m)
-        right(c,x+91,y+222,148,27,v.honorText(m)..(c.palette.shade and " honor  •  " or " honor    •    ")..v.clock(m.duration),15,"sub")
-        local fn=open(v,rows,i)
-        c:hit(x,y,254,157,fn,hint(v,m))
-        c:hit(x,y+157,208,37,fn,hint(v,m))
-        c:hit(x,y+194,254,68,fn,hint(v,m))
-    end
-end
 local function list(c,v,rows)
     local a,b=U.slice(c,v,"list",rows,12)
     c:rect(236,151,1064,36,"nav")
@@ -98,80 +78,12 @@ local function list(c,v,rows)
     for i=a,b do U.row(c,v,187+(i-a)*43,rows[i],open(v,rows,i)) end
 end
 
--- Map columns are independent. In a single battleground view, regroup
--- by outcome instead so the other three columns never sit unused.
-local function board(c,v,rows)
-    local groups,index={},{}
-    local function group(name,key,e)
-        local lane={name=name,rows={},map=e}
-        groups[#groups+1],index[key]=lane,lane
-    end
-    if v.focus then
-        group("Victories","Win"); group("Defeats","Loss"); group("Other","Other")
-    else
-        for _,e in ipairs(v.maps) do group(e.name,e.name,e) end
-    end
-    for _,m in ipairs(rows) do
-        local g
-        if v.focus then g=index[m.result] or index.Other else g=index[m.map] end
-        if g then g.rows[#g.rows+1]=m end
-    end
-    local step=1080/#groups
-    local w=step-16
-    local view=v.view
-    local filter=table.concat({v.period,v.result,v.focus and v.focus.scene or "",v.query,view.sort or 1},"/")
-    if filter~=view.filter then view.filter,view.offsets=filter,{} end
-    local offsets=view.offsets
-    local function turn(i,delta)
-        local last=max(0,math.ceil(#groups[i].rows/4)-1)
-        offsets[i]=min(last,max(0,(offsets[i] or 0)+delta))
-    end
-    v.wheel(function(delta)
-        for i=1,#groups do turn(i,delta>0 and -1 or 1) end
-        v.refresh()
-    end)
-    c:rect(208,136,1120,574,"nav",-8)
-    for i,g in ipairs(groups) do
-        local x=236+(i-1)*step
-        local n=#g.rows
-        turn(i,0)
-        local a=offsets[i]*4+1
-        local b=min(a+3,n)
-        if g.map then
-            cover(c,g.map,x,155,32,28,5,"nav")
-            c:hit(x,146,w,44,function() v.map(g.map) end,"Open map")
-        end
-        c:label(x+(g.map and 42 or 0),146,w-84,45,g.name,17)
-        right(c,x+w-41,146,40,45,n,15,"dim")
-        for j=a,b do
-            local m,y=g.rows[j],196+(j-a)*115
-            frame(c,x,y,w,104)
-            c:label(x+14,y+8,w-158,25,code(v,m),15,"dim")
-            right(c,x+w-139,y+8,92,25,v.stamp(m.ended),13,"dim")
-            save(c,v,x+w-38,y+6,m)
-            c:label(x+14,y+35,w-101,28,v.honorText(m).." honor",20)
-            right(c,x+w-85,y+35,71,28,v.digits(m.rp).." RP",16,"accent")
-            U.outcome(c,x+13,y+68,m)
-            right(c,x+91,y+67,w-105,27,v.digits(m.killingBlows).." KB     •     "..v.clock(m.duration),14,"sub")
-            local fn=open(v,g.rows,j)
-            c:hit(x,y,w-40,36,fn,hint(v,m))
-            c:hit(x,y+36,w,68,fn,hint(v,m))
-        end
-        if n==0 then mid(c,x,211,w,64,"No matches",16,"dim") end
-        U.pager(c,x+w-183,662,n,a,b,
-            a>1 and function() turn(i,-1); v.refresh() end,
-            b<n and function() turn(i,1); v.refresh() end)
-    end
-end
-
 function pages.history(c,v)
     local view=v.view
-    local mode=view.mode or 1
-    tabs(c,236,84,245,{"Covers","List","Board"},mode,function(i) view.mode=i; v.refresh() end)
-    tabs(c,508,84,227,v.results,v.result,v.setResult)
+    tabs(c,236,84,300,v.results,v.result,v.setResult)
     local idx=0
     for i,e in ipairs(v.maps) do if e==v.focus then idx=i end end
-    button(c,762,84,208,v.focus and v.focus.name or "All battlegrounds",function(b)
+    button(c,548,84,232,v.focus and v.focus.name or "All battlegrounds",function(b)
         v.filterMap(v.maps[(idx+(b=="RightButton" and -1 or 1))%(#v.maps+1)])
     end,false,"Click for next map • Right-click for previous")
     local orders={"Newest first","Oldest first","Longest first","Highest honor"}
@@ -179,19 +91,18 @@ function pages.history(c,v)
         view.sort=1+((view.sort or 1)-1+(b=="RightButton" and -1 or 1))%#orders
         v.resetPages()
     end,false,"Click to change sort order • Right-click to go back")
-    button(c,1149,84,151,"Reset filters",function() v.history(nil,{saved=view.saved,mode=mode}) end)
+    button(c,1149,84,151,"Reset filters",function() v.history(nil,{saved=view.saved}) end)
     rule(c,208,135,1120)
     local rows=filtered(v)
     if #rows==0 then
         U.empty(c,236,342,1064,view.saved and "No bookmarks in this view" or "No matches in this view",
             view.saved and "Use the bookmark beside any match to save it." or "Try another search, period or result.")
     else
-        local draw=({covers,list,board})[mode]
-        draw(c,v,rows)
+        list(c,v,rows)
     end
     rule(c,208,710,1120)
     button(c,236,726,148,"Export CSV",function() v.run("export") end,false,"Export all recorded matches")
-    c:label(404,721,669,40,#rows.." matching   /   "..v.periods[v.period].."     •     "..(mode==3 and "Scroll to page all columns" or "Select a match for the full report"),15,"dim")
+    c:label(404,721,669,40,#rows.." matching   /   "..v.periods[v.period].."     •     Select a match for the full report",15,"dim")
 end
 
 local function roster(c,v)

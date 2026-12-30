@@ -140,15 +140,6 @@ local function maps(v)
         map.rates={hour=pace.hour,rpHour=pace.rpHour,honorN=pace.honorN or pace.timed,rpN=pace.rpN}
         if map.scene==screen.scene then v.focus=map end
         map.bests=records(v,a)
-        if P.design.mapFavorites then
-            local scene=map.scene
-            map.pinned=not (P.cfg.unpinnedMaps and P.cfg.unpinnedMaps[scene])
-            map.togglePin=function()
-                P.cfg.unpinnedMaps=P.cfg.unpinnedMaps or {}
-                P.cfg.unpinnedMaps[scene]=map.pinned or nil
-                P.refresh()
-            end
-        end
         map.objectives=objectiveText(a.objectives)
     end
     v.records=function(entry,view) go("records",{scene=entry and entry.scene,view=view}) end
@@ -324,7 +315,7 @@ local function options(v)
         switch("wheelMouseOnly","Mouse-only wheel","Keep 1–5 and C free outside combat.")
         switch("alertHideEmpty","Hide when empty","Hide the panel until the next report.")
         switch("buffReminder","Announce missing buffs","Post once, ten seconds before a battleground starts.")
-        add("Alert placement","Choose inline, attached or separate in the editor.","Edit",function() L.open(2) end)
+        add("Alert placement","Move the alerts panel or attach it to a panel edge.","Edit",function() L.open(2) end)
     elseif i==3 then
         switch("playerPing","Player calls","Ping for player reports.")
         switch("gamePing","Game objective updates","Ping for assaults, defenses and captures.")
@@ -568,7 +559,6 @@ function I.draw(f,v)
     v.close=function() f:Hide() end
     v.back,v.refresh,v.slice,v.search=back,P.refresh,slice,search
     v.resetPages=redraw
-    v.wheel=function(fn) wheel=fn end
     v.edit=function(panel) L.open(panel or 1) end
     v.designs={}
     for i,design in ipairs(P.designs) do

@@ -122,17 +122,17 @@ function D.hud(c,h)
         if not h.preview then c:hit(11,y,w-22,32,nil,r.tip) end
         y=y+36
     end
-    return h.alerts(y)+3
+    return y+3
 end
 function D.panel(c,p)
     local x,y,w=p.x,p.y,p.w
     c:rect(x,y,w,34,"paper")
-    c:icon(p.toggle and "Chat" or "ThreatTracker",x+10,y+10,14,"accent")
+    c:icon(p.muted~=nil and "Chat" or "ThreatTracker",x+10,y+10,14,"accent")
     c:label(x+34,y,w-131,34,p.title,15)
     right(c,x+w-97,y,32,34,p.count,14,"dim")
-    if p.toggle then
+    if p.muted~=nil then
         mid(c,x+w-60,y,57,34,p.muted and "Muted" or "Sound",14,"accent")
-        c:hit(x+w-60,y,57,34,p.toggle,"Toggle ping audio")
+        if p.toggle then c:hit(x+w-60,y,57,34,p.toggle,"Toggle ping audio") end
     end
     return 34
 end
@@ -141,7 +141,8 @@ function D.alert(c,a)
     local tint=a.tint=="white" and "dim" or a.tint
     c:rect(x,y,w,32,"card")
     c:art("Disc",x+11,y+12,8,8,tint)
-    c:label(x+27,y,w-68,31,(a.name~="" and a.name.."    " or "")..a.message,15)
+    local message=c:label(x+27,y,w-68,31,(a.name~="" and a.name.."  " or "")..a.message,15)
+    c.fitHudText(message,15)
     right(c,x+w-40,y,31,31,a.seconds.."s",13,"dim")
     c:rect(x,y+30,max(1,w*a.pct),2,tint,-1)
     c:hit(x,y,w,32,nil,a.tip)

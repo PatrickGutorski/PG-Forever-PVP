@@ -1721,18 +1721,10 @@ local function valley(c,m,y)
 end
 O.announcementWidth=272
 O.announcementHeaderHeight=P.UI.panelHeaderHeight
-function O.announcementHeader(c,y,compact,count)
-    local height=style.header
-    local x=compact and panelInset or panelInset+rowInset
+function O.announcementHeader(c,count)
+    local height,x,y=style.header,panelInset,0
     local muted=P.announcementsMuted()
-    if compact then
-        c:panelHeader(y,c.panelWidth,P.UI.panelIcons[2],"Battle Alerts",count or 0,muted)
-    else
-        if c.readOnly then c.inlineTop=y end
-        c:card(panelInset,y,c.panelWidth-2*panelInset,height,"raised",-4)
-        c:icon(P.UI.panelIcons[2],x,y+(height-style.icon)/2,style.icon,muted and "dim" or "mint")
-        c:label(40,y,c.panelWidth-56,height,"Battle Alerts",style.title,"white")
-    end
+    c:panelHeader(y,c.panelWidth,P.UI.panelIcons[2],"Battle Alerts",count,muted)
     if muted then c:icon("Close",x+8,y+height/2,9,"red") end
     if not c.readOnly then
         c:hit(x-5,y,24,height,function()
@@ -1748,19 +1740,17 @@ local function announcementText(c,x,y,width,r)
     local short=r.incoming and r.tag:gsub("Incoming","Inc")
     P.UI.fitHudText(label,style.value,short)
 end
-function O.designAlertHeader(c,y,compact,count)
-    local inset=compact and 0 or panelInset
-    if not compact and c.readOnly then c.inlineTop=y end
+function O.designAlertHeader(c,count)
     local function toggle()
         P.toggleAnnouncementAudio()
         if P.window:IsShown() then P.refresh() end
         P.render()
     end
-    return P.hudDesign.panel(c,{title="Battle Alerts",count=count,x=inset,y=y,w=c.panelWidth-2*inset,
+    return P.hudDesign.panel(c,{title="Battle Alerts",count=count,x=0,y=0,w=c.panelWidth,
         muted=P.announcementsMuted(),toggle=not c.readOnly and toggle or nil})
 end
-function O.drawAnnouncements(c,m,y,compact)
-    if not announcementsEnabled(m) then return y end
+function O.drawAnnouncements(c,m)
+    if not announcementsEnabled(m) then return 0 end
     local now=GetTime and GetTime() or time()
     local list=activeReports(m,now)
     -- Only the dedicated debug view repeats. Live calls expire normally.
@@ -1771,63 +1761,42 @@ function O.drawAnnouncements(c,m,y,compact)
     if list then
         for i=#list,1,-1 do if list[i].hidden then table.remove(list,i) end end
     end
+    if not list or #list==0 then return 0 end
+    local count,width=#list,c.panelWidth
     if P.hudDesign then
-        local count=list and #list or 0
-        if count==0 and (compact or m.layout or P.cfg.alertHideEmpty) then return y end
-        local inset=compact and 0 or panelInset
-        y=y+O.designAlertHeader(c,y,compact,count)
+        local y=O.designAlertHeader(c,count)
         for i=count,1,-1 do
             local r=list[i]
             local remaining=r.expires-now
             local name=r.name and not r.tag:match("^E?FC ") and (shortNames[r.name] or r.name) or ""
-            y=y+P.hudDesign.alert(c,{x=inset,y=y,w=c.panelWidth-2*inset,name=name,message=r.tag,tint=r.tint,
+            y=y+P.hudDesign.alert(c,{x=0,y=y,w=width,name=name,message=r.tag,tint=r.tint,
                 seconds=math.ceil(remaining),pct=remaining/lifetime,tip=r.name and r.name.." • "..r.tag or r.tag})
         end
-        return y+(compact and 0 or 6)
+        return y
     end
-    if not list or #list==0 then
-        -- The editor supplies its own sample when this state has no reports.
-        if compact or m.layout or P.cfg.alertHideEmpty then return y end
-        O.announcementHeader(c,y,false)
-        return y+style.header
-    end
-    local width=c.panelWidth
-    local messageX=math.floor(width*.44)+(compact and -3 or 1)
-    local messageEnd=compact and width-49 or width-80
-    local inset=compact and 0 or panelInset
-    local textX=inset+14
-    local headerHeight=style.header+style.gap
-    c:card(inset,y,width-2*inset,headerHeight+#list*style.step)
-    O.announcementHeader(c,y,compact,#list)
-    y=y+headerHeight
+    local messageX=math.floor(width*.44)-3
+    local messageEnd,textX=width-49,14
+    local y=style.header+style.gap
+    c:card(0,0,width,y+count*style.step)
+    O.announcementHeader(c,count)
     for i=#list,1,-1 do
         local r=list[i]
         local remaining=r.expires-now
-        c:rowIndicator(inset,y,style.row,r.tint)
+        c:rowIndicator(0,y,style.row,r.tint)
         if not r.name or r.tag:match("^E?FC ") then
             announcementText(c,textX,y,messageEnd-textX-4,r)
         else
-            local name=#r.name>(compact and 12 or 17) and shortNames[r.name] or r.name
+            local name=#r.name>12 and shortNames[r.name] or r.name
             local label=c:label(textX,y,messageX-textX-6,style.row,name,style.body,"white")
             P.UI.fitHudText(label,style.body,shortNames[r.name])
             announcementText(c,messageX,y,messageEnd-messageX-4,r)
         end
-        if not compact then c:bar(width-80,y+(style.row-style.bar)/2,30,style.bar,remaining/lifetime,r.tint) end
         c:label(width-49,y,29,style.row,math.ceil(remaining).."s",style.detail,"sub","RIGHT")
         local tip=r.name and r.name.." • "..r.tag or r.tag
-        c:hit(inset,y,width-2*inset,style.row,nil,tip)
+        c:hit(0,y,width,style.row,nil,tip)
         y=y+style.step
     end
-    return y+(compact and 0 or 6)
-end
-
--- Measure from the visible content so bars and text get the same clearance.
-local announcementGap=7
-function O.inlineAnnouncements(c,m,y,bottom)
-    if (m.layout or P.cfg).separateAnnouncements or (not m.layout and not P.layout.visible(2)) then return y end
-    local top=bottom+announcementGap
-    local finish=O.drawAnnouncements(c,m,top)
-    return finish==top and y or finish
+    return y
 end
 
 local function estimate(c,m,scene,y,a,b,compact,scoreOnly)
@@ -1918,8 +1887,7 @@ function O.draw(c,m,y,scoreOnly)
     c:art("Strip",panelInset,divider,innerWidth,1,"track",-2,.85)
     y=divider+1+gap
     if scene=="Frost" then
-        y=valley(c,m,y)
-        return O.inlineAnnouncements(c,m,y,y-rowStep+buttonSize)
+        return valley(c,m,y)
     end
     for i,n in ipairs(m.nodes) do
         local flagHome=scene=="Pines" and (i==1 and A or i==2 and H)
@@ -1929,14 +1897,12 @@ function O.draw(c,m,y,scoreOnly)
     if resource and not c.readOnly and O.callsActive() and slots[1].match==m then
         slots[1].guidance=guidance
     end
-    local bottom=y-rowStep+buttonSize
     if scene=="Pines" and a and b and math.max(a,b)==2 then
         c:label(12,y,innerWidth,20,"Next capture wins for "..(a==b and "either team" or a==2 and A or H),style.body,"gold")
         reportHit(c,m,12,y,innerWidth,20,flagScore,"Announce|nFlag score and captures needed")
-        bottom=y+(20+style.body)/2
         y=y+24
     end
-    return O.inlineAnnouncements(c,m,y,bottom)
+    return y
 end
 
 -- Seed once, oldest first, using the normal countdown and expiry.

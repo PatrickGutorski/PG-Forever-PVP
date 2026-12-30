@@ -1,5 +1,0 @@
-## Interface: 16001
-## Title: Forever PvP - Nova
-## Notes: Explore an orbital PvP console with a gear forge, match reel and split HUD.
-## Dependencies: ForeverPvP
-Nova.lua

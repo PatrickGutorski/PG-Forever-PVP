@@ -1,5 +1,0 @@
-## Interface: 16001
-## Title: Forever PvP - Guide
-## Notes: Compact PvP guide with chapter navigation, queue comparisons and a tactical HUD.
-## Dependencies: ForeverPvP
-Guide.lua

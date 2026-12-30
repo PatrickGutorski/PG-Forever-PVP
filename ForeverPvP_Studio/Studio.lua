@@ -1,6 +1,6 @@
 local addon,D=...
 D.title,D.caption,D.icon="Studio","Adaptive battle library","Play"
-D.width,D.height,D.font=1328,778,"Fonts\\ARIALN.TTF"
+D.width,D.height=1328,778
 D.light,D.contextual,D.cityShopping,D.sessionRecap=true,true,true,true
 D.palette={
     bg="FFFFFF",card="FFFFFF",nav="F5F6FA",raised="EFF1F6",track="E0E3EF",hover="EEF0FB",

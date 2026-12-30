@@ -20,54 +20,23 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 ## Interface designs
 
-With the [optional folders installed](INSTALL.md#optional-interface-designs), Shift-click the minimap helmet or type `/fpvp ui` outside combat. You can also switch directly with the commands below. Changes apply immediately. Each design has its own navigation, match reports, gear browser, quests, world encounters, settings, combat HUD, alerts, enemy tracker, team comparison and positioning editor.
+With the [optional folders installed](INSTALL.md#optional-interface-designs), Shift-click the minimap helmet or type `/fpvp ui` outside combat. You can also switch directly with the commands below. Changes apply immediately and the addon remembers your choice.
 
 | Command | What to try |
 |---|---|
-| `/fpvp ui atlas` | Select a numbered seal on the map. Use the **Battles** ribbon on the left, right-click an entry for a preview, then select **Follow the timeline** to read the events. In battle, use the pins on the field map to call objectives. |
-| `/fpvp ui director` | Open **Now** for the current activity. In **Matches**, select a frame to preview the battle and click again for its report. Use **Bookmarks only** to revisit saved reports. |
-| `/fpvp ui epic` | Pick a title beside the **Discover** banner to preview it. Use **Quick Launch** for the latest report on a map, or right-click for the battleground page. **Library** opens your saved match history. |
-| `/fpvp ui guide` | Choose **Rank**, **Weekly quest** or **Queue** under **Next objective**. In the queue comparison, toggle **Include queue time** and select a battleground for its records and rewards. Select a record to open the corresponding scoreboard. |
-| `/fpvp ui launcher` | Select a battleground emblem to see its map page. The blue button beside a **Last Played** emblem opens its latest match report. Select **View Progress** for rank rewards and personal records. |
-| `/fpvp ui linear` | Open **My battles** in light mode. Pick a card on the **Board**, or switch to **List** and expand wins and losses. Select a match to see its scoreboard, timeline and properties. |
-| `/fpvp ui nova` | Choose **Match reel** on the dial. Select a poster or jump directly to a battle in the filmstrip. In the **Armory**, select a socket to inspect an item or right-click it to change your wish list. **Instruments** opens the settings and HUD editor. |
-| `/fpvp ui rival` | Click a bar on **Profile** to open its battle. In **Battles**, choose **A** and **B** on two rows to compare results. Click either map in **Head to head** for its full report. |
-| `/fpvp ui signal` | Select **Honor / hour**, **RP / hour**, **Win rate** or **Avg. queue**. Click a chart point to open its scoreboard. In **Match log**, select a row to inspect the match alongside the list or right-click for the scoreboard. |
-| `/fpvp ui studio` | On **Now**, select a battleground to feature its artwork, stats and recent matches. In **Library**, try **Covers**, **List** and **Board** with the same search. |
-| `/fpvp ui studiodark` | Use Studio with dark panels and Original’s fonts, battle HUD, alerts and threat tracker. Enable both Studio and Studio Dark. Switch back to light mode with `/fpvp ui studio`. |
-| `/fpvp ui trophy` | Scroll the **Play** shelf with the mouse wheel or select a tile. Click the focused tile to open it. Right-click a battleground for its match history. |
-| `/fpvp ui warroom` | Select an objective on the **Tactical map** to inspect it. Click its latest message to cycle through reports. Right-click a point to open that map’s history. |
 | `/fpvp ui original` | Return to the original overview. |
+| `/fpvp ui studio` | On **Now**, select a battleground to feature its artwork, stats and recent matches. Browse the match list in **Library** or open **Bookmarks** for saved reports. |
+| `/fpvp ui studiodark` | Use Studio with dark panels and Original’s fonts, battle HUD, alerts and threat tracker. Enable both Studio and Studio Dark. Switch back to light mode with `/fpvp ui studio`. |
 
 All designs read the same characters, sessions, rewards and scoreboards. Changes to favorites, marked enemies, tracked areas and panel positions carry across designs. A single core handles tracking, calculations, secure targeting, the callout wheel and text export. Open `/fpvp edit` to preview all four battlegrounds without joining a queue. Type a precise value by clicking a numeric field, or hold Shift while adjusting it to move in steps of ten. **Cancel** discards your layout edits.
 
-**Atlas** uses a 1368 × 750 journal with chapter ribbons, a close button and **Return** on the left. The journal scales down to fit smaller screens. The HUD keeps its own size settings.
-
-**Director** shows unowned rank gear you can afford and unlock while in a capital. These suggestions leave your usual shopping filters intact. In a queue, compare wait times and review the last match on that map. Accept invitations in the game prompt. In battle, **Now** shows scores and objectives. When the result arrives, open the scoreboard or bookmark it. Out in the field you see this session’s recap, or the selected period if you have no session matches. You can keep another page open through these transitions.
-
-In **Epic**, search the **Library** by battleground, result or the date displayed on a report. Combine that search with map and result filters. Click **Most recent** to cycle through sort orders and use the adjacent icons for grid or list view. Select the bookmark on a cover or **Save to collection** in a report to find it under **Saved**. Bookmarks belong to each character and follow the selected time period. **Wishlist** holds saved gear. **Browse** compares hourly rates and opens map pages for faction rewards and personal records.
-
-In **Launcher**, the period arrows filter **Last Played**, **Recent battles**, map statistics and history. The three bars at the bottom of the home banner switch between rank progress, the latest battle and weekly quests. Select **+** beside **Favorites** to manage your battleground shortcuts, or right-click an emblem in Favorites to remove it. These choices apply across characters and leave your saved Armory items intact. Right-click a battleground card on Home to open its match history. The character name in the top bar opens all saved profiles.
-
-In **Linear**, the arrows for a column or result group move just that section. The mouse wheel pages all visible sections together. Use **Search** for a battle ID, map, date or action. In a report, the upper arrows step through older and newer matches. When you open a card from the board, these arrows stay within that battleground. **Back** returns to the previous view with its filters and page. **Progress** shows rank rewards, map comparisons and personal bests. Select a record to open the match that set it.
-
-In **Rival**, the chart arrow cycles through damage, healing, honor per hour and final blows for up to 20 battles. Your **A** and **B** selections stay in place as you filter the list. Right-click a row to toggle its bookmark. In **Enemies**, select a rival to see your past encounters or mark them for alerts.
-
-In **Signal**, pick a period and select a battleground in the sidebar to narrow the dashboard. The four totals use saved matches for that selection. The chart shows the latest 20, oldest first. Hover a point for the match and its value. Win rate at each point counts wins and losses among the last five matches through that point. The queue chart shows individual waits. A gap means the measurement is missing. **Personal bests** also shows lifetime totals from the game when available.
-
-**Including queues** adds known waits to battle time for hourly rates. It excludes partial matches and unknown waits. Select **Play time only** to use battle time alone. **Find in workspace** searches tools, battlegrounds and matches in the selected period. Click your character name to open another saved character’s dashboard.
-
-**Studio** combines Director’s activity changes, Epic’s covers and quick launch, and Linear’s light workspace. Only the core and `ForeverPvP_Studio` are required. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Use the field view for your recap. Changing activity leaves an open report or search in place.
+**Studio** requires the core and `ForeverPvP_Studio`. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Use the field view for your recap. Changing activity leaves an open report or search in place.
 
 On **Now**, select a featured map again for details or right-click for history. **Quick Launch** opens the latest report for a map. Right-click that shortcut for map details. Use the bookmark beside any match to save it to **Bookmarks**.
 
-In **Library**, search by map, date, result or battle ID. Click the map and sort controls to cycle forward or right-click to go back. The **Board** groups matches by battleground. Filter to one map to group them by result. Scroll all columns together or use the arrows below one column. The arrows in a report stay within the list or column you opened it from. **Back to previous view** restores your place.
+Studio and Studio Dark use Original’s game fonts. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Filter by outcome or battleground. Click the map and sort controls to cycle forward or right-click to go back. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
-**Trophy** calculates 24 personal milestones from saved battles for the selected character, period and map. Each tier tracks wins and five single-match targets. Partial results and estimated honor do not qualify. Select a medal to open the earliest qualifying battle, or the personal best on the right to open your strongest performance. These achievements exist only in the addon and change with your filters or saved history.
-
-**War Room** uses schematic maps. The points show objective locations relative to one another and do not track player positions. In battle, the markers show control and timers when available. Select a point to read events that mention it. Use the HUD for calls. In **After action**, select a result square for the corresponding report or use **+** to pin a report.
-
-See the [comparison previews](README.md#try-thirteen-interface-designs). The walkthrough below describes the original interface.
+See the [comparison previews](README.md#interface-designs). The walkthrough below describes the original interface.
 
 ## First battle
 
@@ -131,7 +100,7 @@ Under **Settings**, choose **Battle HUD**, **Battle Alerts → Panel** or **Thre
 
 To show a panel everywhere, enable it and turn on all five areas on its settings page. The minimap shortcut still hides the entire addon temporarily.
 
-Threat Tracker stays visible in enabled areas and shows a header count only when it detects matching enemies. Turn on **Settings → Threat Tracker → Panel → Hide when empty** to show it only when there are matching enemies. Instance contacts stay out of World PvP encounter history. Outside battlegrounds, enabled announcements show a separate header. When the HUD is hidden, attached panels use their separate positions. In combat, secure buttons may delay hiding a panel until combat ends. Edit HUD still displays samples.
+Threat Tracker stays visible in enabled areas and shows a header count only when it detects matching enemies. Turn on **Settings → Threat Tracker → Panel → Hide when empty** to show it only when there are matching enemies. Instance contacts stay out of World PvP encounter history. When the HUD is hidden, attached panels use their separate positions. In combat, secure buttons may delay hiding a panel until combat ends. Edit HUD still displays samples.
 
 ### Missing buff reminders
 
@@ -143,13 +112,13 @@ The check covers visible, connected, living players with readable buffs. It chec
 
 ### Edit HUD
 
-Choose **Edit HUD** in the journal sidebar or type `/fpvp edit` outside combat. The dashboard hides while you work. The editor opens in the center each time. Drag its title to move it aside. Choose a preview map and state in the banner, then select Battle, Alerts or Threats. All three previews stay visible as you switch panels. Battle Alerts appear inside the Battle HUD or separately according to your settings. Click a sample or choose a tab, then adjust the selected panel under **Size & Position**.
+Choose **Edit HUD** in the journal sidebar or type `/fpvp edit` outside combat. The dashboard hides while you work. The editor opens in the center each time. Drag its title to move it aside. Choose a preview map and state in the banner, then select Battle, Alerts or Threats. All three previews stay visible as you switch panels. Click a sample or choose a tab, then adjust the selected panel under **Size & Position**.
 
 - **Battle** shows the main panel. Drag the bottom-right corner of a sample to scale the entire panel. The slider and percentage update as you drag. You can also drag **Panel scale** or click the percentage and type a value from 50 to 200. Enter previews the size, including any panels attached to it. Save keeps it.
-- **Alerts** can appear **Inline** inside Battle, **Attached** along an edge or **Separate** with its own position and scale. Inline alerts move with the Battle HUD.
+- **Alerts** always use their own panel. Choose **Separate** for independent position and scale or **Attached** to follow the outside edge of another panel. If you previously showed alerts inside Battle, they now use their last separate position or the top center of the screen.
 - **Threats** can be **Attached** or **Separate**. By default it follows the bottom of Battle.
 
-Drag **Panel width** to change the available space without resizing text or icons. Click the number to type an exact width, then press Enter. Battle and Threats accept 320–600 UI units (default 368). Attached or separate Alerts accept 240–520 (default 272). Attached panels keep their own width. Inline alerts follow Battle and remember their separate width. Click the **Panel width** label to restore the selected panel’s default.
+Drag **Panel width** to change the available space without resizing text or icons. Click the number to type an exact width, then press Enter. Battle and Threats accept 320–600 UI units (default 368). Attached or separate Alerts accept 240–520 (default 272). Attached panels keep their own width. Click the **Panel width** label to restore the selected panel’s default.
 
 Choose **Attached** and pick the panel to follow under **Attach to**. Drag the parent to move the group. Drag a linked panel along the edge to slide it or around a corner to change sides. The dashed preview shows the drop location. Pull away until you see **Release to detach** or Shift-drag to detach immediately. Choose **Attached** again to restore the previous link. Attached panels inherit their parent’s scale and follow changes in height. A hidden parent keeps its saved links.
 
@@ -183,7 +152,7 @@ In Objectives, Arathi Basin and Darkspear Islands show live points above the ico
 
 **Settings → Battle Alerts → Ping sounds** lets you enable a short ping for player calls, game objective updates or both. Both switches default to off. Adjust **Ping volume** in 25% steps and select **Play ping** to check the sound. Pings use the Sound Effects channel.
 
-**Battle Alerts** combines player calls with battleground countdowns, captures, assaults, flag changes and Alterac Valley Herald reports. Click the announcement icon to mute or unmute audio without hiding calls. A red X marks muted audio. Unmuting with both categories off enables pings for both. If volume is zero, unmuting restores it to 100%. Alerts appear newest first. In Objectives view, the feed follows the last objective and any capture reminder. The four newest alerts are visible. Identical player calls share one row and play one ping. Every repeat moves the alert to the top and restarts its five-second timer. The number in “3 Incoming” is the enemy count. Rows and tooltips show the alert without sender names, addon labels or source tags. A new enemy count or Clear replaces the previous call for that objective. Enable **Battle Alerts → Panel → Hide when empty** to hide the header and mute button between calls. The following defaults apply when that setting is off. In **Inline** mode, the header and mute button stay visible after the last alert expires in Small, Score and Objectives views. Use **Settings → Battle Alerts → Panel** to turn the feed off. Change placement in **Edit HUD → Alerts**. It defaults to on. **Attached** and **Separate** keep the panel visible during active battles even when empty, including in Small and Score views. Calls stay in memory and never change ownership or capture times.
+**Battle Alerts** combines player calls with battleground countdowns, captures, assaults, flag changes and Alterac Valley Herald reports. Click the announcement icon to mute or unmute audio without hiding calls. A red X marks muted audio. Unmuting with both categories off enables pings for both. If volume is zero, unmuting restores it to 100%. Alerts appear newest first. The alert panel stays separate in every HUD view. The four newest alerts are visible. Identical player calls share one row and play one ping. Every repeat moves the alert to the top and restarts its five-second timer. The number in “3 Incoming” is the enemy count. Rows and tooltips show the alert without sender names, addon labels or source tags. A new enemy count or Clear replaces the previous call for that objective. Enable **Battle Alerts → Panel → Hide when empty** to hide the header and mute button between calls. Otherwise, the header and mute button remain visible between calls. Use **Settings → Battle Alerts → Panel** to disable the feed. Change placement in **Edit HUD → Alerts**. Calls stay in memory and never change ownership or capture times.
 
 **Testing Battle Alerts** — Type `/fpvp testalert` to show a local sample for five seconds without sending chat. Your calls use the same format as everyone else’s. An alert can appear before the message returns from chat, so the alert alone cannot confirm delivery.
 

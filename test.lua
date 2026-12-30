@@ -1651,10 +1651,19 @@ C_MajorFactions={GetMajorFactionData=const(rank)}
 local balance=0
 C_CurrencyInfo.GetCurrencyInfo=function(id) return {quantity=id==1792 and points or balance} end
 GetBattlefieldStatus=function(i) if i==1 then return "confirm","Alterac Valley" end end
+local function alertShown(text)
+    assert(not shown("Battle Alerts"),"Battle Alerts leaked into the main HUD")
+    if not P.announcementPanel:IsShown() then return false end
+    for _,l in ipairs(P.announcementPanel.ui.pools.text) do
+        if l.visible and l.text==text then return true end
+    end
+    return false
+end
 local function announcementCount()
+    if not P.announcementPanel:IsShown() then return 0 end
     local count=0
-    for _,l in ipairs(P.hud.ui.pools.text) do
-        if l.visible and l.x==319 and l.text:match("^%d+s$") then count=count+1 end
+    for _,l in ipairs(P.announcementPanel.ui.pools.text) do
+        if l.visible and l.x==P.announcementPanel.width-49 and l.text:match("^%d+s$") then count=count+1 end
     end
     return count
 end
@@ -1997,10 +2006,10 @@ do
     GetTime,C_UnitAuras=oldTime,oldAuras
     P.tick()
 end
-assert(P.hud.h==115 and shown("Battle Alerts") and shown("01:00") and not shown("In battle    01:00"))
+assert(P.hud.h==74 and alertShown("Battle Alerts") and shown("01:00") and not shown("In battle    01:00"))
 active.bars="2 / 1"
 P.render()
-assert(P.hud.h==115 and shown("Battle Alerts") and shown(active.bars))
+assert(P.hud.h==74 and alertShown("Battle Alerts") and shown(active.bars))
 local function headerGeometry()
     local positions={}
     for _,key in ipairs({"text","tex","hits"}) do
@@ -2077,7 +2086,7 @@ for view=1,3 do
 end
 now=now+46; elapsed=60; P.tick()
 event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The Battle for Arathi Basin will begin in 1 minute.")
-assert(shown("01:00") and not P.d.live.estimatedStart and shown("60s start warning"))
+assert(shown("01:00") and not P.d.live.estimatedStart and alertShown("60s start warning"))
 now=now+30; elapsed=90; P.tick()
 assert(shown("00:30"))
 event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The Battle for Arathi Basin will begin in 30 seconds.")
@@ -2107,7 +2116,7 @@ event("START_TIMER",0,90)
 now=now+5
 bg=true; P.tick()
 P.view=1; P.render()
-assert(shown("01:25") and P.hud.h==115 and shown("Battle Alerts"))
+assert(shown("01:25") and P.hud.h==74 and alertShown("Battle Alerts"))
 checkFold()
 event("START_TIMER",2,3)
 P.tick()
@@ -2274,14 +2283,14 @@ local function checkBanner(height)
     assert(P.hud.ui.pools.text[1].x==34)
     P.checkPanelIcon(P.hud,1)
 end
-assert(not factionID and P.hud.h==155 and shown("Battle Alerts"))
+assert(not factionID and P.hud.h==74 and alertShown("Battle Alerts"))
 checkBanner(74)
 visit(11)
 local function toggleRep()
     P.setting("Reputation bar")
 end
 toggleRep()
-assert(P.cfg.showReputation and factionID==890 and shown("25.0%") and not shown(rep.name) and P.hud.h==176 and shown("Battle Alerts"))
+assert(P.cfg.showReputation and factionID==890 and shown("25.0%") and not shown(rep.name) and P.hud.h==95 and alertShown("Battle Alerts"))
 checkBanner(74)
 assert(shown("3,000 / 12,000") and buttons["3,000 / 12,000"].y==-54 and buttons["3,000 / 12,000"].height==20)
 local repHit
@@ -2299,12 +2308,12 @@ P.view=1
 P.team=0
 rep.reaction=8; rep.nextReactionThreshold=rep.currentReactionThreshold
 P.render()
-assert(factionID==889 and P.hud.h==155 and not shown("Maximum standing") and not shown("Exalted"))
+assert(factionID==889 and P.hud.h==74 and not shown("Maximum standing") and not shown("Exalted"))
 assert(P.cfg.hideExalted)
 P.setting("Hide Exalted")
-assert(shown("Exalted") and shown("100.0%") and P.hud.h==176)
+assert(shown("Exalted") and shown("100.0%") and P.hud.h==95)
 P.setting("Hide Exalted")
-assert(not shown("Exalted") and P.hud.h==155)
+assert(not shown("Exalted") and P.hud.h==74)
 local colors={}
 local originalBar=P.UI.bar
 function P.UI:bar(x,y,w,h,progress,color,trackAlpha)
@@ -2323,7 +2332,7 @@ for _,name in ipairs({"Alterac Valley","Arathi Basin","Darkspear Islands","Warso
     P.render()
     assert(shown("6,000 / 12,000"))
     P.setting(name)
-    assert(not shown("6,000 / 12,000") and P.hud.h==155)
+    assert(not shown("6,000 / 12,000") and P.hud.h==74)
     P.d.live.map=name==map and "Arathi Basin" or map
     P.render()
     assert(shown("6,000 / 12,000"))
@@ -2338,7 +2347,7 @@ assert(count==1 and colors["674b99"])
 P.UI.bar=originalBar
 rep.currentStanding=secret; rep.reaction=6; rep.nextReactionThreshold=21000
 P.render()
-assert(P.hud.h==155 and shown("Battle Alerts"))
+assert(P.hud.h==74 and alertShown("Battle Alerts"))
 checkBanner(74)
 toggleRep()
 assert(not P.cfg.showReputation)
@@ -2449,7 +2458,7 @@ do
     local west=game.nodes[8]
     local deadline=now+301
     assert(west.ends==deadline and west.side=="Alliance" and shown("05:01"))
-    assert(not shown("Game") and shown("West FW") and shown("Under attack"))
+    assert(not alertShown("Game") and alertShown("West FW") and alertShown("Under attack"))
     event("CHAT_MSG_RAID_BOSS_EMOTE",yell)
     P.render()
     assert(announcementCount()==1)
@@ -2520,7 +2529,7 @@ do
     local preview,view=P.d.live,P.view
     P.d.live=game
     P.view=1; P.render()
-    assert(shown("4 / 3") and shown("Destroyed") and buttons["Destroyed"].y<buttons["Battle Alerts"].y and not shown("Graveyards"))
+    assert(shown("4 / 3") and alertShown("Destroyed") and alertShown("Battle Alerts") and not shown("Graveyards"))
     local function checkScores(left,right,icons)
         local bar,icon=P.UI.bar,P.UI.icon
         local scores,assets={},{}
@@ -2581,7 +2590,7 @@ do
     assert(buttons["Snowfall Graveyard"].rgb=="ffffff")
     assert(O.report(game,"TP 2 incoming","Scout"))
     P.render()
-    assert(shown("2 Incoming") and shown("Battle Alerts") and buttons["2 Incoming"].y<buttons["Snowfall Graveyard"].y)
+    assert(alertShown("2 Incoming") and alertShown("Battle Alerts") and shown("Snowfall Graveyard"))
     game.team=1; P.render()
     assert(shown("Alliance") and shown("Horde"))
     P.view=1; P.render()
@@ -3163,8 +3172,8 @@ do
     click("Edit HUD")
     local L,press=P.layout,P.pressEditor
     local sample=L.frames[1]
-    local function sampleShown(text)
-        for _,l in ipairs(sample.ui.pools.text) do
+    local function sampleShown(text,frame)
+        for _,l in ipairs((frame or sample).ui.pools.text) do
             if l.visible and l.text==text then return true end
         end
     end
@@ -3176,7 +3185,8 @@ do
             press(states[i])
             assert(not L.picker:IsShown() and L.state==states[i] and P.cfg.bgView==remembered)
             assert(not P.window:IsShown() and not P.hud:IsShown() and sample:IsShown() and not P.preview)
-            assert(sampleShown("Battle Alerts") and L.frames[3]:IsShown() and not L.frames[2]:IsShown(),map)
+            assert(not sampleShown("Battle Alerts") and sampleShown("Battle Alerts",L.frames[2]),map)
+            assert(L.frames[3]:IsShown() and L.frames[2]:IsShown(),map)
             if states[i]=="Objectives" then
                 local chat
                 for _,tex in ipairs(sample.ui.pools.tex) do
@@ -3184,24 +3194,7 @@ do
                 end
                 assert(chat,map)
             end
-            if i==8 then
-                local bottom,header
-                for _,l in ipairs(sample.ui.pools.text) do
-                    if l.visible and l.text=="Battle Alerts" then header=l.y
-                    elseif l.visible and l.text=="Snowfall Graveyard" then bottom=l.y-l.height
-                    elseif l.visible and type(l.text)=="string" and
-                        (l.text:find("to win at this score") or l.text:find("Next capture wins")) then
-                        bottom=l.y-(l.height+l.font)/2
-                    end
-                end
-                if j==1 or j==4 then
-                    for _,t in ipairs(sample.ui.pools.tex) do
-                        if t.visible and t.width==344 and t.height==26 then bottom=t.y-t.height end
-                    end
-                end
-                assert(bottom and header and bottom-header==7,map)
-            end
-            assert(L.match.map==map and (not label or sampleShown(label)),map.." "..tostring(label))
+            assert(L.match.map==map and (not label or sampleShown(label,i==8 and L.frames[2] or sample)),map.." "..tostring(label))
             local centered=false
             for _,t in ipairs(sample.ui.pools.tex) do
                 if t.visible and t.width==1 and t.height==14 and t.x==O.hudWidth/2 then centered=true end
@@ -3230,9 +3223,7 @@ do
             end
             if i==6 then
                 assert(sampleShown("Alliance") and sampleShown("Horde"))
-                -- A base name may occur below the score in an inline alert.
                 for _,l in ipairs(sample.ui.pools.text) do
-                    if l.visible and l.text=="Battle Alerts" then break end
                     if l.visible then assert(l.text~=L.match.nodes[1].name and l.text~="Bunkers") end
                 end
             end
@@ -3256,12 +3247,12 @@ do
     cmd("edit")
     press("State")
     press("Battle Alerts")
-    assert(sampleShown("Battle Alerts") and not P.cfg.showAnnouncements)
+    assert(sampleShown("Battle Alerts",L.frames[2]) and not P.cfg.showAnnouncements)
     local oldTime=GetTime
     local start=GetTime and GetTime() or time()
     GetTime=function() return start+10 end
     P.render()
-    assert(sampleShown("5s") and not P.cfg.showAnnouncements)
+    assert(sampleShown("5s",L.frames[2]) and not P.cfg.showAnnouncements)
     GetTime=oldTime
     press("Cancel")
     P.nav[12].action()
@@ -3283,7 +3274,7 @@ do
     P.render()
     assert(not panel:IsShown() and not P.hud:IsShown())
     toggleUI()
-    assert(panel.width==272 and P.cfg.separateAnnouncements and panel:IsShown() and not shown("Battle Alerts"))
+    assert(panel.width==272 and not P.cfg.callAttached and panel:IsShown() and not shown("Battle Alerts"))
     P.checkPanelIcon(panel,2)
     assert(panel.ui.pools.text[1].text=="Battle Alerts" and panel.ui.pools.text.used==13)
     local card=panel.ui.pools.tex[1]
@@ -3297,9 +3288,9 @@ do
     P.view=1; P.render()
     assert(not panel.scripts.OnDragStart and not rawget(panel,"dragBar"))
     P.view=2
-    toggleCalls("Inline")
-    assert(not panel:IsShown() and announcementCount()==4)
-    P.checkPanelIcon(P.hud,2)
+    toggleCalls("Attached")
+    assert(panel:IsShown() and announcementCount()==4 and panel.x==P.hud)
+    P.checkPanelIcon(panel,2)
     local previous=P.cfg.bgView
     P.cfg.bgView=2
     for _,mode in ipairs({1,4,2}) do
@@ -3368,7 +3359,6 @@ do
     L.refresh()
     assert(L.frames[2]:IsShown() and L.frames[2].height>22 and L.frames[3]:IsShown() and not panel:IsShown())
     press("Cancel")
-    toggleCalls("Inline")
     assert(not panel:IsShown())
     cmd("settings")
 end
@@ -3396,10 +3386,10 @@ assert(not shown("First to 2,000") and not shown(P.d.live.bars) and shown("1240"
 assert(P.view==2 and shown("Stables") and shown("00:28") and not shown("Damage"))
 assert(not shown("First to 2,000") and not shown(P.d.live.bars) and shown("1240"))
 assert(buttons.Estimate.y<buttons.Alliance.y and buttons.Estimate.y>buttons.Stables.y)
-switch("LeftButton"); assert(P.view==1 and shown("Battle Alerts") and not shown("Estimate"))
+switch("LeftButton"); assert(P.view==1 and alertShown("Battle Alerts") and not shown("Estimate"))
 assert(shown("Est. 07:36 left") and not shown("Hold 3 bases to win at this score"))
 switch("RightButton"); assert(P.view==4 and P.cfg.bgView==4 and P.hud.h>74 and P.hud.h<fullHeight)
-assert(shown("1240") and shown("980") and buttons.Stables.y<buttons["Battle Alerts"].y and shown("Estimate") and shown("Win  07:36") and shown("Battle Alerts"))
+assert(shown("1240") and shown("980") and not shown("Stables") and shown("Estimate") and shown("Win  07:36") and alertShown("Battle Alerts"))
 switch("LeftButton"); assert(P.view==2 and P.hud.h==fullHeight)
 switch("RightButton"); assert(P.view==1)
 switch("LeftButton"); assert(P.view==4)
@@ -3440,21 +3430,21 @@ local function press(name,btn)
 end
 fixture("ab")
 assert(shown("1240") and shown("980") and shown("Win  07:36"))
-assert(announcementCount()==4 and shown("5s") and shown("3s") and shown("2s") and shown("1s"))
-assert(shown("Battle Alerts") and buttons["Battle started"].y<buttons["Estimate"].y)
-assert(not shown("4 active") and not shown("Kira") and not shown("Thorn"))
-assert(shown("On my way") and shown("Battle started") and shown("Attack"))
+assert(announcementCount()==4 and alertShown("5s") and alertShown("3s") and alertShown("2s") and alertShown("1s"))
+assert(alertShown("Battle Alerts") and alertShown("Battle started") and shown("Estimate"))
+assert(not alertShown("4 active") and not alertShown("Kira") and not alertShown("Thorn"))
+assert(alertShown("On my way") and alertShown("Battle started") and alertShown("Attack"))
 advance(1); P.render()
-assert(announcementCount()==3 and not shown("Rowan") and shown("4s"))
+assert(announcementCount()==3 and not alertShown("Rowan") and alertShown("4s"))
 advance(3); P.render()
-assert(announcementCount()==1 and shown("1s") and shown("3 Incoming"))
+assert(announcementCount()==1 and alertShown("1s") and alertShown("3 Incoming"))
 advance(1); P.render()
 for _,mode in ipairs({1,4,2}) do
     P.view=mode
     P.render()
-    assert(shown("Battle Alerts") and announcementCount()==0 and not P.announcementPanel:IsShown())
+    assert(alertShown("Battle Alerts") and announcementCount()==0 and P.announcementPanel:IsShown())
     local mute
-    for _,hit in ipairs(P.hud.ui.pools.hits) do
+    for _,hit in ipairs(P.announcementPanel.ui.pools.hits) do
         if hit.visible and (hit.tip=="Mute alert pings" or hit.tip=="Unmute alert pings") then mute=hit end
     end
     assert(mute and mute.action)
@@ -3464,21 +3454,21 @@ do
     P.ping=function() n=n+1 end
     P.cfg.alertHideEmpty=true
     P.render()
-    assert(not shown("Battle Alerts"))
+    assert(not alertShown("Battle Alerts"))
     for i=1,10 do assert(O.report(game,"Farm 3 incoming","Scout"..i)) end
     P.render()
-    assert(n==1 and announcementCount()==1 and shown("3 Incoming"))
+    assert(n==1 and announcementCount()==1 and alertShown("3 Incoming"))
     advance(4)
     assert(O.report(game,"inc Farm 3","Scout1"))
     P.render()
-    assert(n==1 and announcementCount()==1 and shown("5s") and shown("3 Incoming"))
+    assert(n==1 and announcementCount()==1 and alertShown("5s") and alertShown("3 Incoming"))
     advance(4)
     assert(O.report(game,"Farm 3 incoming","Another scout"))
     P.render()
-    assert(n==1 and announcementCount()==1 and shown("5s") and shown("3 Incoming"))
+    assert(n==1 and announcementCount()==1 and alertShown("5s") and alertShown("3 Incoming"))
     advance(4.9)
     P.render()
-    assert(shown("1s") and announcementCount()==1)
+    assert(alertShown("1s") and announcementCount()==1)
     advance(.1)
     P.render()
     assert(announcementCount()==0 and not shown("Battle Alerts"))
@@ -3493,7 +3483,7 @@ do
     advance(4)
     assert(O.report(game,"On my way to Stables","Other"))
     P.render()
-    assert(n==3 and announcementCount()==1 and shown("On my way") and shown("5s"))
+    assert(n==3 and announcementCount()==1 and alertShown("On my way") and alertShown("5s"))
     P.cfg.alertHideEmpty=false
     P.ping=oldPing
 end
@@ -3501,7 +3491,7 @@ fixture("ab")
 assert(announcementCount()==4)
 P.cfg.showAnnouncements=false
 fixture("ab")
-assert(not shown("Battle Alerts"))
+assert(not alertShown("Battle Alerts"))
 P.cfg.showAnnouncements=true
 P.d.live=nil
 cmd("live")
@@ -3802,18 +3792,18 @@ assert(choices[62].macrotext1=="/i Farm clear")
 assert(choices[61].macrotext1=="/i Farm - 5+ incoming")
 advance(6)
 cmd("testalert")
-assert(not shown("You") and shown("3 Incoming") and #messages==0 and announcementCount()==1)
+assert(not alertShown("You") and alertShown("3 Incoming") and #messages==0 and announcementCount()==1)
 advance(6)
 choices[59].scripts.PostClick(nil,"LeftButton",false)
 advance(.21)
-assert(not shown("You") and shown("3 Incoming") and announcementCount()==1)
+assert(not alertShown("You") and alertShown("3 Incoming") and announcementCount()==1)
 event("CHAT_MSG_INSTANCE_CHAT_LEADER","Farm - 3 incoming","Player",nil,nil,nil,nil,nil,nil,nil,nil,123,"ID")
 advance(.21)
-assert(P.metrics.chatEchoes==1 and not shown("You") and announcementCount()==1)
+assert(P.metrics.chatEchoes==1 and not alertShown("You") and announcementCount()==1)
 do
     local function alertTooltip(expected)
         local found=false
-        for _,h in ipairs(P.hud.ui.pools.hits) do
+        for _,h in ipairs(P.announcementPanel.ui.pools.hits) do
             if h.visible and type(h.tip)=="string" then
                 assert(not h.tip:find("Scout") and not h.tip:find("BG Defender") and not h.tip:find("You (",1,true))
                 if h.tip==expected then found=true end
@@ -3827,8 +3817,8 @@ do
     event("CHAT_MSG_RAID_WARNING","5 BS incoming","Scout")
     advance(.21)
     alertTooltip("Farm • 3 Incoming")
-    assert(not shown("You") and not shown("Scout"))
-    assert(announcementCount()==3 and shown("3 Incoming") and shown("4 Incoming") and shown("5 Incoming"))
+    assert(not alertShown("You") and not alertShown("Scout"))
+    assert(announcementCount()==3 and alertShown("3 Incoming") and alertShown("4 Incoming") and alertShown("5 Incoming"))
     local hidden=P.metrics.chatHidden
     event("CHAT_MSG_INSTANCE_CHAT",secret,secret)
     assert(P.metrics.chatHidden==hidden+1)
@@ -3849,30 +3839,30 @@ P.cfg.showAnnouncements=false
 assert(not O.report(match,"Farm 3 incoming","Scout"))
 event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The Horde is near victory!")
 P.render()
-assert(not shown("Battle Alerts"))
+assert(not alertShown("Battle Alerts"))
 P.cfg.showAnnouncements=true
 -- Common addon messages go through the same instance-chat path as typed calls.
 event("CHAT_MSG_INSTANCE_CHAT","BG Defender: Farm 3 incoming.","Scout")
 advance(.21)
-assert(shown("3 Incoming"))
+assert(alertShown("3 Incoming"))
 event("CHAT_MSG_INSTANCE_CHAT_LEADER","BG Defender: On my way to Farm.","Helper")
 advance(.21)
-assert(shown("3 Incoming") and shown("On my way") and not shown("Helper"))
+assert(alertShown("3 Incoming") and alertShown("On my way") and not alertShown("Helper"))
 event("CHAT_MSG_INSTANCE_CHAT","BG Defender: Farm is safe.","Scout")
 advance(.21)
-assert(not shown("3 Incoming") and shown("Clear"))
+assert(not alertShown("3 Incoming") and alertShown("Clear"))
 assert(O.report(match,"3 incoming at Blacksmith (from Lumber Mill)","Scout"))
 assert(O.report(match,"SAFE LM","Scout"))
 P.render()
-assert(shown("3 Incoming"))
+assert(alertShown("3 Incoming"))
 assert(O.report(match,"All clear at BS","Scout"))
 P.render()
-assert(not shown("3 Incoming") and shown("Clear"))
+assert(not alertShown("3 Incoming") and alertShown("Clear"))
 for _,msg in ipairs({"2 INC @ Stables!","INCOMING 3 - Lumber Mill","INC 5+ GM","3 INC BS","[BG Defender] {skull} Help at Farm!","3 ST"}) do
     assert(O.report(match,msg,"Scout"),msg)
 end
 P.render()
-assert(shown("Help") and shown("5+ Incoming") and announcementCount()==4)
+assert(alertShown("Help") and alertShown("5+ Incoming") and announcementCount()==4)
 for _,base in ipairs({"ST","LM","GM","BS","Farm"}) do assert(O.report(match,base.." safe","Scout")) end
 assert(not O.report(match,"BG Defender: Farm is not safe.","Scout"))
 assert(not O.report(match,"3 incoming at nowhere (from Stables)","Scout"))
@@ -3884,16 +3874,16 @@ assert(not O.report(match,"please don't attack farm","Kira"))
 assert(not O.report(match,"incoming elsewhere","Kira"))
 event("CHAT_MSG_INSTANCE_CHAT",secret,secret)
 P.render()
-assert(shown("3 Incoming") and shown("Clear") and not shown("0s") and shown("5+ Incoming") and shown("00:28"))
+assert(alertShown("3 Incoming") and alertShown("Clear") and not alertShown("0s") and alertShown("5+ Incoming") and shown("00:28"))
 advance(2)
 event("CHAT_MSG_INSTANCE_CHAT","ST - 4 incoming","Other")
 advance(.21)
-assert(shown("4 Incoming") and not shown("7 Incoming"))
-assert(shown("5s") and shown("3s") and buttons["4 Incoming"].y>buttons["5+ Incoming"].y)
+assert(alertShown("4 Incoming") and not alertShown("7 Incoming"))
+assert(alertShown("5s") and alertShown("3s") and buttons["4 Incoming"].y>buttons["5+ Incoming"].y)
 advance(3); P.render()
-assert(announcementCount()==1 and shown("2s") and not shown("3 Incoming"))
+assert(announcementCount()==1 and alertShown("2s") and not alertShown("3 Incoming"))
 advance(2); P.render()
-assert(not shown("4 Incoming") and shown("Battle Alerts") and announcementCount()==0)
+assert(not alertShown("4 Incoming") and alertShown("Battle Alerts") and announcementCount()==0)
 locked=true
 match.nodes[1].state="Horde"
 P.render()
@@ -4009,32 +3999,32 @@ for _,pair in ipairs({{"av","TP"},{"wsg","A flag"},{"di","Mid flag"}}) do
             assert(O.report(other,"EFC from their tunnel","Scout"))
             assert(O.report(other,"FC to our flag room","Scout"))
             P.render()
-            assert(announcementCount()==4 and not shown("EFC out our Tun") and shown("FC Mid"))
-            assert(shown("EFC from their Tun") and shown("FC to our FR"))
+            assert(announcementCount()==4 and not alertShown("EFC out our Tun") and alertShown("FC Mid"))
+            assert(alertShown("EFC from their Tun") and alertShown("FC to our FR"))
             advance(10)
             assert(O.report(other,"BG Defender: EFC our GY side.","Scout"))
             assert(O.report(other,"BG Defender: FC mid.","Scout"))
             P.render()
-            assert(shown("EFC our GY") and shown("FC Mid"))
+            assert(alertShown("EFC our GY") and alertShown("FC Mid"))
             assert(O.report(other,faction==1 and "A flag safe" or "H flag safe","Scout"))
             P.render()
-            assert(shown("EFC our GY") and shown("FC Mid") and shown("Clear"))
+            assert(alertShown("EFC our GY") and alertShown("FC Mid") and alertShown("Clear"))
             assert(O.report(other,faction==1 and "H flag safe" or "A flag safe","Scout"))
         end
         other.team=team
     end
     event("CHAT_MSG_INSTANCE_CHAT","BG Defender: "..target.." 2 incoming.","Other")
     advance(.21)
-    assert(shown("2 Incoming"))
+    assert(alertShown("2 Incoming"))
     event("CHAT_MSG_INSTANCE_CHAT_LEADER",target.." clear","Other")
     advance(.21)
-    assert(shown("Clear") and not shown("2 Incoming"))
+    assert(alertShown("Clear") and not alertShown("2 Incoming"))
     assert(O.report(other,"Attack "..target.." - 3 defenders","Other"))
     P.render()
-    assert(shown("ATK 3"))
+    assert(alertShown("ATK 3"))
     advance(10)
     P.render()
-    assert(not shown("ATK 3"))
+    assert(not alertShown("ATK 3"))
     local found=false
     for _,button in ipairs(choices) do
         local expected=pair[1]=="wsg" and "EFC out our Tun" or pair[2].." - 1 incoming"
@@ -4082,7 +4072,7 @@ do
     local message=share(estimateTip)
     assert(message=="Estimated 07:36 left (Win).")
     confirmEstimate(message)
-    assert(not shown("You") and shown("Estimate • Win 07:36") and announcementCount()==1)
+    assert(not alertShown("You") and alertShown("Estimate • Win 07:36") and announcementCount()==1)
     assert(share("Announce|nMinimum")==message)
     confirmEstimate(message)
     P.view=4
@@ -4229,7 +4219,7 @@ do
     assert(share("Announce|nAlliance"):find("Fortifications remaining"))
     assert(share("Click to announce timer in instance chat"):find("contested"))
     advance(.21)
-    assert(not shown("You") and announcementCount()==2)
+    assert(not alertShown("You") and announcementCount()==2)
     local names={"DB North","DB South","Icewing","Stonehearth","Iceblood","Tower Point","East Frostwolf","West Frostwolf",
         "Aid Station","Stormpike","Stonehearth","Snowfall Graveyard","Iceblood","Frostwolf","Relief Hut"}
     for _,node in ipairs(P.d.live.nodes) do

@@ -45,7 +45,7 @@ end
 -- Samples read the saved panel preferences, but Save only writes layout keys.
 local gridStep=32
 local keys={"snapGrid","hudWidth","callWidth","worldWidth","hudScale","callScale","worldScale","x","y",
-    "callX","callY","worldX","worldY","separateAnnouncements","worldFree",
+    "callX","callY","worldX","worldY","worldFree",
     "callAttached","callDock","worldDock"}
 local panels={
     {name="Battle",width="hudWidth",defaultWidth=O.hudWidth,minWidth=320,maxWidth=600,scale="hudScale",x="x",y="y"},
@@ -128,13 +128,12 @@ local function dock(i,cfg)
     return cfg[panels[i].dock] or defaultsDock[i]
 end
 local function attached(i,cfg)
-    return (i==2 and cfg.separateAnnouncements and cfg.callAttached) or (i==3 and not cfg.worldFree)
+    return (i==2 and cfg.callAttached) or (i==3 and not cfg.worldFree)
 end
 local function parent(i,cfg)
-    if i==2 and not cfg.separateAnnouncements then return 1 end
     if not attached(i,cfg) then return end
     local id=dock(i,cfg).parent
-    if id~=5-i or (id==2 and not cfg.separateAnnouncements) then return 1 end
+    if id~=5-i then return 1 end
     if attached(id,cfg) and dock(id,cfg).parent==i then return 1 end
     return id
 end
@@ -220,26 +219,9 @@ local function drawSample(i,visible)
     local width=L.width(i,cfg)
     ui.panelWidth=width
     local height
-    if i==1 then
-        ui.inlineTop=nil
-        height=L.drawHUD(ui,L.match,L.view,cfg)
-        if L.alertSample and not cfg.separateAnnouncements then
-            height=O.drawAnnouncements(ui,L.alertSample,height+4)
-        end
+    if i==1 then height=L.drawHUD(ui,L.match,L.view,cfg)
     elseif i==2 then height=L.drawCalls(ui,L.alertSample or L.match)
     else height=P.world.drawSample(ui,cfg) end
-    if i==1 then
-        local top=ui.inlineTop
-        if top then
-            local h=height-top-6
-            L.inline:ClearAllPoints()
-            L.inline:SetPoint("TOPLEFT",12,-top)
-            L.inline:SetSize(width-24,h)
-            L.inline:Show()
-            if cfg.showAnnouncements==false then ui:art("Strip",12,top,width-24,h,"bg",2,.5) end
-            if L.selected==2 then outline(ui,12,top,width-24,h,"mint") end
-        else L.inline:Hide() end
-    end
     outline(ui,0,0,width,height,i==L.selected and "mint" or "sub")
     if not free(i) then ui:icon("Linked",width-63,7,14,"mint") end
     f:SetSize(width,height)
@@ -257,7 +239,7 @@ local function scene()
     else
         L.match,L.view=sample(maps[L.map],state,cfg)
     end
-    -- Objectives and Battle Alerts already supply their own inline reports.
+    -- Reuse the live sample when it already contains alert reports.
     -- Give every other state an independent sample, including outside battle.
     L.alertSample=nil
     if state~="Battle Alerts" and (state~="Objectives" or cfg.showAnnouncements==false) then
@@ -267,8 +249,7 @@ local function scene()
     L.frames[2]:ClearAllPoints()
     L.frames[3]:ClearAllPoints()
     drawSample(1,not cfg.hidden)
-    if cfg.separateAnnouncements then drawSample(2,cfg.showAnnouncements~=false)
-    else L.frames[2]:Hide() end
+    drawSample(2,cfg.showAnnouncements~=false)
     drawSample(3,cfg.nearby~=false)
     if parent(2,cfg)==3 then L.place(L.frames[2],2,cfg) end
     L.frames[L.selected]:Raise()
@@ -398,7 +379,7 @@ local function openPicker(key)
 end
 
 local function canParent(i,id)
-    return (id==1 or id==5-i and (id~=2 or L.draft.separateAnnouncements))
+    return (id==1 or id==5-i)
         and not follows(id,i,L.draft)
 end
 local function validSide(i,id,side)
@@ -424,22 +405,13 @@ local function placement(i,mode)
     local cfg,p=L.draft,panels[i]
     local wasFree=free(i)
     if mode=="Separate" and not wasFree and not cfg[p.x] then
-        local inline=i==2 and not cfg.separateAnnouncements
-        local source=L.frames[inline and 1 or i]
+        local source=L.frames[i]
         local x,y=L.coordinates(source)
-        if inline then y=y-(source.ui.inlineTop or 0) end
         local ratio=source:GetScale()/L.scale(i,cfg)
         x,y=x*ratio,y*ratio
-        if inline and not cfg.worldFree then
-            local gap=(L.width(1,cfg)*ratio+L.width(2,cfg))/2+8
-            local limit=(UIParent:GetWidth()/L.scale(i,cfg)-L.width(2,cfg))/2
-            local beside=x+(x>0 and -gap or gap)
-            if math.abs(beside)<=limit then x=beside end
-        end
         setPosition(i,x,y)
     end
     if i==2 then
-        cfg.separateAnnouncements=mode~="Inline"
         cfg.callAttached=mode=="Attached"
     else cfg.worldFree=mode=="Separate" end
     if mode=="Attached" then
@@ -495,10 +467,10 @@ local function designControls(ui,change)
         if key then entry.edit=function(x,y,w,h) editValue(key,x,y,w,h) end end
         v.fields[#v.fields+1]=entry
     end
-    local anchored,independent=attached(i,cfg),free(i)
+    local anchored=attached(i,cfg)
     if i>1 then
-        local modes=i==2 and {"Inline","Attached","Separate"} or {"Attached","Separate"}
-        local mode=anchored and "Attached" or independent and "Separate" or "Inline"
+        local modes={"Attached","Separate"}
+        local mode=anchored and "Attached" or "Separate"
         field("Placement",mode,"Cycle placement. Drag an attached panel away to detach it.",function(button)
             placement(i,nextValue(modes,mode,button))
         end)
@@ -513,7 +485,7 @@ local function designControls(ui,change)
         field("Panel gap",d.gap,"0–64 px • Shift-click for ±10",function(button)
             setDock(i,id,d.side,d.align,d.offset,math.max(0,math.min(64,d.gap+delta(button))))
         end)
-    elseif independent then
+    else
         local percent=math.floor(L.scale(i,cfg)*100+.5)
         field("Scale",percent.."%","50–200% • Shift-click for ±10",function(button)
             cfg[p.scale]=panelScale(percent+delta(button))
@@ -527,11 +499,9 @@ local function designControls(ui,change)
             end,n)
         end
     end
-    if independent or anchored then
-        field("Width",L.width(i,cfg),p.minWidth.."–"..p.maxWidth.." px • Shift-click for ±10",function(button)
-            cfg[p.width]=panelWidth(p,L.width(i,cfg)+delta(button))
-        end,"width")
-    end
+    field("Width",L.width(i,cfg),p.minWidth.."–"..p.maxWidth.." px • Shift-click for ±10",function(button)
+        cfg[p.width]=panelWidth(p,L.width(i,cfg)+delta(button))
+    end,"width")
     D.editor(ui,v)
 end
 
@@ -548,9 +518,8 @@ local function controls()
         ui:finish()
         return
     end
-    local linked=not free(i)
     local anchored=attached(i,cfg)
-    local bottom=anchored and 450 or linked and 386 or height
+    local bottom=anchored and 450 or height
     L.window:SetSize(width,bottom)
     local function choice(x,y,w,title,selected,fn,tip)
         ui:card(x,y,w,30,selected and "active" or "card",-3)
@@ -601,47 +570,41 @@ local function controls()
     if i==1 then
         ui:label(118,220,256,30,"Independent",13,"sub","RIGHT")
     else
-        local modes=i==2 and {"Inline","Attached","Separate"} or {"Attached","Separate"}
+        local modes={"Attached","Separate"}
         local span=264/#modes
         for n,mode in ipairs(modes) do
-            choice(110+(n-1)*span,220,span-4,mode,mode==(anchored and "Attached" or linked and "Inline" or "Separate"),
+            choice(110+(n-1)*span,220,span-4,mode,mode==(anchored and "Attached" or "Separate"),
                 function() placement(i,mode) end)
         end
     end
-    if linked then
+    if anchored then
         L.scaleSlider:Hide()
-        if anchored then
-            local d=dock(i,cfg)
-            local id=parent(i,cfg)
-            ui:label(16,261,90,28,"Attach to",12,"sub")
-            for n,target in ipairs({1,5-i}) do
-                local x=110+(n-1)*132
-                local name=target==1 and "Battle HUD" or target==2 and "Battle Alerts" or "Threat Tracker"
-                if canParent(i,target) then
-                    choice(x,261,128,name,id==target,function()
-                        if id~=target then setDock(i,target,d.side,d.align,0,d.gap) end
-                    end)
-                else
-                    ui:label(x,261,128,30,name,13,"dim","CENTER")
-                    ui:hit(x,261,128,30,nil,"Choose a separate panel to avoid a circular attachment.")
-                end
+        local d=dock(i,cfg)
+        local id=parent(i,cfg)
+        ui:label(16,261,90,28,"Attach to",12,"sub")
+        for n,target in ipairs({1,5-i}) do
+            local x=110+(n-1)*132
+            local name=target==1 and "Battle HUD" or target==2 and "Battle Alerts" or "Threat Tracker"
+            if canParent(i,target) then
+                choice(x,261,128,name,id==target,function()
+                    if id~=target then setDock(i,target,d.side,d.align,0,d.gap) end
+                end)
+            else
+                ui:label(x,261,128,30,name,13,"dim","CENTER")
+                ui:hit(x,261,128,30,nil,"Choose a separate panel to avoid a circular attachment.")
             end
-            ui:label(16,296,358,22,"Drag along edges to position. Pull away to detach.",12,"sub")
-            ui:label(16,322,280,30,"Panel gap  "..d.gap,12,"text")
-            for _,sign in ipairs({-1,1}) do
-                local bx=sign==1 and 344 or 310
-                ui:card(bx,322,30,30,"raised")
-                ui:icon(sign==1 and "Plus" or "Minus",bx+9,331,12,"mint")
-                ui:hit(bx,322,30,30,change(function()
-                    local delta=sign*(P.read(IsShiftKeyDown) and 10 or 1)
-                    local gap=math.min(64,math.max(0,d.gap+delta))
-                    setDock(i,id,d.side,d.align,d.offset,gap)
-                end),(sign==1 and "Increase Gap" or "Decrease Gap"))
-            end
-        else
-            ui:card(16,262,358,48,"nav")
-            ui:icon("Linked",28,278,16,"mint")
-            ui:label(54,262,312,48,"Inline alerts share Battle HUD size and position.",12,"sub")
+        end
+        ui:label(16,296,358,22,"Drag along edges to position. Pull away to detach.",12,"sub")
+        ui:label(16,322,280,30,"Panel gap  "..d.gap,12,"text")
+        for _,sign in ipairs({-1,1}) do
+            local bx=sign==1 and 344 or 310
+            ui:card(bx,322,30,30,"raised")
+            ui:icon(sign==1 and "Plus" or "Minus",bx+9,331,12,"mint")
+            ui:hit(bx,322,30,30,change(function()
+                local delta=sign*(P.read(IsShiftKeyDown) and 10 or 1)
+                local gap=math.min(64,math.max(0,d.gap+delta))
+                setDock(i,id,d.side,d.align,d.offset,gap)
+            end),(sign==1 and "Increase Gap" or "Decrease Gap"))
         end
     else
         ui:label(16,260,180,24,"SIZE & POSITION",11,"sub")
@@ -677,9 +640,7 @@ local function controls()
         ui:button(288,positionY,86,32,"Reset X/Y",change(function() cfg[p.x],cfg[p.y]=nil,nil end)).tip="Reset position"
     end
 
-    if linked and not anchored then
-        L.widthSlider:Hide()
-    else
+    do
         local y,value=widthY(),L.width(i,cfg)
         ui:label(16,y,103,30,"Panel width",13,"sub")
         ui:hit(16,y,103,30,change(function() cfg[p.width]=nil end),"Reset width to "..p.defaultWidth)
@@ -715,7 +676,7 @@ function L.update()
         L.close(false,true)
     elseif L.match and L.match.debugAnnouncements and not L.moving and not L.resizing then
         drawSample(1,not L.draft.hidden)
-        if L.draft.separateAnnouncements then drawSample(2,L.draft.showAnnouncements~=false) end
+        drawSample(2,L.draft.showAnnouncements~=false)
     end
 end
 
@@ -918,13 +879,6 @@ local function resizeHandle(f,i)
 end
 
 local function interaction(f,i)
-    local link=f:CreateTexture(nil,"OVERLAY")
-    f.linkIcon=link
-    link:SetTexture(media.."Linked.tga")
-    link:SetSize(22,22)
-    link:SetPoint("TOPRIGHT",-48,-3)
-    link:SetVertexColor(.38,.91,.76)
-    link:Hide()
     -- Show the movement hint on the panel without replacing WoW's cursor.
     local move=f:CreateTexture(nil,"OVERLAY")
     move:SetTexture(media.."MoveCursor.tga")
@@ -932,13 +886,11 @@ local function interaction(f,i)
     move:SetPoint("BOTTOMRIGHT",f,"TOPRIGHT",-2,2)
     move:Hide()
     local function leave()
-        link:Hide()
         move:Hide()
     end
     f:SetScript("OnEnter",function()
         if not L.draft then return end
         move:Show()
-        if i==2 and not L.draft.separateAnnouncements then link:Show() end
     end)
     f:SetScript("OnLeave",leave)
     f:SetScript("OnHide",leave)
@@ -956,11 +908,10 @@ local function endDrag()
     L.guide:Hide()
     for _,sample in ipairs(L.frames) do sample.groupOutline:Hide() end
 end
-local function dragHandle(handle,index)
+local function dragHandle(handle,i)
     handle:RegisterForDrag("LeftButton")
     handle:SetScript("OnDragStart",function()
         if not L.draft or L.moving or L.resizing then return end
-        local i=index==2 and not L.draft.separateAnnouncements and 1 or index
         local f=L.frames[i]
         L.solo=P.read(IsShiftKeyDown)
         L.moving=i
@@ -1120,11 +1071,6 @@ function L.setup(panel,drawHUD,drawCalls,openTeams)
         mover(sample,i)
         L.frames[i]=sample
     end
-    L.inline=CreateFrame("Button",nil,L.frames[1])
-    L.inline:EnableMouse(true)
-    interaction(L.inline,2)
-    dragHandle(L.inline,2)
-    L.inline:Hide()
 end
 
 function L.open(i)

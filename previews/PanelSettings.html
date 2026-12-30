@@ -378,8 +378,7 @@ const names=['Battle HUD','Battle Alerts','Threat Tracker'];
       const page=sub[panel];
       if(panel===0) return row('rep','Reputation bar','Show faction progress, rep gained and rep per hour.')+
         setting('Last battleground view','<span class="accent">Objectives</span>','Switch views in battle to remember your choice.');
-      if(panel===1 && page===0) return setting('In battlegrounds','<span class="accent">Inline</span>','Inside the Battle HUD.')+
-        setting('Outside battle','<span class="accent">Separate</span>','Alerts use their own panel.')+
+      if(panel===1 && page===0) return setting('Battle Alerts','<span class="accent">Separate</span>','Alerts always use their own panel.')+
         note('Change placement in Edit HUD. The panel and ping sounds have separate switches.');
       if(panel===1) return row('ping','Ping sound',muted()?'Muted. Turn on to resume pings.':'Play selected pings during battle.')+
         row('player','Player calls')+row('objective','Game objective updates')+

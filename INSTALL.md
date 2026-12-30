@@ -23,22 +23,18 @@ Copy the entire addon folder, including all media files. Development files such 
 ## Optional interface designs
 
 1. Download **main** from the [project](https://github.com/PatrickGutorski/WoWForeverPvPAddon) using **Code → Download ZIP**. The release archive contains the previous standalone addon.
-2. Copy `ForeverPvP` and any of the following folders from the same download directly into `Interface/AddOns`. They belong side by side. Update the core and designs together. Copy each folder in full, including the Lua files, manifest and artwork.
+2. Copy the full folders for your chosen interface from the same download into `Interface/AddOns`. Keep them side by side and update them together.
 
-   | | | |
-   |---|---|---|
-   | `ForeverPvP_Atlas` | `ForeverPvP_Director` | `ForeverPvP_Epic` |
-   | `ForeverPvP_Guide` | `ForeverPvP_Launcher` | `ForeverPvP_Linear` |
-   | `ForeverPvP_Nova` | `ForeverPvP_Rival` | `ForeverPvP_Signal` |
-   | `ForeverPvP_Studio` | `ForeverPvP_StudioDark` | `ForeverPvP_Trophy` |
-   | `ForeverPvP_WarRoom` | | |
+   | Interface | Required folders |
+   |---|---|
+   | Original | `ForeverPvP` |
+   | Studio | `ForeverPvP`, `ForeverPvP_Studio` |
+   | Studio Dark | `ForeverPvP`, `ForeverPvP_Studio`, `ForeverPvP_StudioDark` |
 
-   Studio Dark shares its artwork and layout with Studio. Copy and enable both folders to use dark mode.
-
-3. Restart the client. At character selection, enable **Forever PvP** and the designs you want to test. You can enable all thirteen together.
+3. Restart the client. At character selection, enable the required addons. Enabling all three lets you switch between them.
 4. Type `/fpvp ui` or Shift-click the minimap helmet and choose a design outside combat. Changes apply immediately. Finish any open HUD edits first.
 
-The addon remembers your choice. Without an available saved choice, one enabled design opens automatically. With several enabled it starts on Original until you choose. To return to the original interface, type `/fpvp ui original` or disable all optional designs. Keep **Forever PvP** enabled for all designs.
+The addon remembers your choice. If your saved design is unavailable, the addon opens Original. On first use, enabling only Studio alongside the core opens Studio automatically. To return to the original interface, type `/fpvp ui original` or disable all optional designs. Keep **Forever PvP** enabled for all designs.
 
 ## Updating and saved data
 
