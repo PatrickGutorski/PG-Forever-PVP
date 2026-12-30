@@ -2,12 +2,13 @@ local addon,D=...
 D.title,D.caption,D.icon="Studio","Adaptive battle library","Play"
 D.width,D.height=1328,778
 D.light,D.contextual,D.cityShopping,D.sessionRecap=true,true,true,true
+-- Graphite light theme. Keep faction and outcome colors distinct.
 D.palette={
-    bg="FFFFFF",card="FFFFFF",nav="F5F6FA",raised="EFF1F6",track="E0E3EF",hover="EEF0FB",
-    text="191D35",sub="424962",dim="626B81",accent="5452DB",active="E6E7FF",dark="131832",
-    violet="4540AB",blue="235BAF",red="B73050",mint="077355",gold="915813",timerGold="925401",
-    line="E7E9F0",faint="F8F9FC",paper="F1F1FF",soft="CDCFFA",sky="DCE5FB",
-    primary="5452DB",tab="FFFFFF",inactive="BCC1D1",winFill="DFF5ED",lossFill="FCE6EA",
+    bg="F4F5F6",card="FFFFFF",nav="E9EBED",raised="E9EBED",track="D4D8DD",hover="E8ECEF",
+    text="181E24",sub="434D56",dim="5D666F",accent="343F4B",active="D3D9DF",dark="131832",
+    violet="343F4B",blue="235BAF",red="B73050",mint="077355",gold="915813",timerGold="925401",
+    line="E3E6EA",faint="F4F5F6",paper="E8ECEF",soft="CDCFFA",sky="DCE5FB",
+    primary="343F4B",tab="FFFFFF",inactive="BCC1D1",winFill="DFF5ED",lossFill="FCE6EA",
 }
 local U,pages={},{}
 D.ui,D.pages=U,pages

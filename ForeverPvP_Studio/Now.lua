@@ -237,39 +237,43 @@ end
 
 -- Now uses battle time like Original. Compare Maps can include queue time.
 function U.mapStats(c,v,e,x,y,pace)
-    local function stat(dx,title,value,tint)
-        mid(c,x+dx,y+3,80,18,title,13,"dim")
-        mid(c,x+dx,y+21,80,22,value,16,tint)
-    end
-    if e.games>0 then
-        stat(7,"Games",v.digits(e.games))
-        stat(87,"Wins",v.digits(e.wins))
-        stat(167,"Win rate",e.rate,"mint")
-    else
-        mid(c,x,y,254,45,"No games played",14,"dim")
-    end
-    rule(c,x+12,y+46,230)
-    if pace.hour or pace.rpHour then
-        local function rate(dx,image,n,suffix,tint)
-            c:icon(image,x+dx,y+54,14,tint)
-            local label=c:label(x+dx+20,y+47,98,28,n and v.digits(n)..suffix or "—",13,tint)
-            c.fitHudText(label,13)
-        end
-        rate(14,"Honor",pace.hour," honor/h","gold")
-        rate(132,"Ranks",pace.rpHour," RP/h","mint")
-    else
-        mid(c,x,y+47,254,28,"No timed battles",13,"dim")
-    end
-    c:rect(x+1,y+75,252,55,"faint",-4)
     if e.rep then
         local gain=e.summary.repGained
-        c:label(x+12,y+77,122,22,e.tier,14,"violet")
-        if gain then right(c,x+134,y+77,108,22,"+"..v.digits(gain).." rep",13,"violet") end
-        c:bar(x+12,y+100,230,4,e.rep,"accent")
-        c:label(x+12,y+106,158,22,e.amount or "Maximum standing",13,"sub")
-        right(c,x+170,y+106,72,22,string.format("%.1f%%",e.rep*100),13,"sub")
+        c:label(x+14,y,115,22,e.tier,16)
+        if gain then right(c,x+133,y,107,22,"+"..v.digits(gain).." rep",13,"mint") end
+        c:bar(x+14,y+25,226,8,e.rep,"accent")
+        c:label(x+14,y+36,158,20,e.amount or "Maximum standing",13,"dim")
+        right(c,x+173,y+36,67,20,string.format("%.1f%%",e.rep*100),14,"sub")
     else
-        mid(c,x,y+75,254,55,"Reputation unavailable",13,"dim")
+        mid(c,x,y,254,56,"Reputation unavailable",13,"dim")
+    end
+    rule(c,x+14,y+59,226)
+    local function stat(dx,title,value,tint)
+        local label=mid(c,x+dx,y+62,76,25,value,21,tint)
+        c.fitHudText(label,21)
+        mid(c,x+dx,y+87,76,17,title,13,"dim")
+    end
+    if e.games>0 then
+        c:rect(x+88,y+68,1,32,"line")
+        c:rect(x+166,y+68,1,32,"line")
+        stat(11,"Games",v.digits(e.games))
+        stat(89,"Wins",v.digits(e.wins))
+        stat(167,"Win rate",e.rate,"mint")
+    else
+        mid(c,x,y+62,254,42,"No games played",14,"dim")
+    end
+    local top=y+107
+    c:card(x+10,top,234,25,"nav",-3)
+    if pace.hour or pace.rpHour then
+        local function rate(dx,image,n,suffix,tint)
+            c:icon(image,x+dx,top+6,13,tint)
+            local label=c:label(x+dx+19,top,94,25,n and v.digits(n)..suffix or "—",13,tint)
+            c.fitHudText(label,13)
+        end
+        rate(15,"Honor",pace.hour," honor/h","gold")
+        rate(132,"Ranks",pace.rpHour," RP/h","mint")
+    else
+        mid(c,x+12,top,230,25,"No timed battles",13,"dim")
     end
 end
 
@@ -284,21 +288,23 @@ function pages.home(c,v)
     if kind=="live" then return live(c,v) end
     local chosen=v.maps[v.view.pick]
     if chosen then focusMap(c,v,chosen) else modes[kind](c,v) end
-    c:label(236,368,467,44,"Battlegrounds",21)
-    right(c,999,368,276,44,"Compare maps",15,"accent")
-    c:icon("Right",1286,384,12,"accent")
-    c:hit(1110,371,190,39,function() v.map() end)
+    c:label(236,363,467,45,"Battlegrounds",21)
+    right(c,999,363,276,45,"Compare maps",15,"accent")
+    c:icon("Right",1286,380,12,"accent")
+    c:hit(1110,365,190,43,function() v.map() end)
     for i,e in ipairs(v.maps) do
-        local x=236+(i-1)*270
+        local x,y=236+(i-1)*270,408
         local on=chosen==e
-        frame(c,x,463,254,132,"card",on and "accent" or "track")
-        U.cover(c,e,x,414,254,50,8)
-        c:rect(x,414,254,50,"dark",-5,.48)
-        c:label(x+12,414,208,50,e.name,17,"white","LEFT",true)
-        c:icon(on and "Check" or "Right",x+226,432,14,"white")
-        if on then c:rect(x+3,461,248,3,"accent",-2) end
-        U.mapStats(c,v,e,x,464,e.summary)
-        c:hit(x,414,254,181,function(b)
+        frame(c,x,y,254,188,"card",on and "accent" or "track")
+        U.cover(c,e,x+1,y+1,252,45)
+        c:art("MapFade",x+1,y+1,242,45,"0C131F",-5):SetTexCoord(1,0,0,1)
+        c:rect(x+1,y+1,252,45,"0C131F",-4,.24)
+        U.corners(c,x,y,254,188,9)
+        c:label(x+14,y+1,210,44,e.name,18,"white","LEFT",true)
+        c:icon(on and "Check" or "Right",x+228,y+17,12,"white")
+        if on then c:rect(x+1,y+43,252,3,"accent",-2) end
+        U.mapStats(c,v,e,x,y+50,e.summary)
+        c:hit(x,y,254,188,function(b)
             if b=="RightButton" then v.history(e)
             elseif on then v.map(e)
             else v.view.pick=i; v.refresh() end
