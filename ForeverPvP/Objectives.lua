@@ -814,7 +814,8 @@ local function makeWheel(toggle,attack)
     local menu=CreateFrame("Frame",nil,toggle,"SecureHandlerShowHideTemplate")
     P.UI.hudLayer(menu,5)
     menu:SetSize(182,182)
-    menu:SetClampedToScreen(true)
+    -- Clamping would shift Cancel away from the cursor near screen edges.
+    menu:SetClampedToScreen(false)
     menu:EnableMouse(true)
     menu:Hide()
     local function layer(asset,size,r,g,b,level)
@@ -841,7 +842,6 @@ local function makeWheel(toggle,attack)
     title:SetWordWrap(false)
     detail:SetTextColor(1,.82,.5)
     local slot={menu=menu,title=title,detail=detail,choices={}}
-    menu:SetPoint("CENTER",toggle,"CENTER",0,0)
     -- Keep secure click regions separate. The center has no macro.
     local positions={{-54,-31},{-54,31},{0,62},{54,31},{54,-31},{0,-62},{0,0}}
     for i,caption in ipairs({"1","2","3","4","5+","Clear","Cancel"}) do
@@ -900,7 +900,11 @@ local function makeWheel(toggle,attack)
     -- Bind only while visible, including in combat. Use the same secure
     -- buttons for mouse and keyboard.
     menu:SetAttribute("prefix",prefix)
+    -- Sample the cursor once on every open, including hover and alternate
+    -- wheels. The secure anchor accounts for the inherited HUD scale.
     menu:SetAttribute("_onshow",[[
+        self:ClearAllPoints()
+        self:SetPoint("CENTER", "$cursor")
         self:RegisterAutoHide(0.4)
         self:AddToAutoHide(self:GetFrameRef("row"))
         if self:GetAttribute("mouseOnly") then return end

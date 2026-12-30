@@ -29,6 +29,7 @@ function widget:SetPoint(point,x,y,dx,dy)
     if (point=="TOP" or point=="CENTER") and y=="CENTER" then self.cx,self.top=dx,dy
     else self.cx,self.top=nil,nil end
 end
+function widget:SetClampedToScreen(value) self.clamped=value end
 function widget:SetFrameStrata(strata) self.strata=strata end
 function widget:SetFrameLevel(level) self.frameLevel=level end
 function widget:GetFrameLevel() return rawget(self,"frameLevel") or 1 end
@@ -3660,6 +3661,12 @@ end
 do
     local bindings={}
     local function prepare(menu)
+        function menu:ClearAllPoints() self.anchor=nil end
+        function menu:SetPoint(point,relative,x,y)
+            assert(not rawget(self,"anchor") and point=="CENTER" and relative=="$cursor")
+            assert((x or 0)==0 and (y or 0)==0)
+            self.anchor=relative
+        end
         function menu:RegisterAutoHide(delay) self.delay=delay end
         function menu:AddToAutoHide(row) assert(row==self.row and row.width==318) end
         function menu:UnregisterAutoHide() self.delay=nil end
@@ -3668,7 +3675,12 @@ do
             assert(priority and button=="LeftButton")
             bindings[key]=name
         end
-        function menu:Show() self.visible=true; setfenv(assert(loadstring(self._onshow)),{self=self})() end
+        function menu:Show()
+            self.visible=true
+            self.anchor="previous"
+            setfenv(assert(loadstring(self._onshow)),{self=self})()
+            assert(self.anchor=="$cursor" and not self.clamped)
+        end
         function menu:Hide() self.visible=false; setfenv(assert(loadstring(self._onhide)),{self=self})() end
     end
     prepare(choices[1].menu)
