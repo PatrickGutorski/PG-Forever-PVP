@@ -94,7 +94,7 @@ local function search(x,y,w,h,hint)
             if P.design and box:GetText()=="" then prompt:Show() end
         end)
     end
-    prompt:SetText(hint or screen.page=="gear" and "Search by item or ID" or "Search by player")
+    prompt:SetText(hint or "Search by player")
     if box:GetText()=="" and not box:HasFocus() then prompt:Show() else prompt:Hide() end
     box:Show()
 end
@@ -360,6 +360,48 @@ local function options(v)
     end
 end
 
+-- Class-wide choices occupy the first column. Qualify each specialty
+-- with its class because some names occur in more than one class.
+local function classFilter(catalog,g,filter)
+    local labels={"All classes",unpack(catalog.classNames)}
+    local current=catalog.classIndex[catalog.selectedClass()] or 0
+    local selected=current+1
+    local specs={}
+    for index,token in ipairs(catalog.classes) do
+        for _,spec in ipairs(catalog.logic.specs[token] or {}) do
+            local i=#labels+1
+            labels[i]=catalog.classNames[index].." • "..spec
+            specs[i]={index,spec}
+            if index==current and spec==g.spec then selected=i end
+        end
+    end
+    filter("Class & specialization",labels,selected,function(i)
+        local choice=specs[i]
+        g.classIndex,g.spec=choice and choice[1] or i-1,choice and choice[2]
+    end)
+end
+
+local function rankFilter(book,g,filter)
+    local labels,chosen={"All ranks"},{}
+    for rank in ipairs(book.ranks) do
+        labels[rank+1]="Rank "..rank
+        if g.ranks and g.ranks[rank] then chosen[#chosen+1]=rank end
+    end
+    local summary=#chosen==0 and labels[1] or #chosen==1 and labels[chosen[1]+1]
+        or #chosen>5 and #chosen.." ranks selected" or "Ranks "..table.concat(chosen,", ")
+    -- The open menu reads the current selection even across dashboard refreshes.
+    local function checked(i)
+        if i==1 then return not g.ranks end
+        return g.ranks and g.ranks[i-1]
+    end
+    filter("Ranks",labels,{summary=summary,checked=checked},function(i)
+        if i==1 then g.ranks=nil; return end
+        local ranks=g.ranks or {}
+        ranks[i-1]=not ranks[i-1] or nil
+        g.ranks=next(ranks) and ranks or nil
+    end)
+end
+
 local function gearView(v,preview)
     local g=preview or screen.gear or {scope="ranks"}
     if g.scope=="maps" and not g.scene then g.scene,g.tier=v.maps[1].scene,0 end
@@ -406,16 +448,8 @@ local function gearView(v,preview)
             redraw()
         end
     end
-    local class=catalog.selectedClass()
-    filter("Class",{"All classes",unpack(catalog.classNames)},(catalog.classIndex[class] or 0)+1,function(i)
-        g.classIndex,g.spec=i-1,nil
-    end)
-    local specs=G.specs[class]
-    if specs then
-        local spec=1
-        for i,s in ipairs(specs) do if s==g.spec then spec=i+1 end end
-        filter("Specialization",{"All specs",unpack(specs)},spec,function(i) g.spec=specs[i-1] end)
-    end
+    classFilter(catalog,g,filter)
+    if g.scope=="ranks" then rankFilter(book,g,filter) end
     filter("Slot",catalog.slots,g.slot or 1,function(i) g.slot=i end)
     if g.scope=="maps" then
         local tiers={0,5,6,7,8}
@@ -432,61 +466,58 @@ local function gearView(v,preview)
     v.resetFilters=function()
         for _,key in ipairs(G.filterKeys) do g[key]=nil end
         g.tier=0
-        screen.query=""
         resetControls()
         redraw()
     end
     local entries=catalog.entries(book,wishlist and favorites or nil)
-    local result=G.filter(entries)
+    local result=G.filter(entries,g.scope=="ranks" and g.ranks)
     v.items={}
     for _,e in ipairs(result) do
         local name=read(C_Item and C_Item.GetItemInfo or GetItemInfo,e.id)
         if not name then P.UI.requestItem(e.id); name="Item #"..e.id end
-        if contains(name) or contains(tostring(e.id)) then
-            local price=P.rewards.cost(v.d,e)
-            local amounts,short,components={},{},{}
-            local function charge(title,n,have)
-                if not n or n==0 then return end
-                amounts[#amounts+1]=v.digits(n).." "..title
-                if have and have<n then short[#short+1]=v.digits(n-have).." "..title end
-            end
-            if price then
-                charge("honor",price.honor,v.honor)
-                local mark=currency[price.mark]
-                charge("marks",price.marks,mark and mark.marks)
-                if (price.money or 0)>0 then amounts[#amounts+1]=catalog.coins(price.money) end
-                if price.baseOwned and price.sealOwned then amounts[1]="Both owned" end
-            end
-            local cost=#amounts>0 and table.concat(amounts," + ") or e.quest and "Quest reward" or "Price unknown"
-            local req=catalog.requirement(e)
-            local spec=P.rewards.specialty[e.id]
-            local tip={name,req,catalog.vendor(e) or "Vendor unavailable",cost}
-            if spec then tip[#tip+1]=spec end
-            if price and price.incomplete then tip[#tip+1]="Partial price • check each component’s mark requirements" end
-            if price and currency[price.mark] then tip[#tip+1]=currency[price.mark].name.." marks" end
-            if e.base and e.seal and price then
-                components={e.base.id,e.seal[1]}
-                for i,key in ipairs({"base","seal"}) do
-                    local part=read(C_Item and C_Item.GetItemInfo or GetItemInfo,components[i]) or "Item #"..components[i]
-                    local amount=price[key]
-                    local text=v.digits(amount.honor).." honor"
-                    if (amount.marks or 0)>0 then
-                        local mark=currency[amount.mark]
-                        text=text.." + "..amount.marks.." "..(mark and mark.name.." " or "").."marks"
-                    end
-                    tip[#tip+1]=part.." • "..(price[key.."Owned"] and "Owned" or text)
-                end
-            end
-            local owned=not v.offline and read(C_Item and C_Item.GetItemCount or GetItemCount,e.id,true,false,false,false)
-            if owned and owned>0 then req="Owned • "..req; tip[#tip+1]="Owned" end
-            local gain=P.cfg.showGain~=false and G.gain(e)
-            if gain then tip[#tip+1]="+"..gain.." item levels" end
-            local missing=P.cfg.showShort~=false and #short>0 and "Missing "..table.concat(short," + ") or nil
-            if missing then tip[#tip+1]=missing end
-            v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
-                price=cost,owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,short=missing,saved=not not saved[e.id],
-                components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
+        local price=P.rewards.cost(v.d,e)
+        local amounts,short,components={},{},{}
+        local function charge(title,n,have)
+            if not n or n==0 then return end
+            amounts[#amounts+1]=v.digits(n).." "..title
+            if have and have<n then short[#short+1]=v.digits(n-have).." "..title end
         end
+        if price then
+            charge("honor",price.honor,v.honor)
+            local mark=currency[price.mark]
+            charge("marks",price.marks,mark and mark.marks)
+            if (price.money or 0)>0 then amounts[#amounts+1]=catalog.coins(price.money) end
+            if price.baseOwned and price.sealOwned then amounts[1]="Both owned" end
+        end
+        local cost=#amounts>0 and table.concat(amounts," + ") or e.quest and "Quest reward" or "Price unknown"
+        local req=catalog.requirement(e)
+        local spec=P.rewards.specialty[e.id]
+        local tip={name,req,catalog.vendor(e) or "Vendor unavailable",cost}
+        if spec then tip[#tip+1]=spec end
+        if price and price.incomplete then tip[#tip+1]="Partial price • check each component’s mark requirements" end
+        if price and currency[price.mark] then tip[#tip+1]=currency[price.mark].name.." marks" end
+        if e.base and e.seal and price then
+            components={e.base.id,e.seal[1]}
+            for i,key in ipairs({"base","seal"}) do
+                local part=read(C_Item and C_Item.GetItemInfo or GetItemInfo,components[i]) or "Item #"..components[i]
+                local amount=price[key]
+                local text=v.digits(amount.honor).." honor"
+                if (amount.marks or 0)>0 then
+                    local mark=currency[amount.mark]
+                    text=text.." + "..amount.marks.." "..(mark and mark.name.." " or "").."marks"
+                end
+                tip[#tip+1]=part.." • "..(price[key.."Owned"] and "Owned" or text)
+            end
+        end
+        local owned=not v.offline and read(C_Item and C_Item.GetItemCount or GetItemCount,e.id,true,false,false,false)
+        if owned and owned>0 then req="Owned • "..req; tip[#tip+1]="Owned" end
+        local gain=P.cfg.showGain~=false and G.gain(e)
+        if gain then tip[#tip+1]="+"..gain.." item levels" end
+        local missing=P.cfg.showShort~=false and #short>0 and "Missing "..table.concat(short," + ") or nil
+        if missing then tip[#tip+1]=missing end
+        v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
+            price=cost,owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,short=missing,saved=not not saved[e.id],
+            components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
     end
 end
 

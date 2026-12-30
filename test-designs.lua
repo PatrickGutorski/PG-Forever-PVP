@@ -81,7 +81,7 @@ local function explore()
     for _,page in ipairs({"maps","history","gear","quests","world","settings","designs","characters","records"}) do
         model.go(page)
         assert(model.page==page)
-        assert(P.world.search:IsShown()==(page=="history" or page=="gear" or page=="world"))
+        assert(P.world.search:IsShown()==(page=="history" or page=="world"))
         if page=="designs" then
             assert(#model.designs==2)
             P.interface.scroll(-1)
@@ -190,10 +190,10 @@ local function checkLiveUpdates(m)
         model.rewards(scope)
         assert(not damage.visible and scores.used==0)
         labelFor("QUICK LAUNCH")
-        click(300,42-labelFor("Class",208).y)
+        click(300,42-labelFor("Class & specialization",208).y)
         event("UPDATE_BATTLEFIELD_SCORE")
         selectFilter("Priest","Mage")
-        labelFor("Specialization")
+        assert(model.filters[1].options[model.filters[1].selected]=="Priest")
         click(1190,99)
     end
     home()
@@ -635,7 +635,12 @@ local function checkGearFilters()
         selectFilter(choice,current)
     end
     local function verifyPage(wishlist)
+        assert(not P.world.search:IsShown())
         assert((model.scope=="favorites")==wishlist)
+        assert(model.filters[1].label=="Class & specialization")
+        for _,f in ipairs(model.filters) do
+            assert(f.label~="Specialization" and (not wishlist or f.label~="Ranks"))
+        end
         assert((model.favoriteCost~=nil)==wishlist)
         local labels=P.window.ui.pools.text
         for i=1,labels.used do
@@ -649,8 +654,13 @@ local function checkGearFilters()
     end
     click(95,577)
     verifyPage(false)
-    choose("Class","Mage","Priest")
-    choose("Specialization","All specs","Shadow")
+    choose("Class & specialization","Mage","Paladin • Holy")
+    assert(character.gearFilters.spec=="Holy" and character.gearFilters.classIndex==8)
+    choose("Class & specialization","Paladin • Holy","Priest • Holy")
+    assert(character.gearFilters.spec=="Holy" and character.gearFilters.classIndex==5)
+    choose("Class & specialization","Priest • Holy","Priest")
+    assert(not character.gearFilters.spec)
+    choose("Class & specialization","Priest","Priest • Shadow")
     choose("Slot","All slots","Weapons")
     choose("Affordable","Off","On")
     local rewards=character.gearFilters
@@ -658,25 +668,97 @@ local function checkGearFilters()
     click(95,615)
     verifyPage(true)
     assert(character.wishlistFilters~=rewards)
-    choose("Class","Mage","Druid")
-    choose("Specialization","All specs","Feral")
+    choose("Class & specialization","Mage","Druid • Feral")
     choose("Slot","All slots","Head")
     choose("Unlocked","Off","On")
     local wishlist=character.wishlistFilters
     assert(wishlist.spec=="Feral" and wishlist.slot==2 and wishlist.unlocked and not wishlist.afford)
     click(95,577)
-    labelFor("Shadow")
+    labelFor("Priest • Shadow")
     labelFor("Weapons")
     click(1190,99)
     assert(not rewards.slot and not rewards.spec and not rewards.afford)
     click(95,615)
-    labelFor("Feral")
+    labelFor("Druid • Feral")
     labelFor("Head")
-    choose("Class","Druid","All classes")
+    choose("Class & specialization","Druid • Feral","All classes")
     assert(wishlist.classIndex==0 and not wishlist.spec)
     click(1190,99)
     assert(not wishlist.unlocked and not wishlist.slot and not wishlist.classIndex)
     assert(not rewards.classIndex and not rewards.unlocked)
+end
+
+local function checkRanks()
+    model.rewards("ranks")
+    local all=#model.items
+    local function open()
+        click(300,42-labelFor("Ranks",208).y)
+        assert(P.window.filterMenu:IsShown())
+    end
+    local function toggle(rank)
+        local menu=P.window.filterMenu
+        local hits=menu.ui.pools.hits
+        assert(hits.used==15 and menu:IsShown())
+        hits[rank+1].scripts.OnClick(hits[rank+1],"LeftButton")
+        assert(menu:IsShown())
+        local selected=character.gearFilters.ranks
+        local checks=0
+        local textures=menu.ui.pools.tex
+        for i=1,textures.used do
+            local t=textures[i]
+            if t.texturePath:match("Check%.tga$") then checks=checks+1 end
+        end
+        local expected=0
+        for _ in pairs(selected or {}) do expected=expected+1 end
+        assert(checks==math.max(1,expected))
+        for _,item in ipairs(model.items) do
+            local required=tonumber(item.requirement:match("Rank (%d+)"))
+            assert(required and (not selected or selected[required]))
+        end
+    end
+    open()
+    toggle(1)
+    local first=#model.items
+    assert(first>0 and first<all)
+    P.refresh()
+    toggle(5)
+    local both=#model.items
+    assert(both>first)
+    toggle(1)
+    assert(#model.items==both-first)
+    toggle(5)
+    assert(#model.items==all and not character.gearFilters.ranks)
+    toggle(14)
+    toggle(0)
+    assert(#model.items==all)
+    toggle(1)
+    toggle(5)
+    click(300,42-labelFor("Ranks",208).y)
+    assert(not P.window.filterMenu:IsShown())
+    labelFor("Ranks 1, 5")
+    for _,scope in ipairs({"honor","sets","maps","favorites"}) do
+        model.rewards(scope)
+        for _,f in ipairs(model.filters) do assert(f.label~="Ranks") end
+        if scope~="favorites" then assert(#model.items>0) end
+    end
+    assert(not character.wishlistFilters.ranks)
+    model.rewards("ranks")
+    assert(#model.items==both)
+    local remember=P.cfg.remember
+    P.cfg.remember=false
+    model.rewards("ranks")
+    assert(#model.items==all)
+    open()
+    local one=P.window.filterMenu.ui.pools.hits[2]
+    one.scripts.OnClick(one,"LeftButton")
+    assert(#model.items==first and character.gearFilters.ranks[5])
+    model.rewards("ranks")
+    assert(#model.items==all)
+    P.cfg.remember=remember
+    model.rewards("ranks")
+    assert(#model.items==both)
+    model.resetFilters()
+    assert(#model.items==all and not character.gearFilters.ranks)
 end
 
 local function checkHeader()
@@ -767,6 +849,7 @@ local function checkDesign(title)
     model.enemies[1].encounters()
     assert(model.filtered and model.enemies[1].result=="Victory")
     checkGearFilters()
+    checkRanks()
     for _,scope in ipairs({"ranks","honor","sets"}) do
         model.rewards(scope)
         assert(#model.items>0,scope)
@@ -787,21 +870,19 @@ local function checkDesign(title)
     click(1270,209)
     assert(#model.items==0)
     model.rewards("honor")
-    P.world.search:SetText(tostring(model.items[1].id))
-    P.interface.searchChanged()
-    assert(#model.items==1)
+    assert(not P.world.search:IsShown())
+    local count=#model.items
     P.world.search:SetText("no such item")
     P.interface.searchChanged()
-    assert(#model.items==0)
+    assert(#model.items==count)
     model.resetFilters()
-    assert(#model.items>0)
     click(780,100) -- Faction tab
     assert(model.scope=="maps" and model.rewardScene==model.maps[1].scene)
     for i,entry in ipairs(model.maps) do
         click(878,100)
         selectFilter(entry.name,model.maps[math.max(1,i-1)].name)
         assert(model.rewardScene==entry.scene and #model.items>0)
-        assert(model.filters[1].label=="Class" and labelFor("Class").y==-200)
+        assert(model.filters[1].label=="Class & specialization" and labelFor("Class & specialization").y==-150)
         for _,f in ipairs(model.filters) do assert(f.label~="Source") end
     end
     for _,entry in ipairs(model.maps) do

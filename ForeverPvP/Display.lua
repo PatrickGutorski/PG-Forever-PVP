@@ -1570,7 +1570,7 @@ function G.unlocked(e)
     end
     return true
 end
-function G.filter(items)
+function G.filter(items,ranks)
     local result={}
     local class=selectedClass()
     gear.equipped,gear.balances,gear.standings={},{},{}
@@ -1580,7 +1580,7 @@ function G.filter(items)
         for _,scene in ipairs(markOrder) do gear.balances[markIDs[scene]]=balance(scene) end
     end
     for _,e in ipairs(items) do
-        if G.allowed(e,class) then
+        if (not ranks or ranks[e.rank]) and G.allowed(e,class) then
             local ok=true
             if gear.slot and gear.slot>1 then ok=location(e.id)==gear.slot end
             if ok and (not gear.afford or G.affordable(e)) and (not gear.unlocked or G.unlocked(e)) then
@@ -2946,7 +2946,7 @@ function G.toggleSlots()
     ui:finish()
     menu:Show()
 end
-G.filterKeys={"classIndex","spec","slot","afford","unlocked"}
+G.filterKeys={"classIndex","spec","slot","afford","unlocked","ranks"}
 function G.book(state,filterKey)
     gear=state
     if not gear.transient and P.cfg.remember~=false then
@@ -2966,7 +2966,7 @@ function G.book(state,filterKey)
     return P.rewards.browser(d.team or P.team,reputationIDs,markIDs,markOrder)
 end
 I.catalog={open=G.book,logic=G,entries=G.entries,selectedClass=selectedClass,classIndex=classIndex,
-    classNames=classNames,slots=slots,tierNames=tierNames,coins=coins,requirement=requirement,vendor=vendor,favorite=favorite}
+    classes=classes,classNames=classNames,slots=slots,tierNames=tierNames,coins=coins,requirement=requirement,vendor=vendor,favorite=favorite}
 function G.render(f)
     if gear.detail then
         c:button(X+W-184,14,184,32,"Back to "..pages[page],function()

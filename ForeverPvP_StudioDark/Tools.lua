@@ -124,9 +124,8 @@ function pages.gear(c,v)
         U.dropdown(c,v,852,84,266,maps,selected,function(i) v.selectRewardMap(v.maps[i]) end)
     end
     button(c,1141,84,159,"Reset filters",v.resetFilters)
-    U.search(c,v,236,150,212,"Search items or ID")
     for i,f in ipairs(v.filters) do
-        local y=200+(i-1)*76
+        local y=150+(i-1)*76
         c:label(236,y,212,22,f.label,13,"dim")
         U.dropdown(c,v,236,y+26,212,f.options,f.selected,f.choose)
     end
@@ -147,7 +146,7 @@ function pages.gear(c,v)
         icon(c,1265,y+6,item.saved and "Check" or "Plus",item.favorite,item.saved and "Remove from wishlist" or "Add to wishlist",item.saved and "accent" or "sub")
     end
     if b<a then
-        U.empty(c,491,378,801,"No items in this view",wishlist and "Change the filters or save items using the plus button." or "Try another search or reset your filters.")
+        U.empty(c,491,378,801,"No items in this view",wishlist and "Change the filters or save items using the plus button." or "Change or reset your filters.")
     end
 end
 function pages.world(c,v)
