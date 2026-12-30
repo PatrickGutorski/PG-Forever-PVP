@@ -19,8 +19,7 @@ local function nextUp(c,v)
     step(133,"Ranks",v.goal.progress,v.goal.estimate or v.goal.reward or "View rank rewards",function() v.records() end,v.rankTip)
     c:bar(1042,181,238,4,U.pct(v),"accent")
     rule(c,998,196,280)
-    local current
-    for _,q in ipairs(v.quests) do if q.current then current=q end end
+    local current=v.currentQuest
     step(206,"Season",current and current.title or "Weekly quests",
         current and current.status.."    •    "..current.reward or v.questSummary,function() v.go("quests") end,v.questSummary)
     rule(c,998,258,280)
@@ -280,11 +279,9 @@ end
 function U.mapStats(c,v,e,x,y,pace)
     if e.rep then
         local gain=e.summary.repGained
-        c:label(x+14,y,115,21,e.tier,15)
-        if gain then right(c,x+133,y,107,21,"+"..v.digits(gain).." rep",13,"mint") end
-        c:bar(x+14,y+25,226,6,e.rep,"accent")
-        c:label(x+14,y+36,158,20,e.amount or "Maximum standing",13,"dim")
-        right(c,x+173,y+36,67,20,string.format("%.1f%%",e.rep*100),13,"sub")
+        U.fit(c,x+14,y,115,23,e.tier,15,"reputation")
+        if gain then U.fit(c,x+133,y,107,23,"+"..v.digits(gain).." rep",13,"reputation","RIGHT") end
+        c:reputationProgress(x+14,y+28,226,e.rep,e.amount)
     else
         mid(c,x,y,254,56,"Reputation unavailable",13,"dim")
     end

@@ -18,13 +18,12 @@ Updating? Replace the addon folder and keep your **WTF** folder to preserve save
 
 ## Interface designs
 
-[Install the optional Studio folders from main](INSTALL.md#optional-interface-designs) alongside Forever PvP. Type `/fpvp ui` outside combat to switch instantly. All three interfaces share match history, calculations, settings and live event handlers.
+[Install Studio Dark from main](INSTALL.md#optional-interface-designs) alongside Forever PvP. Type `/fpvp ui` outside combat to switch instantly. Both interfaces share match history, calculations, settings and live event handlers.
 
 | Design | How to explore | Previews |
 |---|---|---|
 | **Original** | Open the classic overview, match history and battleground HUD with `/fpvp ui original`. | [Overview](previews/Dashboard-overview.png) · [History](previews/Dashboard-history.png) |
-| **Studio** | Follow your current activity on the Graphite light theme. Search the match list and bookmark reports using Original’s game fonts. | [Now](previews/Design-Studio.png) · [Live battle](previews/Design-Studio-live.png) · [Library](previews/Design-Studio-history.png) · [Battle HUD](previews/Design-Studio-HUD.png) |
-| **Studio Dark** | Use Studio’s dark workspace with Original’s fonts, battle HUD, alerts and threat tracker. Enable Studio as well. | [Now](previews/Design-StudioDark.png) · [Live battle](previews/Design-StudioDark-live.png) · [Library](previews/Design-StudioDark-history.png) · [Battle HUD](previews/Design-StudioDark-HUD.png) |
+| **Studio Dark** | Follow your current activity, filter the match library and bookmark reports with `/fpvp ui studiodark`. Studio Dark uses Original’s fonts, battle HUD, alerts and threat tracker. | [Now](previews/Design-StudioDark.png) · [Live battle](previews/Design-StudioDark-live.png) · [Library](previews/Design-StudioDark-history.png) · [Battle HUD](previews/Design-StudioDark-HUD.png) |
 
 These previews use sample data rendered by the addon with approximate fonts and icons.
 

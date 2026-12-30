@@ -1,4 +1,4 @@
--- luajit test-designs.lua [Studio|StudioDark]
+-- luajit test-designs.lua [StudioDark]
 local P=assert(loadfile("test.lua"))("design-tests")
 -- Verify actual media references even when a design bypasses the common art helper.
 local checked={}
@@ -17,47 +17,30 @@ function P.UI:finish()
 end
 local cmd=SlashCmdList.FOREVERPVPCONTROL
 local specific=...
-assert(not specific or specific=="Studio" or specific=="StudioDark")
-local names=specific=="Studio" and {"Studio"} or {"Studio","StudioDark"}
-local model,hud,editor,teams,anchors
-for _,title in ipairs(names) do
-    local name="ForeverPvP_"..title
+assert(not specific or specific=="StudioDark")
+local model,editor,teams
+do
+    local name="ForeverPvP_StudioDark"
     local folder=name.."/"
     local namespace={}
     local dependency
+    ForeverPvP_RegisterDesign("ForeverPvP_Studio",{})
+    assert(#P.designs==1)
     for line in io.lines(folder..name..".toc") do
-        if line=="## Dependencies: ForeverPvP"..(title=="StudioDark" and ", ForeverPvP_Studio" or "") then dependency=true end
+        if line=="## Dependencies: ForeverPvP" then dependency=true end
         assert(not line:find("SavedVariables"),"The core owns all saves")
         if line:match("%.lua$") then assert(loadfile(folder..line))(name,namespace) end
     end
-    local design=P.designs[#P.designs]
-    assert(dependency and design.title==title)
-end
--- A retired folder left in AddOns must not restore a choice or slash command.
-ForeverPvP_RegisterDesign("ForeverPvP_Retired",{},"studio")
-assert(#P.designs==#names+1)
-for i=2,#P.designs do
-    local design=P.designs[i]
-    local draw,battle=design.draw,design.hud
-    local roster,placement=design.teams,design.editor
+    local design=P.designs[2]
+    assert(dependency and #P.designs==2 and design.title=="StudioDark")
+    local draw,roster,placement=design.draw,design.teams,design.editor
     function design.teams(c,v) teams=v; roster(c,v) end
     function design.editor(c,v) editor=v; placement(c,v) end
     function design.draw(c,v) model=v; draw(c,v) end
-    function design.hud(c,h)
-        hud,anchors=h,{}
-        for i,node in ipairs(h.nodes or {}) do
-            local bind=node.bind
-            node.bind=function(x,y,w,height)
-                anchors[i]=table.concat({x,y,w,height},",")
-                return bind(x,y,w,height)
-            end
-        end
-        return battle(c,h)
-    end
 end
 local character={matches={},favorites={}}
 local alt={displayName="Offline",team=0,matches={},favorites={},rank=14}
-ForeverPvPDB={version=1,characters={["Player-Realm"]=character,Alt=alt},settings={}}
+ForeverPvPDB={version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design=specific and "studiodark" or "studio"}}
 local tickers=0
 C_Timer.NewTicker=function(delay,fn) if fn==P.tick then tickers=tickers+1 end end
 event("PLAYER_LOGIN")
@@ -66,13 +49,13 @@ for _,f in ipairs(P.layout.frames) do
     function f:GetWidth() return self.width end
     function f:GetHeight() return self.height end
 end
-if specific=="StudioDark" then cmd("ui studiodark") end
-if specific then assert(P.design.title==specific) else assert(not P.design) end
+assert(P.design.title=="StudioDark" and P.cfg.design=="studiodark")
 P.cfg.design="retired"
 P.initDesign()
-assert(not P.design and not P.hudDesign and P.d==character)
-P.cfg.design=specific and specific:lower() or nil
+assert(not P.design and P.d==character)
+P.cfg.design=nil
 P.initDesign()
+assert(P.design.title=="StudioDark")
 local function home()
     P.openHome()
     assert(model.page=="home" and P.window:IsShown())
@@ -100,7 +83,7 @@ local function explore()
         assert(model.page==page)
         assert(P.world.search:IsShown()==(page=="history" or page=="gear" or page=="world"))
         if page=="designs" then
-            assert(#model.designs==#names+1)
+            assert(#model.designs==2)
             P.interface.scroll(-1)
             P.interface.scroll(1)
         end
@@ -346,8 +329,10 @@ local function checkCards(compare)
         end
         if not pace.hour and not pace.rpHour then expect("No timed battles") end
         if e.rep then
-            assert(expect(e.tier).y>expect(e.amount or "Maximum standing").y)
-            expect(string.format("%.1f%%",e.rep*100))
+            local points=expect(e.amount or "Maximum standing")
+            local pct=expect(string.format("%.1f%%",e.rep*100))
+            assert(expect(e.tier).y>points.y and points.y==pct.y and pct.align=="RIGHT")
+            assert(points.x+points.width<=pct.x)
             if e.summary.repGained then expect("+"..model.digits(e.summary.repGained).." rep") end
         else expect("Reputation unavailable") end
     end
@@ -391,11 +376,15 @@ local function checkQuests()
         IsOnQuest=function(id) return id==96919 end,
         GetQuestObjectives=function() return {{numRequired=25,numFulfilled=0}} end,
     }
-    model.go("quests")
+    home()
+    assert(-labelFor("PvP Quest  •  Week 8").y<64)
+    assert(labelFor("Arena kills").y==labelFor("0 / 25").y)
+    click(623,32)
+    assert(model.page=="quests")
     labelFor("Field of Honor     /     7 / 10 completed")
     labelFor("Show quest giver")
     assert(not P.world.search:IsShown())
-    assert(labelFor("Week 8").y==labelFor("0 / 25").y)
+    assert(labelFor("Week 8").y==labelFor("0 / 25",1000).y)
     assert(labelFor("Week 9").y==labelFor("Kill 200 players in Alterac Valley").y)
     assert(model.quests[9].reward=="+1,000 RP")
     local previous
@@ -408,6 +397,15 @@ local function checkQuests()
     P.interface.scroll(-1)
     assert(labelFor("Week 1").y==-150)
     labelFor("Week 10")
+    C_QuestLog.GetQuestObjectives=function() return {{numRequired=25,numFulfilled=13}} end
+    P.refresh()
+    assert(-labelFor("13 / 25").y<64)
+    C_QuestLog.ReadyForTurnIn=function() return true end
+    P.refresh()
+    assert(-labelFor("Ready").y<64)
+    C_QuestLog.IsQuestFlaggedCompleted=function() return true end
+    P.refresh()
+    assert(-labelFor("10 / 10 completed").y<64)
     C_QuestLog=prior
     home()
 end
@@ -613,7 +611,7 @@ local function checkOriginalHUD(m,mode)
         return table.concat(parts,"/")
     end
     local design=P.design
-    assert(design.originalHUD and not P.hudDesign)
+    assert(design.hudBackdrop)
     local dark=snapshot()
     P.design=nil
     assert(dark==snapshot(),"Studio Dark changed the original HUD layout")
@@ -697,19 +695,21 @@ local function checkHeader()
             local l=labels[i]
             if -l.y<64 then
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
-                if l.x>=702 and l.x<992 then assert(tonumber(l.text),"Unexpected mark label "..l.text) end
+                assert(not l.text:find("RP") and l.text~="1,750")
+                if l.x>=745 and l.x<992 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
         end
         local header=table.concat(text,"|")
-        for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","Weekly RP","3,850 / 18,000","9,730","1,750"}) do
+        for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
         local items=P.window.ui.pools.item
         for i,entry in ipairs(model.maps) do
             local icon=items[i]
             assert(icon.texturePath==entry.id+9000 and -icon.y<64)
-            if i>2 then assert(icon.x==items[i-2].x and icon.y<items[i-2].y) end
+            assert(icon.y<labelFor("Marks").y)
+            if i>1 then assert(icon.x>items[i-1].x and icon.y==items[i-1].y) end
             assert(entry.marks==amounts[entry.id])
             assert(-labelFor(tostring(entry.marks),700).y<64)
         end
@@ -720,6 +720,9 @@ local function checkHeader()
     click(1235,32)
     assert(model.page=="designs")
     verify()
+    click(75,44)
+    assert(model.page=="home")
+    model.history()
     click(30,32)
     assert(model.page=="home")
     C_Item.GetItemCount,C_Item.GetItemIconByID=getCount,getIcon
@@ -736,7 +739,7 @@ local function checkDesign(title)
     assert(P.design.title==title and P.cfg.design==title:lower() and model.page=="home")
     assert(P.UI.font==nil)
     assert(P.window.ui.pools.text[1].fontPath==(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"))
-    if title=="StudioDark" then assert(P.UI.palette.shade) end
+    assert(P.UI.palette.shade)
     checkHeader()
     inspectMatch()
     checkEquipment()
@@ -866,7 +869,6 @@ local function checkDesign(title)
         P.objectives.preview(live,name=="Darkspear Islands")
         P.objectives.previewAnnouncements(live)
         P.d.live=live
-        local native=title=="StudioDark"
         if name=="Arathi Basin" then
             P.iconMatch,P.mapIcons=live,{{file="Interface\\Minimap\\POIIcons",uv={0,.25,0,.25}}}
             P.view=2
@@ -878,10 +880,9 @@ local function checkDesign(title)
                     assert(texture.uv[2]==.25 and texture.tint=="ffffff")
                 end
             end
-            assert(count==(native and 2 or 1))
+            assert(count==2)
             P.iconMatch,P.mapIcons=nil,nil
         end
-        local before
         for _,mode in ipairs({1,4,2}) do
             P.view=mode
             P.render()
@@ -890,33 +891,24 @@ local function checkDesign(title)
             for _,label in ipairs(P.hud.ui.pools.text) do
                 assert(not label.visible or label.text~="Battle Alerts")
             end
-            if native then
-                checkOriginalHUD(live,mode)
-                local nextMode=P.layout.nextView(mode)
-                hudTool("Show "..P.layout.views[nextMode])()
-                assert(P.view==nextMode)
-            end
+            checkOriginalHUD(live,mode)
+            local nextMode=P.layout.nextView(mode)
+            hudTool("Show "..P.layout.views[nextMode])()
+            assert(P.view==nextMode)
         end
-        if native then
-            P.view=2
-            P.render()
-        else
-            assert(hud.kind=="live" and #hud.nodes>0 and hud.stats[3].value=="2")
-            assert(#anchors==#hud.nodes)
-            before=table.concat(anchors,"/")
-        end
+        P.view=2
+        P.render()
         for _,n in ipairs(live.nodes) do
             n.ends,n.span,n.state,n.side=nil,nil,"Controlled","Horde"
         end
         live.bars=nil
         P.render()
-        if native then checkOriginalHUD(live,2)
-        else assert(table.concat(anchors,"/")==before,"Callout buttons moved on an ownership change") end
+        checkOriginalHUD(live,2)
         P.teamMatch,P.teamRows=live,{}
         for j=1,80 do
             P.teamRows[j]={side=j%2,name="Player"..j,class=j%3==0 and "MAGE" or "ROGUE",rank=j%14}
         end
-        if native then hudTool("Team composition")() else hud.teams() end
+        hudTool("Team composition")()
         if teams.compact then teams.toggle() end
         assert(teams.sides[1].total==40 and #teams.sides[2].rows==42)
         teams.sides[1].rows[1].toggle()
@@ -938,10 +930,10 @@ local function checkDesign(title)
     P.summary=s.matches[1]
     P.view=3
     P.render()
-    if title=="StudioDark" then checkOriginalHUD(P.summary,3) else assert(hud.kind=="result") end
+    checkOriginalHUD(P.summary,3)
     P.summary=nil
     P.render()
-    if title=="StudioDark" then checkOriginalHUD(nil,1) else assert(hud.kind=="idle") end
+    checkOriginalHUD(nil,1)
     assert(P.d==character and P.analytics.summary(5)==s and #character.matches==23)
     cmd("ui original")
     assert(not P.UI.font and not P.design and P.window.width==1196)
@@ -953,32 +945,32 @@ local function checkDesign(title)
     print(title.." passed")
 end
 
-for _,name in ipairs(names) do cmd("ui "..name); explore(); assert(model.s.n==0); checkCards(false) end
+cmd("ui studiodark")
+explore()
+assert(model.s.n==0)
+checkCards(false)
 cmd("ui original")
 fixture()
-for _,name in ipairs(names) do checkDesign(name) end
+checkDesign("StudioDark")
 if not specific then
     local native=P.world.search
     cmd("ui")
-    click(770,420)
-    assert(P.design.key=="studio" and P.world.search~=native)
-    cmd("ui original")
-    assert(P.world.search==native)
-    cmd("ui")
     click(1050,420)
-    assert(P.design.key=="studiodark")
+    assert(P.design.key=="studiodark" and P.world.search~=native)
     IsShiftKeyDown=function() return true end
     P.minimap.scripts.OnClick(P.minimap,"LeftButton")
-    assert(model.page=="designs" and #model.designs==3)
+    assert(model.page=="designs" and #model.designs==2)
     IsShiftKeyDown=nil
     click(300,190)
-    assert(not P.design and P.cfg.design=="original")
+    assert(not P.design and P.cfg.design=="original" and P.world.search==native)
     cmd("ui studio")
+    assert(not P.design)
     InCombatLockdown=function() return true end
     cmd("ui studiodark")
-    assert(P.design.key=="studio")
+    assert(not P.design)
     InCombatLockdown=nil
+    cmd("ui studiodark")
     cmd("ui retired")
-    assert(P.design.key=="studio" and P.cfg.design=="studio")
+    assert(P.design.key=="studiodark" and P.cfg.design=="studiodark")
 end
 assert(tickers==1)

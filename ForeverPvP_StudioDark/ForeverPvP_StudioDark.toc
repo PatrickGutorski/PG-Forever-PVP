@@ -1,5 +1,10 @@
 ## Interface: 16001
 ## Title: Forever PvP - Studio Dark
 ## Notes: Studio in midnight colors with the original Forever PvP fonts.
-## Dependencies: ForeverPvP, ForeverPvP_Studio
+## Dependencies: ForeverPvP
 Dark.lua
+Studio.lua
+Now.lua
+Library.lua
+Tools.lua
+Panels.lua

@@ -1755,15 +1755,6 @@ local function announcementText(c,x,y,width,r)
     local short=r.incoming and r.tag:gsub("Incoming","Inc")
     P.UI.fitHudText(label,style.value,short)
 end
-function O.designAlertHeader(c,count)
-    local function toggle()
-        P.toggleAnnouncementAudio()
-        if P.window:IsShown() then P.refresh() end
-        P.render()
-    end
-    return P.hudDesign.panel(c,{title="Battle Alerts",count=count,x=0,y=0,w=c.panelWidth,
-        muted=P.announcementsMuted(),toggle=not c.readOnly and toggle or nil})
-end
 function O.drawAnnouncements(c,m)
     if not announcementsEnabled(m) then return 0 end
     local now=GetTime and GetTime() or time()
@@ -1778,17 +1769,6 @@ function O.drawAnnouncements(c,m)
     end
     if not list or #list==0 then return 0 end
     local count,width=#list,c.panelWidth
-    if P.hudDesign then
-        local y=O.designAlertHeader(c,count)
-        for i=count,1,-1 do
-            local r=list[i]
-            local remaining=r.expires-now
-            local name=r.name and not r.tag:match("^E?FC ") and (shortNames[r.name] or r.name) or ""
-            y=y+P.hudDesign.alert(c,{x=0,y=y,w=width,name=name,message=r.tag,tint=r.tint,
-                seconds=math.ceil(remaining),pct=remaining/lifetime,tip=r.name and r.name.." • "..r.tag or r.tag})
-        end
-        return y
-    end
     local messageX=math.floor(width*.44)-3
     local messageEnd,textX=width-49,14
     local y=style.header+style.gap

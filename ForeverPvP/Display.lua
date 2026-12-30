@@ -220,6 +220,9 @@ local function progressBar(c,x,y,width,progress,amount,fill,height,barHeight)
     c:label(x+8,y,width-76,height,amount,11,"white","LEFT",true)
     c:label(x+width-68,y,60,height,fmt("%.1f%%",progress*100),11,"white","RIGHT",true)
 end
+function UI:reputationProgress(x,y,width,progress,amount)
+    progressBar(self,x,y,width,progress,amount or "Maximum standing",repFill,18)
+end
 local function reputation(scene)
     local name,tier,low,high,current=P.reputationInfo(scene)
     if not name or not tier then return end
@@ -717,7 +720,6 @@ local factionSky={[1]="AllianceSky",[0]="HordeSky"}
 local function drawCalls(ui,m)
     local height=O.drawAnnouncements(ui,m)
     if height==0 and (m.layout or P.cfg.showAnnouncements~=false and not P.cfg.alertHideEmpty) then
-        if P.hudDesign then return O.designAlertHeader(ui,0) end
         height=O.announcementHeaderHeight
         ui:card(0,0,ui.panelWidth,height)
         O.announcementHeader(ui,0)
@@ -775,51 +777,6 @@ function I.battleStats(m)
     end
     return stats,honor,rp,elapsed
 end
-local function designHUD(c,m,cfg,h)
-    local d=P.d
-    h.rank="Rank "..val(P.rank)
-    h.rankPct=P.rank and P.rank>=14 and 1 or fraction(P.step,P.threshold)
-    h.progress=P.rank and P.rank>=14 and "Maximum" or h.rankPct and digits(P.step).." / "..digits(P.threshold) or "—"
-    local amount,left=weekly(P)
-    h.rankTip=h.rank.." • "..h.progress..(amount and "|nWeekly RP "..amount.." • "..digits(left).." remaining" or "")
-    h.honor=digits(d.honor)
-    h.marks,h.queues,h.stats={},{},{}
-    local honor,rp,elapsed=P.earned,P.earnedRP,time()-P.start
-    if not m then
-        for i,scene in ipairs(markOrder) do
-            local id=markIDs[scene]
-            h.marks[i]={id=id,value=digits(markCount(id)),tip=({"Alterac Valley","Arathi Basin","Warsong Gulch","Darkspear Islands"})[i].." marks"}
-        end
-        for i,q in ipairs(P.queues or {}) do
-            h.queues[i]={name=q.map,time=q.ready and "Enter now" or clock(q.wait).." / "..clock(q.estimate),ready=q.ready}
-        end
-        if P.duel or P.encounter then h.queues[#h.queues+1]={name=GetRealZoneText(),time=h.timer} end
-    else
-        h.stats,honor,rp,elapsed=I.battleStats(m)
-        h.result=m.result
-        if cfg.showReputation and cfg.reputationMaps[h.scene]~=false then
-            local faction,label,pct,tip,points=reputation(h.scene)
-            local gain=m.repGained
-            if c.readOnly and (not faction or points) then
-                faction,label,pct,tip,points,gain="Sample","Friendly",.35,"Reputation","4,200 / 12,000",275
-            end
-            if faction and (points or not cfg.hideExalted) then
-                local rate=hourly(gain,elapsed)
-                h.rep={label=label,pct=pct,value=points or "Maximum",gain=gain and "+"..digits(gain) or "—",
-                    tip=faction.." • "..tip..(rate and "|n"..digits(rate).." rep per hour" or "")}
-            end
-        end
-    end
-    local function metric(label,n,estimate)
-        local rate=hourly(n,elapsed)
-        return {label=label,value=n and (estimate and "~+" or "+")..digits(n) or "—",
-            rate=rate and digits(rate).."/h" or "—",tip=estimate and A.honorTip(m) or
-                label..(m and " gained in battle • Personal play time" or " gained this session • Includes queues")}
-    end
-    h.gains={metric("Honor",honor,m and m.ended and m.honorGained==nil),metric("RP",rp)}
-    if h.kind=="live" then O.describe(c,m,h) end
-    return P.hudDesign.hud(c,h)
-end
 local hud
 local function drawHUD(c,m,mode,cfg)
     local d=P.d
@@ -853,10 +810,6 @@ local function drawHUD(c,m,mode,cfg)
         end
     end
     local function switch()
-        if live and P.hudDesign and O.callsActive() and read(InCombatLockdown) then
-            print("Forever PvP • Change your view after combat so the callout buttons can move.")
-            return
-        end
         if live then
             P.view=L.nextView(P.view)
             L.rememberView(m.map,P.view)
@@ -864,14 +817,6 @@ local function drawHUD(c,m,mode,cfg)
             P.view=small and 3 or 1
         end
         hud()
-    end
-    if P.hudDesign then
-        local h={w=c.panelWidth,title=title,kind=live and "live" or m and "result" or "idle",
-            scene=m and scenic(title) or factionSky[d.team] or "Dusk",small=small,mode=L.views[mode],
-            timer=timer or clock(m and m.duration or duel and time()-duel or time()-P.start),tint=tint or "mint",
-            cycle=switch,teams=openTeams,open=P.openHome,dismiss=dismissSummary,preview=c.readOnly}
-        if P.hudDesign.contextual and not m then h.activity=I.activity() end
-        return designHUD(c,m,cfg,h)
     end
     if m and P.design and P.design.hudBackdrop then
         P.design.hudBackdrop(c,scenic(title),headerHeight)
@@ -3082,9 +3027,9 @@ function G.snapshot()
             end}
     end
     table.sort(characters,function(a,b) return a.name<b.name end)
-    local rows=G.readQuests()
+    local rows,active=G.readQuests()
     for i,row in ipairs(rows) do
-        row.week,row.title=i,row.description or G.weeks[i][1]
+        row.week,row.title,row.short=i,row.description or G.weeks[i][1],G.weeks[i][3]
         local points=G.weeks[i][2]
         row.reward=points and "+"..digits(points).." RP" or "—"
     end
@@ -3101,7 +3046,7 @@ function G.snapshot()
             local w,l,rate,n,lifetime=battleRecord(summary,scene)
             return n,w,l,rate,lifetime
         end,
-        quests=rows,questSummary=G.questSummary,questMap=G.openQuestMap,run=run,diagnostics=G.diagnostics,
+        quests=rows,currentQuest=rows[active],questSummary=G.questSummary,questMap=G.openQuestMap,run=run,diagnostics=G.diagnostics,
     }
 end
 

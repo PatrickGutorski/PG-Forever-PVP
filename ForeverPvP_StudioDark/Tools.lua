@@ -20,8 +20,8 @@ local function details(c,v,e)
     if e then
         fit(c,264,172,430,26,e.faction or "Reputation",15,"sky")
         fit(c,264,202,430,38,e.tier or "Standing unavailable",26,"white")
-        c:bar(264,254,320,6,e.rep,"soft")
-        fit(c,264,270,430,26,(e.amount or "").."    •    "..v.digits(e.marks).." marks",15,"white")
+        if e.rep then c:reputationProgress(264,248,320,e.rep,e.amount) end
+        fit(c,264,276,430,26,v.digits(e.marks).." marks",15,"white")
         c:hit(236,150,688,162,nil,e.detail)
         button(c,264,330,170,"Faction rewards",function() v.rewards("maps",e) end,true,nil,38)
         button(c,446,330,146,"All maps",function() v.map() end,false,nil,38)

@@ -1,15 +1,4 @@
 local addon,D=...
-D.title,D.caption,D.icon="Studio","Adaptive battle library","Play"
-D.width,D.height=1328,778
-D.light,D.contextual,D.cityShopping,D.sessionRecap=true,true,true,true
--- Graphite light theme. Keep faction and outcome colors distinct.
-D.palette={
-    bg="F4F5F6",card="FFFFFF",nav="E9EBED",raised="E9EBED",track="D4D8DD",hover="E8ECEF",
-    text="181E24",sub="434D56",dim="5D666F",accent="343F4B",active="D3D9DF",dark="131832",
-    violet="343F4B",blue="235BAF",red="B73050",mint="077355",gold="915813",timerGold="925401",
-    line="E3E6EA",faint="F4F5F6",paper="E8ECEF",soft="CDCFFA",sky="DCE5FB",
-    primary="343F4B",tab="FFFFFF",inactive="BCC1D1",winFill="DFF5ED",lossFill="FCE6EA",
-}
 local U,pages={},{}
 D.ui,D.pages=U,pages
 local floor,min,max=math.floor,math.min,math.max
@@ -83,13 +72,9 @@ local function landscape(c,e,x,y,w,h,r,bg)
         c:art("MapFade",x,y,w*.84,h,"0B1230",-5,.98):SetTexCoord(1,0,0,1)
     else
         art(c,"Dawn",x,y,w,h,nil,-7)
-        if c.palette.shade then
-            c:rect(x,y,w,h,"shade",-6,.26)
-            c:art("MapFade",x,y,w*.88,h,"shade",-5):SetTexCoord(1,0,0,1)
-            c:art("MapFade",x,y,w*.7,h,"shade",-4,.85):SetTexCoord(1,0,0,1)
-        else
-            c:art("MapFade",x,y,w*.57,h,"ECECFF",-5,.88):SetTexCoord(1,0,0,1)
-        end
+        c:rect(x,y,w,h,"shade",-6,.26)
+        c:art("MapFade",x,y,w*.88,h,"shade",-5):SetTexCoord(1,0,0,1)
+        c:art("MapFade",x,y,w*.7,h,"shade",-4,.85):SetTexCoord(1,0,0,1)
     end
     if r then corners(c,x,y,w,h,r,bg) end
 end
@@ -213,10 +198,23 @@ U.mid,U.right,U.rule,U.frame=mid,right,rule,frame
 U.art,U.cover,U.landscape,U.corners=art,cover,landscape,corners
 U.icon,U.button,U.tabs,U.pager=icon,button,tabs,pager
 
+local titles={maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
+    gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}
 local function sidebar(c,v)
     local p=v.page
-    c:rect(0,64,208,v.h-64,"nav",-8)
-    c:rect(207,64,1,v.h-64,"line",-7)
+    c:rect(0,0,208,v.h,"nav",-8)
+    c:rect(207,0,1,v.h,"line",-7)
+    local title=p=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[p]
+    c:art("Tile",19,17,30,30,"primary",-3)
+    c:icon("Play",27,24,16,"white")
+    fit(c,60,title and 7 or 0,137,title and 26 or 63,"Forever PvP",19)
+    c:hit(12,6,42,50,function() v.go("home") end,"Open Now")
+    c:hit(54,6,142,title and 27 or 50,function() v.go("home") end,"Open Now")
+    if title then
+        c:icon("Left",59,39,12,"sub")
+        fit(c,76,34,120,22,title,13,"sub")
+        c:hit(54,33,142,26,v.back,"Back to previous view")
+    end
     local function nav(y,t,file,fn,on,count)
         local color=on and "accent" or "sub"
         if on then c:card(11,y,185,35,"active",-5) end
@@ -265,57 +263,56 @@ function U.search(c,v,x,y,w,hint)
     v.search(x+27,y,w-30,34,hint)
 end
 
-local titles={maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
-    gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}
-local function brand(c,v)
-    c:rect(0,0,v.w,63,"card",-8)
-    local title=v.page=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[v.page]
-    c:art("Tile",19,17,30,30,"primary",-3)
-    c:icon(title and "Left" or "Play",27,24,16,"white")
-    fit(c,60,title and 8 or 0,142,title and 26 or 63,"Forever PvP",19)
-    if title then fit(c,60,34,142,21,title,13,"sub") end
-    if title then c:hit(12,6,42,50,v.back,"Back to previous view") end
-    local left=title and 54 or 12
-    c:hit(left,6,201-left,50,function() v.go("home") end,"Open Now")
-end
-
 local function rankSummary(c,v)
     local pct=U.pct(v)
     local progress=v.rank==14 and "Maximum" or pct and v.digits(v.step).." / "..v.digits(v.threshold) or "Unavailable"
     local percent=pct and string.format("%.1f%%",min(1,max(0,pct))*100) or ""
     local rank="Rank "..(v.rank or "—")
-    fit(c,220,6,78,26,rank,17)
-    if v.weekly then fit(c,298,6,171,26,"Weekly RP  "..v.weekly,12,"mint","RIGHT") end
-    c:rect(220,35,249,18,"202C41",-4)
-    c:bar(220,35,249,18,pct,"187363",0)
-    fit(c,228,35,165,18,progress,12,"white")
-    right(c,394,35,67,18,percent,12,"white")
-    c:hit(209,5,268,53,nil,v.rankTip)
+    fit(c,232,6,184,26,rank,17)
+    c:rect(232,35,184,18,"202C41",-4)
+    c:bar(232,35,184,18,pct,"187363",0)
+    fit(c,240,35,108,18,progress,12,"white")
+    right(c,348,35,60,18,percent,12,"white")
+    c:hit(222,5,205,53,nil,v.rankTip)
+end
+
+local function questSummary(c,v)
+    local q=v.currentQuest
+    c:icon("Field",563,11,14,"accent")
+    fit(c,583,8,147,20,q and "PvP Quest  •  Week "..q.week or "PvP Quests",13,"sub")
+    local tip="Field of Honor • "..v.questSummary
+    if q then
+        local status=q.status=="Ready to turn in" and "Ready" or q.status
+        local width=status=="In progress" and 82 or 65
+        fit(c,563,28,163-width,27,q.short,14)
+        fit(c,730-width,28,width,27,status,15,"mint","RIGHT")
+        tip=tip.."|n"..q.title.."|n"..q.status
+    else
+        fit(c,563,28,167,27,v.questSummary,14)
+    end
+    c:hit(549,5,193,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
 end
 
 local function balances(c,v)
-    for _,x in ipairs({201,487,702}) do c:rect(x,14,1,36,"track") end
-    for i,stat in ipairs({{"Honor","Honor",v.honor,"gold"},{"Ranks","RP",v.rp,"mint"}}) do
-        local x=493+(i-1)*103
-        c:icon(stat[1],x+16,12,14,stat[4])
-        c:label(x+36,8,61,20,stat[2],13,"sub")
-        fit(c,x+16,28,80,27,v.digits(stat[3]),18,stat[4])
-        c:hit(x,9,92,44,nil,i==1 and "Current honor" or "Current rank points")
-    end
+    c:icon("Honor",455,11,14,"gold")
+    c:label(475,8,60,20,"Honor",13,"sub")
+    fit(c,455,28,81,27,v.digits(v.honor),18,"gold")
+    c:hit(442,5,100,53,nil,"Current honor")
+    c:label(762,8,214,20,"Marks",13,"sub")
     for i,e in ipairs(v.maps) do
-        local x=747+(i-1)%2*119
-        local y=6+floor((i-1)/2)*27
-        c:item(x,y,25,e.id,nil,false,true)
-        fit(c,x+31,y,52,25,v.digits(e.marks),15)
-        c:hit(x+25,y,58,25,nil,e.name.." marks")
+        local x=760+(i-1)*58
+        c:item(x,29,25,e.id,nil,false,true)
+        fit(c,x+28,29,30,25,v.digits(e.marks),15)
+        c:hit(x+25,29,33,25,nil,e.name.." marks")
     end
 end
 
 local function header(c,v)
-    brand(c,v)
+    c:rect(208,0,v.w-208,63,"card",-8)
+    for _,x in ipairs({436,546,745,992}) do c:rect(x,14,1,36,"track") end
     rankSummary(c,v)
     balances(c,v)
-    c:rect(992,15,1,33,"track")
+    questSummary(c,v)
     icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
     fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")
     icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
@@ -323,7 +320,7 @@ local function header(c,v)
     icon(c,1174,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")
     icon(c,1221,16,"BattleHUD",function() v.go("designs") end,"Change interface")
     icon(c,1275,16,"Close",v.close,"Close")
-    rule(c,0,63,v.w)
+    rule(c,208,63,v.w-208)
 end
 function D.draw(c,v)
     c:rect(208,64,v.w-208,v.h-64,"bg",-8)

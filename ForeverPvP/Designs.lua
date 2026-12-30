@@ -1,33 +1,20 @@
 local _,P=...
 local UI=P.UI
--- The sibling addons supply renderers only. Registration finishes before login.
+-- Studio Dark registers its renderer before login. The core owns saved settings.
 local original={title="Original",key="original",icon="Overview",caption="Classic overview"}
 local choices,byKey={original},{original=original}
 P.designs=choices
 
-function ForeverPvP_RegisterDesign(name,design,baseKey)
-    -- Older optional folders may still be enabled after an update.
-    if name~="ForeverPvP_Studio" and name~="ForeverPvP_StudioDark" then return end
-    local key=name:match("^ForeverPvP_(%w+)$")
-    if not key or byKey[key:lower()] or P.window then return end
-    -- A theme can depend on a loaded sibling for its renderers and geometry.
-    -- Fonts, search style and colors belong to the selected theme.
-    if baseKey then
-        local base=byKey[baseKey]
-        if not base then return end
-        for field,value in pairs(base) do
-            if field~="font" and field~="light" and field~="plainSearch" and design[field]==nil then
-                design[field]=value
-            end
-        end
-    end
-    for _,field in ipairs({"draw","hud","threat","alert","panel","editor","teams"}) do
+function ForeverPvP_RegisterDesign(name,design)
+    -- Ignore retired folders that may still be enabled after an update.
+    if name~="ForeverPvP_StudioDark" or byKey.studiodark or P.window then return end
+    for _,field in ipairs({"draw","hudBackdrop","editor","teams"}) do
         if type(design[field])~="function" then
             print(name.." • Incomplete interface. Update all folders from the same download.")
             return
         end
     end
-    design.key=key:lower()
+    design.key="studiodark"
     byKey[design.key]=design
     choices[#choices+1]=design
 end
@@ -40,8 +27,6 @@ function P.background(texture,key)
 end
 local function activate(choice)
     P.design=choice~=original and choice or nil
-    -- A workspace can keep the core battle, alert and threat panels together.
-    P.hudDesign=P.design and not choice.originalHUD and choice or nil
     UI.palette,UI.font=choice.palette,choice.font
     for texture,key in pairs(backgrounds) do texture:SetColorTexture(UI.rgb(key)) end
     if P.copy then
@@ -51,10 +36,7 @@ local function activate(choice)
 end
 function P.initDesign()
     if #choices==1 then return end
-    table.sort(choices,function(a,b)
-        if a==original or b==original then return a~=b and a==original end
-        return a.key<b.key
-    end)
+    if P.cfg.design=="studio" then P.cfg.design="studiodark" end
     local selected=byKey[P.cfg.design]
     if not selected then
         selected=not P.cfg.design and #choices==2 and choices[2] or original

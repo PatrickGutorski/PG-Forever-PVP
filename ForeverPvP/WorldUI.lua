@@ -82,7 +82,7 @@ local function reasons(f,d,e,trigger,up)
         y=y+itemHeight
     end
     if not trigger then
-        ui:label(14,y,menuWidth-48,24,e.name,14,P.design and P.design.light and "text" or color(e))
+        ui:label(14,y,menuWidth-48,24,e.name,14,color(e))
         ui:icon("Close",menuWidth-27,y+5,14,"sub")
         ui:hit(menuWidth-34,y,30,26,function() f:Hide() end,"Close")
         ui:label(14,y+24,menuWidth-28,22,saved and "Change Kill on Sight reason" or "Add to Kill on Sight",12,"sub")
@@ -399,7 +399,6 @@ end
 
 local style=P.UI.hud
 local function enemyHeader(ui,w,count)
-    if P.hudDesign then return P.hudDesign.panel(ui,{title="Threat Tracker",x=0,y=0,w=w,count=count}) end
     return ui:panelHeader(0,w,P.UI.panelIcons[3],"Threat Tracker",count>0 and count or "")
 end
 
@@ -408,67 +407,53 @@ local function row(ui,e,y,w,preview,active,assignedName)
     local now,h=time(),style.row
     local age=math.max(0,now-e.at)
     local selected=preview and e.selected or e.guid and e.guid==W.units.target
-    local name
-    if P.hudDesign then
-        local playerLevel=P.read(UnitLevel,"player")
-        local danger=playerLevel and playerLevel>0 and e.level and e.level>playerLevel+2
-        local kit=preview and e.samplePing or pingKit(e)
-        local warning
-        if active and e.warning and now-e.warned<15 then
-            warning=e.warning.." "..(15-now+e.warned).."s"
+    if selected then ui:card(6,y,w-12,h,"active")
+    elseif e.reason then ui:rowIndicator(0,y,h,"red") end
+    ui:art("Strip",12,y+h,w-24,1,"track",-2,.35)
+    local coords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[e.class]
+    if coords then
+        local icon=ui:art("Strip",14,y+(h-style.icon)/2,style.icon,style.icon,"white")
+        icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+        icon:SetTexCoord(unpack(coords))
+    else ui:icon("Battle",14,y+(h-style.icon)/2,style.icon,"sub") end
+    local targeting=age==0 and e.targeting
+    local warning=active and e.warning and now-e.warned<15
+    local width=(not active or targeting) and w-198 or w-(warning and 130 or 82)
+    local kit=preview and e.samplePing or pingKit(e)
+    if kit then width=width-24 end
+    local name=ui:label(40,y,width,h,assignedName or e.name,style.body,color(e))
+    if not e.plate and name:GetStringWidth()>width then
+        local font,_,flags=name:GetFont()
+        if font then name:SetFont(font,style.detail,flags) end
+    end
+    if kit then
+        local x=44+math.min(width,math.ceil(name:GetStringWidth()))
+        local atlas="Ping_Marker_Icon_"..kit
+        if kit~="Unknown" and P.read(C_Texture and C_Texture.GetAtlasInfo,atlas) then
+            ui:art("Chat",x,y+3,20,20,"white"):SetAtlas(atlas,false)
+        else
+            ui:icon(kit=="Attack" and "Battle" or "Chat",x+2,y+5,16,kit=="Attack" and "red" or "gold")
         end
-        h,name=P.hudDesign.threat(ui,{x=0,y=y,w=w,name=assignedName or e.name,color=color(e),age=age,
-            level=level(e),danger=danger,selected=selected,targeting=age==0 and e.targeting,active=active,
-            reason=e.reason,warning=warning,ping=kit and (pingLabels[kit] or kit),class=e.class})
-    else
-        if selected then ui:card(6,y,w-12,h,"active")
-        elseif e.reason then ui:rowIndicator(0,y,h,"red") end
-        ui:art("Strip",12,y+h,w-24,1,"track",-2,.35)
-        local coords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[e.class]
-        if coords then
-            local icon=ui:art("Strip",14,y+(h-style.icon)/2,style.icon,style.icon,"white")
-            icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
-            icon:SetTexCoord(unpack(coords))
-        else ui:icon("Battle",14,y+(h-style.icon)/2,style.icon,"sub") end
-        local targeting=age==0 and e.targeting
-        local warning=active and e.warning and now-e.warned<15
-        local width=(not active or targeting) and w-198 or w-(warning and 130 or 82)
-        local kit=preview and e.samplePing or pingKit(e)
-        if kit then width=width-24 end
-        name=ui:label(40,y,width,h,assignedName or e.name,style.body,color(e))
-        if not e.plate and name:GetStringWidth()>width then
-            local font,_,flags=name:GetFont()
-            if font then name:SetFont(font,style.detail,flags) end
-        end
-        if kit then
-            local x=44+math.min(width,math.ceil(name:GetStringWidth()))
-            local atlas="Ping_Marker_Icon_"..kit
-            if kit~="Unknown" and P.read(C_Texture and C_Texture.GetAtlasInfo,atlas) then
-                ui:art("Chat",x,y+3,20,20,"white"):SetAtlas(atlas,false)
-            else
-                ui:icon(kit=="Attack" and "Battle" or "Chat",x+2,y+5,16,kit=="Attack" and "red" or "gold")
-            end
-        end
-        if age>0 or not active then
-            local r,g,b=name:GetTextColor()
-            name:SetTextColor(r,g,b,active and math.max(.5,1-age/28) or .5)
-        end
-        if not active then ui:label(w-157,y,69,h,e.dead and "Dead" or "Last seen",style.detail,"dim","RIGHT")
-        elseif targeting then ui:label(w-157,y,69,h,"Targets you",style.detail,"red","RIGHT") end
-        local playerLevel=P.read(UnitLevel,"player")
-        local danger=playerLevel and playerLevel>0 and e.level and e.level>playerLevel+2
-        ui:label(w-36,y,26,h,level(e),style.body,danger and "red" or "white","RIGHT")
-        if warning then
-            local spell=abilities[e.warning]
-            local texture=spell and P.read(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture,spell)
-            local x=w-85
-            ui:art("Strip",x,y+4,18,18,"violet")
-            local icon=ui:art("Strip",x+1,y+5,16,16,"violet",2)
-            icon:SetTexture(texture or "Interface\\Icons\\Ability_Stealth")
-            icon:SetTexCoord(.07,.93,.07,.93)
-            local prefix=e.possible and "?" or ""
-            ui:label(x+19,y,30,h,prefix..(15-now+e.warned).."s",style.detail,"violet","CENTER")
-        end
+    end
+    if age>0 or not active then
+        local r,g,b=name:GetTextColor()
+        name:SetTextColor(r,g,b,active and math.max(.5,1-age/28) or .5)
+    end
+    if not active then ui:label(w-157,y,69,h,e.dead and "Dead" or "Last seen",style.detail,"dim","RIGHT")
+    elseif targeting then ui:label(w-157,y,69,h,"Targets you",style.detail,"red","RIGHT") end
+    local playerLevel=P.read(UnitLevel,"player")
+    local danger=playerLevel and playerLevel>0 and e.level and e.level>playerLevel+2
+    ui:label(w-36,y,26,h,level(e),style.body,danger and "red" or "white","RIGHT")
+    if warning then
+        local spell=abilities[e.warning]
+        local texture=spell and P.read(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture,spell)
+        local x=w-85
+        ui:art("Strip",x,y+4,18,18,"violet")
+        local icon=ui:art("Strip",x+1,y+5,16,16,"violet",2)
+        icon:SetTexture(texture or "Interface\\Icons\\Ability_Stealth")
+        icon:SetTexCoord(.07,.93,.07,.93)
+        local prefix=e.possible and "?" or ""
+        ui:label(x+19,y,30,h,prefix..(15-now+e.warned).."s",style.detail,"violet","CENTER")
     end
     if e.plate and active then
         -- A restricted name may be passed directly to a font string, never
@@ -651,7 +636,7 @@ end
 -- its own edit box, leaving the native input template intact.
 local searchBoxes={}
 function W.selectSearch()
-    local style=P.design and (P.design.light or P.design.plainSearch) and P.design.key or false
+    local style=P.design and P.design.key or false
     if W.search then
         W.search:ClearFocus()
         W.search:Hide()

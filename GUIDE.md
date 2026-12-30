@@ -20,17 +20,15 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 ## Interface designs
 
-With the [optional folders installed](INSTALL.md#optional-interface-designs), Shift-click the minimap helmet or type `/fpvp ui` outside combat. You can also switch directly with the commands below. Changes apply immediately and the addon remembers your choice.
+With the [optional addon installed](INSTALL.md#optional-interface-designs), Shift-click the minimap helmet or type `/fpvp ui` outside combat. You can also switch directly with the commands below. Changes apply immediately and the addon remembers your choice.
 
 | Command | What to try |
 |---|---|
 | `/fpvp ui original` | Return to the original overview. |
-| `/fpvp ui studio` | On **Now**, select a battleground to feature its artwork, stats and recent matches. Browse the match list in **Library** or open **Bookmarks** for saved reports. |
-| `/fpvp ui studiodark` | Use Studio with dark panels and Original’s fonts, battle HUD, alerts and threat tracker. Enable both Studio and Studio Dark. Switch back to light mode with `/fpvp ui studio`. |
-
+| `/fpvp ui studiodark` | On **Now**, select a battleground to feature its artwork, stats and recent matches. Browse the match list in **Library** or open **Bookmarks** for saved reports. |
 All designs read the same characters, sessions, rewards and scoreboards. Changes to favorites, marked enemies, tracked areas and panel positions carry across designs. A single core handles tracking, calculations, secure targeting, the callout wheel and text export. Open `/fpvp edit` to preview all four battlegrounds without joining a queue. Type a precise value by clicking a numeric field, or hold Shift while adjusting it to move in steps of ten. **Cancel** discards your layout edits.
 
-**Studio** requires the core and `ForeverPvP_Studio`. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Use the field view for your recap. Changing activity leaves an open report or search in place.
+**Studio Dark** requires the core and `ForeverPvP_StudioDark`. It uses Original’s fonts, battle HUD, alerts and threat tracker. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Use the field view for your recap. Changing activity leaves an open report or search in place.
 
 During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, the three latest announcements appear under the two factions. Hover over a row for the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Use the battle HUD to inspect the full roster or send objective calls.
 
@@ -38,7 +36,9 @@ On **Now**, battleground cards show games, wins, win rate, honor and RP per hour
 
 On **Now**, select a featured map again for details or right-click for history. **Quick Launch** opens the latest report for a map. Right-click that shortcut for map details. Use the bookmark beside any match to save it to **Bookmarks**.
 
-Studio and Studio Dark use Original’s game fonts. Both show current rank progress, weekly RP when available, honor, rank points and all four mark balances in the header. Each mark uses its in-game item icon. Hover over the count to see the battleground name. Select **Forever PvP** to return to **Now** or the arrow beside it to go back.
+The header shows your rank progress, honor, current PvP quest and four battleground mark balances. Click the quest to open **Weekly quests**. Hover over the rank for weekly RP or over a mark count for the battleground name. Select **Forever PvP** in the sidebar to return to **Now**. The arrow below it takes you back one page.
+
+The purple reputation bar shows points and percentage toward the next standing. Hover over a battleground card for the remaining points. At Exalted the bar reads **Maximum standing**.
 
 Search is available on each list. Use the field above the filters in **Rewards** and **Wishlist** or beside the tabs in **World PvP**. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from the sort dropdown. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
@@ -222,7 +222,7 @@ Run luajit test.lua from the project root for the simulated checks. They don't v
 
 During a battle all three sizes show the clock on the left and honor gained with the hourly rate on the right. Rank points return after the match. Live honor uses increases since entering the match when the currency is available. Final results, history, CSV and analytics prefer the same scoreboard honor, including zero. If no score is available, a positive observed gain can serve as an estimate. A tilde marks estimates in history and on the result HUD. Hover the result honor or match totals to compare sources. Observed gains can include other rewards earned inside the battleground.
 
-Studio’s live **Now** view shows honor and rank points gained since joining the battle. WoW can allow a combat number to appear on screen while restricting its use in calculations. These display-only numbers are never saved. A dash means no value is available to display. The final report uses the readable scoreboard after the battle.
+Studio Dark’s live **Now** view shows honor and rank points gained since joining the battle. WoW can allow a combat number to appear on screen while restricting its use in calculations. These display-only numbers are never saved. A dash means no value is available to display. The final report uses the readable scoreboard after the battle.
 
 HUD objectives use Blizzard’s map icons when available and fall back to the addon’s symbols. The callout buttons and their positions stay the same.
 
@@ -265,7 +265,7 @@ Choose **Overview** for a compact comparison and drag the banner to move the win
 
 Select a battleground card on Overview or a battleground in Battlegrounds to open Statistics and Match history. In Gear, Battlegrounds only list reputation and quest rewards. Open Gear → Honor & Ranks → Honor gear for purchases with no rank requirement, or All ranks for rank-gated purchases. Mark costs remain visible in both lists. Alterac Valley also has a Quests section.
 
-In Studio, open **Rewards** or **Wishlist** from the sidebar. Each page has its own filter dropdowns and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus or checkmark beside an item to add or remove it. Wishlist totals include saved items hidden by filters.
+In Studio Dark, open **Rewards** or **Wishlist** from the sidebar. Each page has its own filter dropdowns and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus or checkmark beside an item to add or remove it. Wishlist totals include saved items hidden by filters.
 
 The **Rewards** header offers Rank, Honor, Epic sets and Faction. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.
 
