@@ -6,7 +6,8 @@ local read,fmt=P.read,string.format
 -- One session owns the navigation state, independent of any renderer. The
 -- back stack keeps filters, selection and scroll offsets, never drawn regions.
 local stack,screen,wheel={}, {page="home",pages={}}
-local function clearSearch()
+local function resetControls()
+    if P.window.filterMenu then P.window.filterMenu:Hide() end
     local box=W.search
     box:ClearFocus()
     box:Hide()
@@ -15,7 +16,7 @@ end
 function I.reset()
     W.selectSearch()
     stack,screen,wheel={},{page="home",pages={}},nil
-    clearSearch()
+    resetControls()
 end
 local function route(page,data)
     if page=="home" then stack={}
@@ -25,7 +26,7 @@ local function route(page,data)
     end
     screen=data or {}
     screen.page,screen.pages=page,{}
-    clearSearch()
+    resetControls()
 end
 function I.external(page,tab,guid)
     if page==6 then route("world",{tab=tab,guid=guid})
@@ -45,7 +46,7 @@ end
 I.periodChanged=redraw
 local function back()
     screen=table.remove(stack) or {page="home",pages={}}
-    clearSearch()
+    resetControls()
     P.refresh()
 end
 function I.scroll(delta)
@@ -428,7 +429,7 @@ local function gearView(v,preview)
         for _,key in ipairs(G.filterKeys) do g[key]=nil end
         g.tier=0
         screen.query=""
-        clearSearch()
+        resetControls()
         redraw()
     end
     local entries=catalog.entries(book,g.scope=="favorites" and favorites or nil)
@@ -508,7 +509,7 @@ local function context(v)
     if kind=="queue" then ctx.queue=entry
     elseif kind=="result" then ctx.battle=entry
     elseif kind=="live" then
-        ctx.battle,ctx.teams=entry,v.openTeams
+        ctx.battle=entry
         if screen.page=="home" then ctx.composition=I.teamSummary(entry) end
         ctx.stats,ctx.honor,ctx.rp=I.battleStats(entry)
         -- Use the HUD's objective model. Dashboard views never receive

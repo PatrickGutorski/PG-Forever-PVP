@@ -32,13 +32,13 @@ All designs read the same characters, sessions, rewards and scoreboards. Changes
 
 **Studio** requires the core and `ForeverPvP_Studio`. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Use the field view for your recap. Changing activity leaves an open report or search in place.
 
-During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Select **Open teams** to inspect the roster. Use the battle HUD for objective calls.
+During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Use the battle HUD to inspect the full roster or send objective calls.
 
 On **Now**, battleground cards show games, wins, win rate, honor and RP per hour of battle time, and reputation progress. **Compare maps** also shows queue times and marks. Toggle **Including queues** there to change the comparison rates.
 
 On **Now**, select a featured map again for details or right-click for history. **Quick Launch** opens the latest report for a map. Right-click that shortcut for map details. Use the bookmark beside any match to save it to **Bookmarks**.
 
-Studio and Studio Dark use Original’s game fonts. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Filter by outcome or battleground. Click the map and sort controls to cycle forward or right-click to go back. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
+Studio and Studio Dark use Original’s game fonts. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from **Sort by**. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
 See the [comparison previews](README.md#interface-designs). The walkthrough below describes the original interface.
 

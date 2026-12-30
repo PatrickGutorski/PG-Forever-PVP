@@ -2648,27 +2648,48 @@ function G.dropdownPanel(ui,x,y,w,h,fill)
     ui:art("Strip",x,y,w,h,"track",-6):SetTexCoord(.25,.75,.25,.75)
     ui:art("Strip",x+1,y+1,w-2,h-2,fill or "nav",-5):SetTexCoord(.25,.75,.25,.75)
 end
+function G.newDropdown(f,buttonKey,square)
+    local menu=CreateFrame("Frame",nil,f)
+    menu:Hide()
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:EnableMouse(true)
+    menu.ui=UI.canvas(menu,square)
+    menu.submenu=false
+    menu:SetScript("OnEvent",function(self)
+        if self.submenu and self.submenu:IsShown() and self.submenu:IsMouseOver() then return end
+        if not self:IsMouseOver() and not f[buttonKey]:IsMouseOver() then self:Hide() end
+    end)
+    menu:SetScript("OnShow",function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
+    menu:SetScript("OnHide",function(self)
+        if self.submenu then self.submenu:Hide() end
+        self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+    end)
+    return menu
+end
+-- Studio shares one menu across filter controls, anchored to the active button.
+function G.filterMenu(trigger,width,height)
+    local f=P.window
+    local menu=f.filterMenu
+    if not menu then
+        menu=G.newDropdown(f,"filterButton",false)
+        f.filterMenu=menu
+    elseif menu:IsShown() then
+        menu:Hide()
+        if f.filterButton==trigger then return end
+    end
+    f.filterButton=trigger
+    menu:SetSize(width,height)
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT",trigger,"BOTTOMLEFT",0,-4)
+    return menu
+end
 local function openDropdown(key,buttonKey,left,width,count,top)
     local f=P.window
     local menu=f[key]
     if not menu then
-        menu=CreateFrame("Frame",nil,f)
+        menu=G.newDropdown(f,buttonKey,true)
         f[key]=menu
-        menu:Hide()
-        menu:SetFrameStrata("FULLSCREEN_DIALOG")
         menu:SetSize(width,8+count*32)
-        menu:EnableMouse(true)
-        menu.ui=UI.canvas(menu,true)
-        menu.submenu=false
-        menu:SetScript("OnEvent",function(self)
-            if self.submenu and self.submenu:IsShown() and self.submenu:IsMouseOver() then return end
-            if not self:IsMouseOver() and not f[buttonKey]:IsMouseOver() then self:Hide() end
-        end)
-        menu:SetScript("OnShow",function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
-        menu:SetScript("OnHide",function(self)
-            if self.submenu then self.submenu:Hide() end
-            self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
-        end)
     elseif menu:IsShown() then
         menu:Hide()
         return
@@ -3063,7 +3084,8 @@ function G.snapshot()
     end
     return {
         name=displayName(d,profileKey or P.key),characters=characters,d=d,offline=not not profile,
-        session=P.design.sessionRecap and not profile and A.summary(1) or nil,openTeams=openTeams,
+        session=P.design.sessionRecap and not profile and A.summary(1) or nil,
+        filterMenu=G.filterMenu,
         period=period,periods=periods,setPeriod=function(i) period=i; I.periodChanged() end,
         rank=r.rank,step=r.step,threshold=r.threshold,honor=d.honor,rp=d.rp,weekly=amount,
         rankTip=G.rankTip(tip,remaining,amount,left),
@@ -3371,12 +3393,14 @@ function P.setup()
     f.slotMenu=false
     f.classMenu=false
     f.periodMenu=false
+    f.filterMenu=false
     f.characterMenu=false
     f:SetScript("OnHide",function()
         P.world.dropdown:Hide()
         if f.slotMenu then f.slotMenu:Hide() end
         if f.classMenu then f.classMenu:Hide() end
         if f.periodMenu then f.periodMenu:Hide() end
+        if f.filterMenu then f.filterMenu:Hide() end
         if f.characterMenu then f.characterMenu:Hide() end
     end)
     local body=CreateFrame("Frame",nil,f)

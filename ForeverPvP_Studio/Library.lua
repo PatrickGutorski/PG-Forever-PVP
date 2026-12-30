@@ -81,16 +81,18 @@ end
 function pages.history(c,v)
     local view=v.view
     tabs(c,236,84,300,v.results,v.result,v.setResult)
-    local idx=0
-    for i,e in ipairs(v.maps) do if e==v.focus then idx=i end end
-    button(c,548,84,232,v.focus and v.focus.name or "All battlegrounds",function(b)
-        v.filterMap(v.maps[(idx+(b=="RightButton" and -1 or 1))%(#v.maps+1)])
-    end,false,"Click for next map • Right-click for previous")
+    local maps,selected={"All battlegrounds"},1
+    for i,e in ipairs(v.maps) do
+        maps[i+1]=e.name
+        if e==v.focus then selected=i+1 end
+    end
+    U.dropdown(c,v,548,84,232,maps,selected,function(i) v.filterMap(v.maps[i-1]) end)
     local orders={"Newest first","Oldest first","Longest first","Highest honor"}
-    button(c,982,84,155,orders[view.sort or 1],function(b)
-        view.sort=1+((view.sort or 1)-1+(b=="RightButton" and -1 or 1))%#orders
+    right(c,810,84,139,34,"Sort by",15,"dim")
+    U.dropdown(c,v,961,84,176,orders,view.sort or 1,function(i)
+        view.sort=i
         v.resetPages()
-    end,false,"Click to change sort order • Right-click to go back")
+    end)
     button(c,1149,84,151,"Reset filters",function() v.history(nil,{saved=view.saved}) end)
     rule(c,208,135,1120)
     local rows=filtered(v)

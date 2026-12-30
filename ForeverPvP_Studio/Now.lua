@@ -124,8 +124,7 @@ end
 local function teamSummary(c,ctx)
     local teams=ctx.composition
     frame(c,934,208,366,442)
-    c:label(953,218,206,35,"Team composition",20)
-    button(c,1169,220,112,"Open teams",ctx.teams,false,"Compare teams and browse the roster",31)
+    c:label(953,218,328,35,"Team composition",20)
     for i,side in ipairs(teams.sides) do
         local x=954+(i-1)*180
         c:label(x,266,108,27,side.label,17,side.tint)

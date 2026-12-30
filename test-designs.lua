@@ -119,6 +119,30 @@ local function click(x,y,button)
     assert(target and target.action,"No action at "..x..","..y)
     target.scripts.OnClick(target,button or "LeftButton")
 end
+local function selectFilter(name,current)
+    local menu=P.window.filterMenu
+    assert(menu:IsShown())
+    local labels,hits=menu.ui.pools.text,menu.ui.pools.hits
+    assert(labels.used==hits.used)
+    local option,checked
+    local textures=menu.ui.pools.tex
+    for i=1,textures.used do
+        local t=textures[i]
+        if t.texturePath:match("Check%.tga$") then
+            assert(not checked)
+            checked=t.y
+        end
+    end
+    assert(checked)
+    for i=1,labels.used do
+        local label=labels[i]
+        if label.text==name then option=hits[i] end
+        assert((checked<=label.y and checked>label.y-label.height)==(label.text==current))
+    end
+    assert(option,name)
+    option.scripts.OnClick(option,"LeftButton")
+    assert(not menu:IsShown())
+end
 local function inspectMatch()
     click(325,307) -- Latest report
     assert(model.m==character.matches[23])
@@ -160,6 +184,7 @@ local function checkLive(live,scene)
     local nodes=model.context.nodes
     local labels=P.window.ui.pools.text
     for j=1,labels.used do
+        assert(labels[j].text~="Open teams")
         assert(labels[j].text~="Under assault" and labels[j].text~="Other objectives")
     end
     if scene=="Basin" then
@@ -170,9 +195,6 @@ local function checkLive(live,scene)
         live.nodes[3].side,live.nodes[3].ends="Alliance",nil
         P.refresh()
         assert(liveLabel("Lumber Mill").x<570 and liveLabel("Contested").x<570)
-        click(1220,231)
-        assert(teams.sides[1].average==t.sides[1].average and teams.classes[3].left==2)
-        teams.close()
         live.nodes[3].state,live.nodes[3].ends,live.nodes[3].side="Horde",nil,nil
         P.refresh()
         assert(liveLabel("Lumber Mill").x>570)
@@ -259,6 +281,11 @@ local function checkStudio()
     assert(character.matches[23].bookmarked)
     click(82,163)
     assert(model.page=="history" and model.view.saved)
+    click(650,99)
+    selectFilter("Warsong Gulch","All battlegrounds")
+    click(1058,94)
+    selectFilter("Longest first","Newest first")
+    assert(model.view.saved and model.focus.scene=="Pines" and model.view.sort==3)
     click(298,207)
     assert(model.m==character.matches[23] and #model.view.sequence==1)
     click(1260,121)
@@ -282,26 +309,47 @@ local function checkStudio()
     model.back()
     P.interface.scroll(1)
     click(650,99)
+    local menu=P.window.filterMenu
+    assert(menu:IsShown() and not model.focus and menu.ui.pools.hits.used==5)
+    click(650,99)
+    assert(not menu:IsShown() and not model.focus)
+    click(650,99)
+    P.refresh()
+    assert(menu:IsShown())
+    selectFilter("Alterac Valley","All battlegrounds")
     assert(model.focus.scene=="Frost")
     click(313,205)
     assert(model.m.map=="Alterac Valley" and model.m==character.matches[21])
     model.back()
+    click(650,99)
+    selectFilter("All battlegrounds","Alterac Valley")
+    assert(not model.focus and #model.matches==23)
+    click(650,99)
+    menu.scripts.OnEvent(menu,"GLOBAL_MOUSE_DOWN")
+    assert(not menu:IsShown() and not model.focus)
     click(1211,98)
     assert(not model.focus)
     local box=P.world.search
     box:SetText("WG-23")
     P.interface.searchChanged()
+    click(650,99)
+    selectFilter("Warsong Gulch","All battlegrounds")
+    assert(model.query=="WG-23" and model.focus.scene=="Pines")
     click(307,204)
     assert(#model.view.sequence==1 and model.m==character.matches[23])
     model.back()
     assert(model.query=="WG-23")
     click(1245,106)
-    click(1046,96) -- Oldest first
+    assert(not model.focus and model.query=="")
+    click(1046,96)
+    assert(menu:IsShown() and menu.ui.pools.hits.used==4 and not model.view.sort)
+    selectFilter("Oldest first","Newest first")
     click(304,206)
     assert(model.m==character.matches[1] and s.matches[1]==character.matches[23])
     model.back()
     click(1058,94)
-    click(1058,94)
+    selectFilter("Highest honor","Oldest first")
+    assert(model.view.sort==4)
     click(489,96) -- Losses ordered by honor
     click(321,205)
     assert(model.m==character.matches[21])

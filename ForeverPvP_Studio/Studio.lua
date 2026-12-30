@@ -86,6 +86,34 @@ local function button(c,x,y,w,t,fn,primary,tip,h)
     mid(c,x+3,y,w-6,h,t,h>36 and 17 or 15,primary and "white" or "text")
     c:hit(x,y,w,h,fn,tip)
 end
+function U.dropdown(c,v,x,y,w,options,selected,choose)
+    frame(c,x,y,w,34)
+    c:label(x+13,y,w-43,34,options[selected],15)
+    c:icon("Right",x+w-24,y+11,12,"sub"):SetTexCoord(0,1,1,1,0,0,1,0)
+    local trigger
+    trigger=c:hit(x,y,w,34,function()
+        local height=8+#options*32
+        local menu=v.filterMenu(trigger,w,height)
+        if not menu then return end
+        local ui=menu.ui
+        ui:begin()
+        frame(ui,0,0,w,height)
+        for i,label in ipairs(options) do
+            local top=4+(i-1)*32
+            if i==selected then
+                ui:card(4,top,w-8,32,"active")
+                ui:icon("Check",w-25,top+9,14,"accent")
+            end
+            ui:label(13,top,w-43,32,label,15,i==selected and "accent" or "text")
+            ui:hit(4,top,w-8,32,function()
+                menu:Hide()
+                if i~=selected then choose(i) end
+            end)
+        end
+        ui:finish()
+        menu:Show()
+    end)
+end
 local function tabs(c,x,y,w,values,sel,onSelect)
     c:card(x,y,w,34,"raised",-5)
     for i,t in ipairs(values) do
