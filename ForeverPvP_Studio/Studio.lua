@@ -188,20 +188,15 @@ function U.metric(c,x,y,w,k,val,tint)
     fit(c,x,y,w,22,k,14,"dim")
     fit(c,x,y+22,w,32,val,21,tint)
 end
--- Reports use the compact variant so ten rows fit below the report tabs.
-function U.itemRow(c,x,y,w,textWidth,key,title,detail,compact)
+-- Reports reserve the end of the detail line for the item level.
+U.itemRowHeight=43
+function U.itemRow(c,x,y,w,textWidth,key,title,detail,detailWidth)
     rule(c,x,y,w)
-    local size=compact and 34 or 44
-    local name,_,tip,click=c:item(x,y+(compact and 5 or 14),size,key)
+    local name,_,tip,click=c:item(x,y+5,34,key)
     local savedName=type(key)=="string" and key:match("%[([^%]]+)%]")
     local label=title or savedName or name or "Item #"..(c.itemID(key) or key)
-    if compact then
-        fit(c,x+44,y+2,textWidth,21,label,14)
-        fit(c,x+44,y+23,textWidth-132,18,detail,13,"dim")
-    else
-        fit(c,x+60,y+10,textWidth,28,label,15)
-        fit(c,x+60,y+38,textWidth,24,detail,14,"dim")
-    end
+    fit(c,x+44,y+2,textWidth,21,label,14)
+    fit(c,x+44,y+23,detailWidth or textWidth,18,detail,13,"dim")
     return click,tip
 end
 function U.pct(v) return v.rank==14 and 1 or v.threshold and v.threshold>0 and v.step and v.step/v.threshold end

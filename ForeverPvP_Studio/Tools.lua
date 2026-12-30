@@ -154,17 +154,17 @@ function pages.gear(c,v)
     c:rect(468,150,1,548,"line")
     fit(c,488,150,812,34,v.favoriteCost,16,"accent")
     c:hit(488,150,812,34,nil,v.favoriteTip)
-    local a,b=U.slice(c,v,"gear",v.items,7)
+    local a,b=U.slice(c,v,"gear",v.items,12)
     for i=a,b do
-        local item,y=v.items[i],196+(i-a)*72
+        local item,y=v.items[i],188+(i-a)*U.itemRowHeight
         local requirement=item.requirement..(item.gain and "   •   "..item.gain or "")
-        U.itemRow(c,488,y,812,330,item.id,item.name,requirement)
-        local edge=#item.components>0 and 1150 or 1248
-        fit(c,894,y+10,edge-894,28,item.price,15)
-        fit(c,894,y+38,edge-894,24,item.short or item.slot or "",14,item.short and "red" or "dim")
-        c:hit(544,y,edge-544,71,nil,item.tip)
-        for j,id in ipairs(item.components) do c:item(1164+(j-1)*44,y+18,36,id) end
-        icon(c,1265,y+20,item.saved and "Check" or "Plus",item.favorite,item.saved and "Remove from wishlist" or "Add to wishlist",item.saved and "accent" or "sub")
+        U.itemRow(c,488,y,812,340,item.id,item.name,requirement)
+        local edge=#item.components>0 and 1170 or 1252
+        fit(c,888,y+2,edge-888,21,item.price,14)
+        fit(c,888,y+23,edge-888,18,item.short or item.slot or "",13,item.short and "red" or "dim")
+        c:hit(522,y,edge-522,U.itemRowHeight,nil,item.tip)
+        for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
+        icon(c,1265,y+6,item.saved and "Check" or "Plus",item.favorite,item.saved and "Remove from wishlist" or "Add to wishlist",item.saved and "accent" or "sub")
     end
     if b<a then U.empty(c,491,378,801,"No items in this view","Change the filters or save items using the plus button.") end
 end

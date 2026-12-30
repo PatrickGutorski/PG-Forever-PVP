@@ -145,11 +145,11 @@ local function equipment(c,v)
     local width=#items>10 and 357 or 738
     for i,item in ipairs(items) do
         local x=236+(i>10 and width+24 or 0)
-        local y=316+(i-1)%10*43
-        local click,tip=U.itemRow(c,x,y,width,width-48,item.key,nil,slotNames[item.slot],true)
+        local y=316+(i-1)%10*U.itemRowHeight
+        local click,tip=U.itemRow(c,x,y,width,width-48,item.key,nil,slotNames[item.slot],width-180)
         local level=v.itemLevel(item.key)
         right(c,x+width-132,y+23,128,18,"Item level  "..(level or "—"),13,"accent")
-        c:hit(x+34,y,width-34,43,click,tip)
+        c:hit(x+34,y,width-34,U.itemRowHeight,click,tip)
     end
 end
 function pages.match(c,v)
