@@ -319,6 +319,8 @@ local function checkQuests()
     labelFor("Show quest giver")
     assert(not P.world.search:IsShown())
     assert(labelFor("Week 8").y==labelFor("0 / 25").y)
+    assert(labelFor("Week 9").y==labelFor("Kill 200 players in Alterac Valley").y)
+    assert(model.quests[9].reward=="+1,000 RP")
     local previous
     for i=1,10 do
         local row=labelFor("Week "..i)

@@ -669,6 +669,11 @@ do
     P.refresh()
     checkQuestHighlight(2)
     assert(inHeader("WSG battles") and inHeader("2 / 3") and not inHeader("Ready"))
+    C_QuestLog.IsOnQuest=function(id) return id==96920 end
+    C_QuestLog.GetQuestObjectives=function() return {{numRequired=200,numFulfilled=123}} end
+    P.refresh()
+    checkQuestHighlight(9)
+    assert(inHeader("AV kills") and inHeader("123 / 200"))
     C_QuestLog.IsOnQuest=function() return false end
     P.refresh()
     checkQuestHighlight(nil)

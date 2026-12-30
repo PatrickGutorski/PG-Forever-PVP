@@ -2474,8 +2474,8 @@ local function settings()
         end
     end
 end
--- Field of Honor, quest IDs 96912–96921. Wowhead's Forever PvP overview
--- lists objectives and rank rewards through week 8. Prefer live counts.
+-- Field of Honor, quest IDs 96912–96921. Week 9 is Wowhead quest 96920.
+-- Prefer live objectives and counts over the fallback descriptions.
 G.weeks={
     {"Win 10 duels",500,"Duels"},
     {"Complete 3 Warsong Gulch battles",500,"WSG battles"},
@@ -2485,7 +2485,7 @@ G.weeks={
     {"Complete 3 Darkspear Islands battles",750,"DI battles"},
     {"Kill 25 enemy players on Darkspear Islands",750,"DI kills"},
     {"Kill 25 players in the Gurubashi Arena battle ring",1000,"Arena kills"},
-    {"Alterac Valley",nil,"Alterac Valley"},
+    {"Kill 200 players in Alterac Valley",1000,"AV kills"},
     {"Gadgetzan",nil,"Gadgetzan"},
 }
 
