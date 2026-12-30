@@ -3091,7 +3091,7 @@ function G.snapshot()
     return {
         name=displayName(d,profileKey or P.key),characters=characters,d=d,offline=not not profile,
         session=P.design.sessionRecap and not profile and A.summary(1) or nil,
-        filterMenu=G.filterMenu,factionSky=factionSky[d.team] or "Citadel",
+        filterMenu=G.filterMenu,
         period=period,periods=periods,setPeriod=function(i) period=i; I.periodChanged() end,
         rank=r.rank,step=r.step,threshold=r.threshold,honor=d.honor,rp=d.rp,weekly=amount,
         rankTip=G.rankTip(tip,remaining,amount,left),

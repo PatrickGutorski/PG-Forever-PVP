@@ -681,12 +681,13 @@ local function checkGearFilters()
     assert(not rewards.classIndex and not rewards.unlocked)
 end
 
-local function checkHeaders()
+local function checkHeader()
     local rank,step,threshold,week,cap=P.rank,P.step,P.threshold,P.week,P.cap
     local honor,rp=P.d.honor,P.d.rp
     P.rank,P.step,P.threshold,P.week,P.cap=8,4250,7200,3850,18000
     P.d.honor,P.d.rp=9730,1750
-    local getCount=C_Item.GetItemCount
+    local getCount,getIcon=C_Item.GetItemCount,C_Item.GetItemIconByID
+    C_Item.GetItemIconByID=function(id) return id+9000 end
     local amounts={[20560]=42,[20559]=0,[20558]=15,[274895]=127}
     C_Item.GetItemCount=function(id) return amounts[id] end
     local function verify()
@@ -696,6 +697,7 @@ local function checkHeaders()
             local l=labels[i]
             if -l.y<64 then
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
+                if l.x>=702 and l.x<992 then assert(tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
         end
@@ -703,7 +705,11 @@ local function checkHeaders()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","Weekly RP","3,850 / 18,000","9,730","1,750"}) do
             assert(header:find(value,1,true),value)
         end
-        for _,entry in ipairs(model.maps) do
+        local items=P.window.ui.pools.item
+        for i,entry in ipairs(model.maps) do
+            local icon=items[i]
+            assert(icon.texturePath==entry.id+9000 and -icon.y<64)
+            if i>2 then assert(icon.x==items[i-2].x and icon.y<items[i-2].y) end
             assert(entry.marks==amounts[entry.id])
             assert(-labelFor(tostring(entry.marks),700).y<64)
         end
@@ -711,19 +717,12 @@ local function checkHeaders()
     end
     home()
     verify()
-    local current="Standard"
-    for _,style in ipairs({"Faction","Tiles","Standard"}) do
-        click(1235,32)
-        assert(model.page=="designs")
-        click(1170,101)
-        selectFilter(style,current)
-        current=style
-        assert(P.cfg.studioHeader==style)
-        click(30,32)
-        assert(model.page=="home" and model.headerStyle==style)
-        verify()
-    end
-    C_Item.GetItemCount=getCount
+    click(1235,32)
+    assert(model.page=="designs")
+    verify()
+    click(30,32)
+    assert(model.page=="home")
+    C_Item.GetItemCount,C_Item.GetItemIconByID=getCount,getIcon
     P.rank,P.step,P.threshold,P.week=nil,nil,nil,nil
     P.refresh()
     labelFor("Unavailable")
@@ -738,7 +737,7 @@ local function checkDesign(title)
     assert(P.UI.font==nil)
     assert(P.window.ui.pools.text[1].fontPath==(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"))
     if title=="StudioDark" then assert(P.UI.palette.shade) end
-    checkHeaders()
+    checkHeader()
     inspectMatch()
     checkEquipment()
     checkQuests()

@@ -267,15 +267,8 @@ end
 
 local titles={maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
     gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}
-U.headers={"Standard","Faction","Tiles"}
-local markNames={Frost="AV",Basin="AB",Pines="WSG",Isles="DI"}
-local function brand(c,v,faction,tiles)
-    if faction then
-        c:art(v.factionSky,0,0,v.w,63,"white",-7):SetTexCoord(0,1,.28,.7)
-        c:rect(0,0,v.w,63,"bg",-6,.72)
-    else
-        c:rect(0,0,v.w,63,tiles and "nav" or "card",-8)
-    end
+local function brand(c,v)
+    c:rect(0,0,v.w,63,"card",-8)
     local title=v.page=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[v.page]
     c:art("Tile",19,17,30,30,"primary",-3)
     c:icon(title and "Left" or "Play",27,24,16,"white")
@@ -286,87 +279,42 @@ local function brand(c,v,faction,tiles)
     c:hit(left,6,201-left,50,function() v.go("home") end,"Open Now")
 end
 
-local function rankSummary(c,v,faction,tiles)
+local function rankSummary(c,v)
     local pct=U.pct(v)
     local progress=v.rank==14 and "Maximum" or pct and v.digits(v.step).." / "..v.digits(v.threshold) or "Unavailable"
     local percent=pct and string.format("%.1f%%",min(1,max(0,pct))*100) or ""
     local rank="Rank "..(v.rank or "—")
-    if tiles then
-        c:card(209,7,268,49,"card",-4)
-        fit(c,222,9,71,20,rank,15)
-        fit(c,293,9,171,20,progress.."   "..percent,13,"sub","RIGHT")
-        c:bar(222,30,242,3,pct,"accent")
-        if v.weekly then
-            c:label(222,34,90,20,"Weekly RP",12,"sub")
-            fit(c,312,34,152,20,v.weekly,13,"mint","RIGHT")
-        end
-    elseif faction then
-        fit(c,220,6,78,26,rank,17)
-        if v.weekly then fit(c,298,6,171,26,"Weekly RP  "..v.weekly,12,"mint","RIGHT") end
-        c:rect(220,35,249,18,"202C41",-4)
-        c:bar(220,35,249,18,pct,"187363",0)
-        fit(c,228,35,165,18,progress,12,"white")
-        right(c,394,35,67,18,percent,12,"white")
-    else
-        fit(c,220,4,81,24,rank,16)
-        fit(c,301,4,168,24,progress,13,"sub","RIGHT")
-        c:bar(220,30,249,4,pct,"accent")
-        fit(c,220,35,182,24,v.weekly and "Weekly RP  "..v.weekly or "",12,"mint")
-        right(c,402,35,67,24,percent,13,"accent")
-    end
+    fit(c,220,6,78,26,rank,17)
+    if v.weekly then fit(c,298,6,171,26,"Weekly RP  "..v.weekly,12,"mint","RIGHT") end
+    c:rect(220,35,249,18,"202C41",-4)
+    c:bar(220,35,249,18,pct,"187363",0)
+    fit(c,228,35,165,18,progress,12,"white")
+    right(c,394,35,67,18,percent,12,"white")
     c:hit(209,5,268,53,nil,v.rankTip)
 end
 
-local function balances(c,v,faction,tiles)
-    if not tiles then
-        for _,x in ipairs({201,487,702}) do c:rect(x,14,1,36,"track") end
-    end
+local function balances(c,v)
+    for _,x in ipairs({201,487,702}) do c:rect(x,14,1,36,"track") end
     for i,stat in ipairs({{"Honor","Honor",v.honor,"gold"},{"Ranks","RP",v.rp,"mint"}}) do
         local x=493+(i-1)*103
-        if tiles then
-            c:card(x-7,7,96,49,"card",-4)
-            c:icon(stat[1],x+1,22,19,stat[4])
-            fit(c,x+25,10,60,18,stat[2],12,"sub")
-            fit(c,x+25,28,60,24,v.digits(stat[3]),16,stat[4])
-        else
-            c:icon(stat[1],x+16,12,14,stat[4])
-            c:label(x+36,8,61,20,stat[2],13,"sub")
-            fit(c,x+16,28,80,27,v.digits(stat[3]),18,stat[4])
-        end
+        c:icon(stat[1],x+16,12,14,stat[4])
+        c:label(x+36,8,61,20,stat[2],13,"sub")
+        fit(c,x+16,28,80,27,v.digits(stat[3]),18,stat[4])
         c:hit(x,9,92,44,nil,i==1 and "Current honor" or "Current rank points")
     end
-    if tiles then c:card(692,7,286,49,"card",-4) end
     for i,e in ipairs(v.maps) do
-        local x=714+(i-1)*68
-        local value,abbr=v.digits(e.marks),markNames[e.scene]
-        local tip=e.name.." marks"
-        if faction then
-            x=724+(i-1)%2*134
-            local y=7+floor((i-1)/2)*26
-            c:item(x,y,23,e.id,nil,false,true)
-            c:label(x+29,y,38,23,abbr,12,"sub")
-            fit(c,x+67,y,42,23,value,15,nil,"RIGHT")
-            c:hit(x+23,y,88,23,nil,tip)
-        elseif tiles then
-            x=703+(i-1)*69
-            c:item(x,19,26,e.id,nil,false,true)
-            fit(c,x+28,12,39,40,value,15)
-            c:hit(x+26,12,41,40,nil,tip)
-        else
-            mid(c,x,6,59,23,abbr,12,"dim")
-            c:item(x+4,29,24,e.id,nil,false,true)
-            fit(c,x+31,29,37,24,value,15)
-            c:hit(x,6,59,23,nil,tip)
-            c:hit(x+28,29,40,24,nil,tip)
-        end
+        local x=747+(i-1)%2*119
+        local y=6+floor((i-1)/2)*27
+        c:item(x,y,25,e.id,nil,false,true)
+        fit(c,x+31,y,52,25,v.digits(e.marks),15)
+        c:hit(x+25,y,58,25,nil,e.name.." marks")
     end
 end
 
 local function header(c,v)
-    local faction,tiles=v.headerStyle=="Faction",v.headerStyle=="Tiles"
-    brand(c,v,faction,tiles)
-    rankSummary(c,v,faction,tiles)
-    balances(c,v,faction,tiles)
+    brand(c,v)
+    rankSummary(c,v)
+    balances(c,v)
     c:rect(992,15,1,33,"track")
     icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
     fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")

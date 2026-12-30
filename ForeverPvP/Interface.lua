@@ -568,11 +568,6 @@ function I.draw(f,v)
     v.back,v.refresh,v.slice,v.search=back,P.refresh,slice,search
     v.resetPages=redraw
     v.edit=function(panel) L.open(panel or 1) end
-    v.headerStyle=P.cfg.studioHeader
-    v.setHeaderStyle=function(style)
-        P.cfg.studioHeader=style
-        P.refresh()
-    end
     v.designs={}
     for i,design in ipairs(P.designs) do
         v.designs[i]={title=design.displayTitle or design.title,key=design.key,caption=design.caption,icon=design.icon,active=D==design,

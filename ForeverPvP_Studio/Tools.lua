@@ -224,13 +224,7 @@ local function selection(c,v)
     local profiles=v.page=="characters"
     local rows=profiles and v.characters or v.designs
     U.toolbar(c)
-    c:label(236,84,700,34,profiles and "View the battles and rewards of a saved character." or "Switch outside combat. Matches and settings are shared.",15,"dim")
-    if not profiles then
-        local selected=1
-        for i,name in ipairs(U.headers) do if name==v.headerStyle then selected=i end end
-        right(c,957,84,119,34,"Header",15,"dim")
-        U.dropdown(c,v,1090,84,210,U.headers,selected,function(i) v.setHeaderStyle(U.headers[i]) end)
-    end
+    c:label(236,84,1064,34,profiles and "View the battles and rewards of a saved character." or "Switch outside combat. Matches and settings are shared.",15,"dim")
     local a,b=U.slice(c,v,"selection",rows,15)
     for i=a,b do
         local p,x,y=rows[i],236+(i-a)%3*360,150+floor((i-a)/3)*112
