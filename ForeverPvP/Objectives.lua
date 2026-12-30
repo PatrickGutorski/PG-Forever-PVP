@@ -54,10 +54,13 @@ local function identify(scene,text)
         if text:find(name:lower(),1,true) or contains(text,(aliases[scene] or {})[i]) then return i end
     end
 end
+local function valleyHome(i)
+    if i==12 then return nil end -- Snowfall starts neutral.
+    return (i<=4 or i>=9 and i<12) and A or H
+end
 local function initial(scene,i)
     if scene=="Pines" then return "Home" end
-    if scene~="Frost" or i==12 then return "Neutral" end
-    return (i<=4 or i>=9 and i<12) and A or H
+    return scene=="Frost" and valleyHome(i) or "Neutral"
 end
 local function prepare(m)
     local scene=O.scene(m.map)
@@ -2024,6 +2027,7 @@ function O.describe(c,m,h)
         h.nodes[i]={name=node.name,short=shortNames[node.name] or avNames[scene=="Frost" and i or 0] or node.name,
             icon=icon,color=color,status=status,pct=pct,timer=not not timer,
             state=state,faction=faction,attacker=state=="Contested" and node.side or nil,
+            homeFaction=scene=="Frost" and valleyHome(i) or nil,
             bind=function(x,y,w,height)
                 local size=math.min(24,height)
                 local top=y+math.floor((height-size)/2)

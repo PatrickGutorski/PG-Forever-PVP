@@ -158,16 +158,27 @@ local function checkLive(live,scene)
     assert(t.classes[5].left==0 and t.classes[5].right==1)
     liveLabel("Avg. rank   8.5")
     local nodes=model.context.nodes
+    local labels=P.window.ui.pools.text
+    for j=1,labels.used do
+        assert(labels[j].text~="Under assault" and labels[j].text~="Other objectives")
+    end
     if scene=="Basin" then
         assert(liveLabel("Stables").x<570 and liveLabel("Farm").x>570)
         assert(nodes[3].attacker=="Horde" and not nodes[3].faction)
-        assert(liveLabel("Lumber Mill").y<liveLabel("Under assault").y)
+        assert(liveLabel("Lumber Mill").x>570)
+        assert(liveLabel("Contested   "..nodes[3].status).y==liveLabel("Lumber Mill").y)
+        live.nodes[3].side,live.nodes[3].ends="Alliance",nil
+        P.refresh()
+        assert(liveLabel("Lumber Mill").x<570 and liveLabel("Contested").x<570)
         click(1220,231)
         assert(teams.sides[1].average==t.sides[1].average and teams.classes[3].left==2)
         teams.close()
         live.nodes[3].state,live.nodes[3].ends,live.nodes[3].side="Horde",nil,nil
         P.refresh()
         assert(liveLabel("Lumber Mill").x>570)
+        live.nodes[3].state="Neutral"
+        P.refresh()
+        assert(liveLabel("Lumber Mill").x>570 and liveLabel("Neutral").y==liveLabel("Lumber Mill").y)
     elseif scene=="Pines" then
         assert(liveLabel("Alliance flag").x<570 and liveLabel("Horde flag").x>570)
         assert(liveLabel("Taken by Horde").x<570 and liveLabel("Taken by Alliance").x>570)
@@ -175,6 +186,9 @@ local function checkLive(live,scene)
         assert(nodes[5].faction=="Alliance" and liveLabel("Center flag").x<570)
     elseif scene=="Frost" then
         assert(not nodes[2].faction and nodes[3].attacker=="Horde")
+        assert(liveLabel(nodes[2].name).x<570 and liveLabel(nodes[7].name).x>570)
+        assert(liveLabel(nodes[3].name).x>570 and liveLabel(nodes[6].name).x<570)
+        assert(not nodes[12].homeFaction and liveLabel(nodes[12].name).x<570)
         for _,state in ipairs({"Unknown","Alliance","Horde"}) do
             for _,n in ipairs(live.nodes) do n.state,n.ends,n.side=state,nil,nil end
             P.refresh()

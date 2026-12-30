@@ -161,37 +161,39 @@ local function objective(c,n,x,y,w,h)
     local tint=n.color=="white" and "sub" or n.color
     local status=n.status
     if n.state==n.faction then status="Held"
-    elseif n.attacker and n.state==status then status=n.attacker.." assault"
-    elseif n.attacker and n.timer then status=n.attacker.."   "..status
+    elseif n.state=="Contested" then
+        tint="timerGold"
+        if n.timer then status="Contested   "..status end
     elseif n.state=="Dropped" and n.timer then status="Dropped   "..status end
-    local split=w-((n.attacker or #status>11) and 137 or 95)
-    local size=h<34 and 14 or 16
+    local compact=h<50 and #status>11
+    local split=w-(compact and 114 or #status>11 and 137 or 95)
+    local size=(h<34 or compact) and 14 or 16
     c:icon(n.icon,x,y+floor((h-18)/2),18,tint)
     local label=c:label(x+28,y,split-32,h,n.name,size)
     c.fitHudText(label,size,n.short)
-    right(c,x+split,y,w-split,h,status,size-1,tint)
+    c.fitHudText(right(c,x+split,y,w-split,h,status,size-1,tint),size-1)
     if n.timer then c:bar(x,y+h-4,w,3,n.pct,tint) end
 end
 
 local function objectives(c,ctx)
     local columns={Alliance={},Horde={}}
-    local shared={}
-    local contested,waiting=true,#ctx.nodes==0
+    local unassigned={}
     for _,n in ipairs(ctx.nodes) do
-        if n.state=="Unknown" then waiting=true end
-        local list=columns[n.faction] or shared
+        -- An assault follows the attacker. A destroyed fort returns to its
+        -- home column without changing its state or the battleground score.
+        local list=columns[n.attacker or n.faction or n.homeFaction] or unassigned
         list[#list+1]=n
-        if list==shared and n.state~="Contested" then contested=false end
     end
-    -- Reserve two slots per shared row. Even a one-sided Alterac Valley
-    -- fits without hiding objectives or pushing the team summary off screen.
+    -- Show neutral and unknown objectives just once, after faction rows.
+    for _,n in ipairs(unassigned) do
+        local list=#columns.Alliance<=#columns.Horde and columns.Alliance or columns.Horde
+        list[#list+1]=n
+    end
     local rows=math.max(1,#columns.Alliance,#columns.Horde)
-    local other=math.ceil(#shared/2)
-    local step=min(60,floor((350-(other>0 and 48 or 0))/(rows+other)))
-    local bottom=650-(other>0 and 48+step*other or 0)
+    local step=min(72,floor(350/rows))
     for i,score in ipairs(ctx.scores) do
         local x=236+(i-1)*348
-        frame(c,x,208,334,bottom-208)
+        frame(c,x,208,334,442)
         c:label(x+19,217,184,47,score.label,21,score.color)
         right(c,x+205,217,110,47,score.value,27,score.color)
         c:bar(x+19,269,296,6,score.pct,score.color)
@@ -199,24 +201,13 @@ local function objectives(c,ctx)
         if ctx.map and ctx.map.scene=="Pines" and list[1] then
             flag(c,list[1],x,score,ctx.scores[3-i])
         elseif #list==0 then
-            mid(c,x+18,287,298,bottom-290,waiting and "Waiting for objectives" or "No objectives held",15,"dim")
+            mid(c,x+18,287,298,360,#ctx.nodes==0 and "Waiting for objectives" or "No objectives held",15,"dim")
         else
             for j,n in ipairs(list) do
                 local y=286+(j-1)*step
                 if j>1 then rule(c,x+19,y,296) end
                 objective(c,n,x+19,y,296,step)
             end
-        end
-    end
-    if other>0 then
-        c:label(236,bottom+3,268,42,contested and "Under assault" or "Other objectives",18)
-        right(c,508,bottom+3,410,42,"Send objective calls from the battle HUD",14,"dim")
-        for j,n in ipairs(shared) do
-            local x=236+(j-1)%2*348
-            local y=bottom+48+floor((j-1)/2)*step
-            local w=j==#shared and j%2==1 and 682 or 334
-            frame(c,x,y,w,step-1,"faint")
-            objective(c,n,x+19,y,w-38,step-1)
         end
     end
 end
