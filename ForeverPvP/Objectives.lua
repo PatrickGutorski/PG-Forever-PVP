@@ -54,6 +54,7 @@ local function identify(scene,text)
         if text:find(name:lower(),1,true) or contains(text,(aliases[scene] or {})[i]) then return i end
     end
 end
+O.pointIndex=identify
 local function valleyHome(i)
     if i==12 then return nil end -- Snowfall starts neutral.
     return (i<=4 or i>=9 and i<12) and A or H
@@ -771,7 +772,14 @@ local symbols={
     Isles={"Ship","Tower","Camp","Ruins","Season"},
     Pines={"Season","Season"}
 }
-local function symbol(scene,index)
+local flags={}
+for i,side in ipairs({A,H}) do
+    local file=read(GetFileIDFromPath,"Interface\\WorldStateFrame\\"..side.."Flag.blp")
+    if type(file)=="number" and file>0 then flags[i]={file=file} end
+end
+local function symbol(scene,index,m)
+    if m and m==P.iconMatch and P.mapIcons[index] then return P.mapIcons[index] end
+    if scene=="Pines" and flags[index] then return flags[index] end
     if scene=="Frost" then return index<=4 and "Bunker" or index<=8 and "Tower" or "Graveyard" end
     return symbols[scene][index]
 end
@@ -1587,7 +1595,7 @@ local function scoreHeader(c,m,scene,y,a,b)
                 local pos=x+(j-1)*26
                 local destroyed=node.state=="Destroyed"
                 local color=(destroyed or node.state=="Unknown") and "dim" or tint
-                objectiveIcon(c,destroyed and "Close" or symbol(scene,index),pos,y+35,color,node.state=="Contested")
+                objectiveIcon(c,destroyed and "Close" or symbol(scene,index,m),pos,y+35,color,node.state=="Contested")
                 objectiveHit(c,m,node,pos,y+31,22,node.name.." • "..node.state..(node.side and " • "..node.side or ""),23)
             end
         elseif scene=="Pines" then
@@ -1609,7 +1617,7 @@ local function scoreHeader(c,m,scene,y,a,b)
                 local contested=node.state=="Contested" and node.side==side and not unclaimed(m,node)
                 if node.state==side or contested then
                     local pos=x+k*26
-                    objectiveIcon(c,symbol(scene,i),pos,y+35,tint,contested)
+                    objectiveIcon(c,symbol(scene,i,m),pos,y+35,tint,contested)
                     objectiveHit(c,m,node,pos,y+31,22,node.name.." • "..side..(contested and " assaulting" or " controls"),23)
                     k=k+1
                 end
@@ -1631,7 +1639,7 @@ local function nodeRow(c,m,n,y,icon,flagHome,centerFlag,index)
     local status=owner and "" or n.state
     if (flagHome or centerFlag) and n.state=="Carried" then
         local own,enemy=factionSides(m)
-        if flagHome==enemy or (centerFlag and n.side==own) then icon="CapturedFlag" end
+        if type(icon)=="string" and (flagHome==enemy or centerFlag and n.side==own) then icon="CapturedFlag" end
     end
     if flagHome then
         -- The name and icon identify the flag even while the other side carries it.
@@ -1899,7 +1907,7 @@ function O.draw(c,m,y,scoreOnly)
     for i,n in ipairs(m.nodes) do
         local flagHome=scene=="Pines" and (i==1 and A or i==2 and H)
         local centerFlag=scene=="Isles" and i==5
-        y=nodeRow(c,m,n,y,symbol(scene,i),flagHome,centerFlag,i)
+        y=nodeRow(c,m,n,y,symbol(scene,i,m),flagHome,centerFlag,i)
     end
     if resource and not c.readOnly and O.callsActive() and slots[1].match==m then
         slots[1].guidance=guidance
@@ -2008,7 +2016,7 @@ function O.describe(c,m,h)
         local timer=left and left>0
         local status=stateLabel(node)
         local color=colors[node.side or state] or "sub"
-        local icon=symbol(scene,i)
+        local icon=symbol(scene,i,m)
         local faction
         -- A Warsong flag stays in its home column even while carried.
         if scene=="Pines" then faction=i==1 and A or H
@@ -2021,7 +2029,7 @@ function O.describe(c,m,h)
         elseif state=="Carried" then
             local own,enemy=factionSides(m)
             local flag=scene=="Pines" and (i==1 and A or H)
-            if flag==enemy or not flag and node.side==own then icon="CapturedFlag" end
+            if type(icon)=="string" and (flag==enemy or not flag and node.side==own) then icon="CapturedFlag" end
             if flag then color=colors[flag==A and H or A] end
         end
         h.nodes[i]={name=node.name,short=shortNames[node.name] or avNames[scene=="Frost" and i or 0] or node.name,

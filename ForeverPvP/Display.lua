@@ -743,7 +743,7 @@ end
 
 local function battleGains(m,d)
     local honor,rp=A.honor(m),m.rp
-    if m==d.live then honor=P.matchHonor(m) end
+    if m==d.live then honor,rp=P.matchHonor(m),P.matchRP(m) or rp end
     local age=time()-math.max(m.scoreEvent or 0,m.scoreChanged or 0,m.at or time())
     local stale=m==d.live and age>=20
     local function value(v,key)
@@ -767,7 +767,11 @@ function I.battleStats(m)
     local stats={}
     for i,field in ipairs(combatFields) do
         local key=field[2]
-        stats[i]={label=field[1],value=digits(value(m[key],key)),color=field[3]}
+        local stat={label=field[1],value=digits(value(m[key],key)),color=field[3]}
+        if m==P.d.live and m.hiddenScores and m.hiddenScores[key] then
+            stat.paint=function(label) return P.paintLiveScore(m,key,label) end
+        end
+        stats[i]=stat
     end
     return stats,honor,rp,elapsed
 end

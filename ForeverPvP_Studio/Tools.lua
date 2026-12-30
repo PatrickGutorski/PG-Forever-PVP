@@ -109,6 +109,14 @@ function pages.gear(c,v)
     U.toolbar(c)
     tabs(c,236,84,600,{"Rank","Honor","Epic sets","Wishlist","Faction"},({ranks=1,honor=2,sets=3,favorites=4,maps=5})[v.scope],
         function(i) v.rewards(({"ranks","honor","sets","favorites","maps"})[i]) end)
+    if v.scope=="maps" then
+        local maps,selected={}
+        for i,entry in ipairs(v.maps) do
+            maps[i]=entry.name
+            if entry.scene==v.rewardScene then selected=i end
+        end
+        U.dropdown(c,v,852,84,266,maps,selected,function(i) v.selectRewardMap(v.maps[i]) end)
+    end
     button(c,1141,84,159,"Reset filters",v.resetFilters)
     for i,f in ipairs(v.filters) do
         local y=150+(i-1)*68

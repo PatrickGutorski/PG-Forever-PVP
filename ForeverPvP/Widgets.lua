@@ -213,7 +213,34 @@ function UI:button(x,y,w,h,title,fn,primary)
     self:label(x,y,w,h,title,13,primary and "bg" or "text","CENTER")
     return self:hit(x,y,w,h,fn)
 end
+-- Prefer Blizzard's atlas, then the exact cell used on the zone map.
+function UI.mapIcon(atlas,index,object)
+    if type(atlas)=="string" and atlas~="" and read(C_Texture and C_Texture.GetAtlasInfo,atlas) then
+        return {atlas=atlas}
+    end
+    if type(index)~="number" or index<0 then return end
+    local coords=GetPOITextureCoords
+    if object then coords=GetObjectIconTextureCoords end
+    local l,r,t,b=read(coords,index)
+    if l and r and t and b and r>l and b>t then
+        return {file=object and "Interface\\Minimap\\ObjectIcons" or "Interface\\Minimap\\POIIcons",uv={l,r,t,b}}
+    end
+end
 function UI:icon(name,x,y,size,color)
+    if type(name)=="table" then
+        local t=nextRegion(self,"tex",texture)
+        local pad=math.floor(size*.12)
+        place(t,x-pad,y-pad,size+pad*2,size+pad*2)
+        t:SetDrawLayer("ARTWORK",1)
+        t:SetVertexColor(1,1,1)
+        t:SetAlpha(1)
+        if name.atlas then t:SetAtlas(name.atlas,false)
+        else
+            t:SetTexture(name.file)
+            if name.uv then t:SetTexCoord(unpack(name.uv)) else t:SetTexCoord(0,1,0,1) end
+        end
+        return t
+    end
     return self:art(name,x-size*.16,y-size*.16,size*1.32,size*1.32,color or "sub")
 end
 function UI:rowIndicator(left,y,height,tint)

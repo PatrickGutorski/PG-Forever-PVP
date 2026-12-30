@@ -180,6 +180,17 @@ local function maps(v)
         v.matches=subset
     end
 end
+local function timeline(v,m,latest)
+    local events=m.events or {}
+    local start=m.duration and (m.ended or time())-m.duration
+    local rows={}
+    for i=1,math.min(latest or #events,#events) do
+        local e=events[latest and #events-i+1 or i]
+        local when=e.at and (start and e.at>=start and v.clock(e.at-start) or date("%H:%M:%S",e.at)) or "—"
+        rows[i]={when=when,text=e.text or ""}
+    end
+    return rows
+end
 local function match(v)
     local m=screen.m or v.s.matches[1]
     v.m=m
@@ -197,11 +208,7 @@ local function match(v)
                 tip=(r.name or "Player").." • Per match minute|n"..rate(r.damageDone).." damage, "..rate(r.healingDone).." healing"},{__index=r})
         end
     end
-    local start=m.duration and m.ended-m.duration
-    for i,e in ipairs(m.events or {}) do
-        local when=e.at and (start and e.at>=start and v.clock(e.at-start) or date("%H:%M:%S",e.at)) or "—"
-        v.timeline[i]={when=when,text=e.text or ""}
-    end
+    v.timeline=timeline(v,m)
     for _,i in ipairs({1,2,3,15,5,9,10,6,7,8,11,12,13,14,16,17,18,4,19}) do
         local item=m.links and m.links[i] or m.gear and m.gear[i]
         if item then v.loadout[#v.loadout+1]={key=item,slot=i} end
@@ -392,20 +399,14 @@ local function gearView(v,preview)
         v.filters[#v.filters+1]={label=label,value=value,tip=label.." • "..value.."|nClick for next, right-click for previous",
             change=function(button) change(button); redraw() end}
     end
-    local sources={"ranks","honor","sets","favorites"}
-    local labels={"Rank gear","Honor gear","Epic sets","Favorites"}
-    local source=1
-    for i,scope in ipairs(sources) do if scope==g.scope then source=i end end
-    for i,entry in ipairs(v.maps) do
-        labels[i+4]=entry.name
-        if g.scope=="maps" and g.scene==entry.scene then source=i+4 end
+    if g.scope=="maps" then
+        v.rewardScene=g.scene
+        v.selectRewardMap=function(entry)
+            if entry.scene==g.scene then return end
+            g.scene,g.tier=entry.scene,0
+            redraw()
+        end
     end
-    filter("Source",labels[source],function(button)
-        local index=cycle(source,#labels,button)
-        g.scope=sources[index] or "maps"
-        g.scene=index>4 and v.maps[index-4].scene or nil
-        g.tier=0
-    end)
     local class=catalog.selectedClass()
     local index=catalog.classIndex[class] or 0
     filter("Class",catalog.classNames[index] or "All classes",function(button)
@@ -514,7 +515,10 @@ local function context(v)
     elseif kind=="result" then ctx.battle=entry
     elseif kind=="live" then
         ctx.battle=entry
-        if screen.page=="home" then ctx.composition=I.teamSummary(entry) end
+        if screen.page=="home" then
+            ctx.composition=I.teamSummary(entry)
+            ctx.events=timeline(v,entry,3)
+        end
         ctx.stats,ctx.honor,ctx.rp=I.battleStats(entry)
         -- Use the HUD's objective model. Dashboard views never receive
         -- protected report/callout binders, which belong to the HUD only.
@@ -596,11 +600,17 @@ function I.draw(f,v)
     f.ui:finish()
     if not searchVisible then W.search:Hide() end
     I.activityKind=v.context and not v.offline and v.context.kind or nil
+    if I.activityKind=="live" and screen.page=="home" then
+        I.liveRows,I.liveDeaths,I.liveHonor,I.liveRP=P.teamRows,P.d.live.observedDeaths,P.earned,P.earnedRP
+    else I.liveRows=nil end
     I.revision,I.worldRevision=A.detailRevision,W.revision
 end
 function I.changed()
     if I.activityKind and (screen.page=="home" or screen.page=="maps") then
-        local kind=I.activity()
+        local kind,entry=I.activity()
+        -- A batched score or currency event can arrive in the same second as the clock tick.
+        if kind=="live" and screen.page=="home" and (I.liveRows~=P.teamRows or
+            I.liveDeaths~=entry.observedDeaths or I.liveHonor~=P.earned or I.liveRP~=P.earnedRP) then return true end
         if kind~=I.activityKind or ((kind=="live" or kind=="queue") and time()>P.last) then return true end
     end
     return time()-P.last>=4 or I.revision~=A.detailRevision or screen.page=="world" and I.worldRevision~=W.revision

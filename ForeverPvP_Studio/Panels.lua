@@ -53,9 +53,13 @@ local function live(c,h,y)
             c.fitHudText(c:label(x+29,top,split-34,35,n.name,14),14,n.short)
             fit(c,x+split,top,dx-split-52,35,n.status,13,tint,"RIGHT")
         else
-            c:rect(x+3,top+5,3,26,tint)
-            fit(c,x+10,top,dx-59,18,dx<210 and n.short or n.name,13)
-            fit(c,x+10,top+18,dx-59,16,n.status,12,tint)
+            local inset=10
+            if type(n.icon)=="table" and dx>=180 then
+                c:icon(n.icon,x+6,top+10,15,tint)
+                inset=27
+            else c:rect(x+3,top+5,3,26,tint) end
+            fit(c,x+inset,top,dx-inset-49,18,dx<210 and n.short or n.name,13)
+            fit(c,x+inset,top+18,dx-inset-49,16,n.status,12,tint)
         end
         if n.timer then c:bar(x+5,top+32,dx-56,3,n.pct,tint) end
         if not h.preview then n.bind(x,top,dx-2,35) end
@@ -99,7 +103,8 @@ function D.hud(c,h)
         for i,k in ipairs(h.stats) do
             local x=5+(i-1)*step
             fit(c,x+2,y,step-4,22,k.label,13,"dim","CENTER")
-            fit(c,x+2,y+22,step-4,24,k.value,15,nil,"CENTER")
+            local label=fit(c,x+2,y+22,step-4,24,k.value,15,nil,"CENTER")
+            if k.paint then k.paint(label) end
         end
         y=y+51
     end

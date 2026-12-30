@@ -163,10 +163,56 @@ local function labelFor(text)
     error("Missing label "..text)
 end
 
+local function checkLiveUpdates(m)
+    local direct,indexed,secret=C_PvP.GetScoreInfoByPlayerGuid,C_PvP.GetScoreInfo,issecretvalue
+    local getCurrency=C_CurrencyInfo.GetCurrencyInfo
+    local row={guid="ID",faction=1,killingBlows=3,honorableKills=17,damageDone=8341,healingDone=0}
+    C_PvP.GetScoreInfoByPlayerGuid=function() return row end
+    C_PvP.GetScoreInfo=function() return row end
+    m.at,m.startedAt,m.engaged=time()-720,time()-720,true
+    local oldHonor,oldRP=P.d.honor,P.d.rp
+    local oldCurrencyGain=P.currencyGain
+    m.gainSession,m.startEarned,m.startGain=P.start,P.earned,P.earnedRP
+    m.events={{at=time()-30,text="Old event"},{at=time()-25,text="Farm captured"},
+        {at=time()-15,text="Mine captured"},{at=time()-10,text="Stables defended"}}
+    event("UPDATE_BATTLEFIELD_SCORE")
+    labelFor("8,341")
+    labelFor("11:50")
+    assert(labelFor("Stables defended").y>labelFor("Farm captured").y)
+    assert(model.context.stats[5].value=="0" and model.context.rp==0)
+    -- Same clock tick, but a new score. Simulate a numeric display-only
+    -- field. Only a text region may receive it, never the saved match.
+    issecretvalue=function(x) return x==98765 or secret(x) end
+    row.damageDone,row.honorableKills=98765,21
+    event("UPDATE_BATTLEFIELD_SCORE")
+    assert(model.context.stats[2].value=="21" and m.damageDone==8341)
+    assert(labelFor("98765").font==19)
+    local refused={SetFormattedText=function() error("display restricted") end}
+    assert(model.context.stats[4].paint(refused)==false)
+    row.damageDone=17777
+    event("UPDATE_BATTLEFIELD_SCORE")
+    assert(m.damageDone==17777 and not model.context.stats[4].paint)
+    labelFor("17,777")
+    event("PLAYER_DEAD")
+    assert(model.context.stats[3].value=="3")
+    C_CurrencyInfo.GetCurrencyInfo=function(id)
+        return {quantity=getCurrency(id).quantity+(id==1792 and 27 or id==3468 and 13 or 0)}
+    end
+    event("CURRENCY_DISPLAY_UPDATE")
+    assert(model.context.honor==27 and model.context.rp==13 and m.rp==nil)
+    C_CurrencyInfo.GetCurrencyInfo=getCurrency
+    C_PvP.GetScoreInfoByPlayerGuid,C_PvP.GetScoreInfo,issecretvalue=direct,indexed,secret
+    event("CURRENCY_DISPLAY_UPDATE")
+    P.earned,P.earnedRP,P.currencyGain=m.startEarned,m.startGain,oldCurrencyGain
+    P.d.honor,P.d.rp=oldHonor,oldRP
+    P.teamMatch,P.teamRows=nil,nil
+end
+
 local function checkLive(live,scene)
     -- The prior battleground's scoreboard must not leak into a new match.
-    local statsTop=-labelFor("KB").y
-    assert(statsTop>192 and statsTop+60 < -labelFor("Team composition").y)
+    local title=labelFor("Final blows")
+    assert(title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
+    assert(labelFor("Rank points").y==title.y and labelFor("Honor kills").y==title.y)
     labelFor("Warrior")
     local empty=model.context.composition
     assert(empty.sides[1].total==0 and empty.classes[3].left=="—")
@@ -202,6 +248,7 @@ local function checkLive(live,scene)
         live.nodes[3].state="Neutral"
         P.refresh()
         assert(labelFor("Lumber Mill").x>570 and labelFor("Neutral").y==labelFor("Lumber Mill").y)
+        checkLiveUpdates(live)
     elseif scene=="Pines" then
         assert(labelFor("Alliance flag").x<570 and labelFor("Horde flag").x>570)
         assert(labelFor("Taken by Horde").x<570 and labelFor("Taken by Alliance").x>570)
@@ -608,6 +655,15 @@ local function checkDesign(title)
     assert(#model.items==0)
     model.resetFilters()
     assert(#model.items>0)
+    click(780,100) -- Faction tab
+    assert(model.scope=="maps" and model.rewardScene==model.maps[1].scene)
+    for i,entry in ipairs(model.maps) do
+        click(878,100)
+        selectFilter(entry.name,model.maps[math.max(1,i-1)].name)
+        assert(model.rewardScene==entry.scene and #model.items>0)
+        assert(model.filters[1].label=="Class" and labelFor("Class").y==-156)
+        for _,f in ipairs(model.filters) do assert(f.label~="Source") end
+    end
     for _,entry in ipairs(model.maps) do
         model.rewards("maps",entry)
         assert(#model.items>0,entry.name)
@@ -672,6 +728,20 @@ local function checkDesign(title)
         P.objectives.previewAnnouncements(live)
         P.d.live=live
         local native=title=="StudioDark"
+        if name=="Arathi Basin" then
+            P.iconMatch,P.mapIcons=live,{{file="Interface\\Minimap\\POIIcons",uv={0,.25,0,.25}}}
+            P.view=2
+            P.render()
+            local count=0
+            for _,texture in ipairs(P.hud.ui.pools.tex) do
+                if texture.visible and texture.texturePath==P.mapIcons[1].file then
+                    count=count+1
+                    assert(texture.uv[2]==.25 and texture.tint=="ffffff")
+                end
+            end
+            assert(count==(native and 2 or 1))
+            P.iconMatch,P.mapIcons=nil,nil
+        end
         local before
         for _,mode in ipairs({1,4,2}) do
             P.view=mode

@@ -16,6 +16,7 @@ function CreateColor(r,g,b,a) return {r,g,b,a} end
 function widget:SetScript(k,v) self.scripts[k]=v; if k=="OnEvent" and not _G.event then _G.event=function(...) v(self,...) end end end
 local buttons={}
 function widget:SetText(t) self.text=t; buttons[t]=self end
+function widget:SetFormattedText(format,value) self:SetText(string.format(format,value)) end
 function widget:GetTextColor() return unpack(self.textColor) end
 function widget:SetTextColor(r,g,b,a) self.textColor={r,g,b,a or 1}; self.rgb=string.format("%02x%02x%02x",r*255,g*255,b*255) end
 function widget:GetText() return self.text end
@@ -3000,7 +3001,28 @@ send(live,"HORDE","Someone has assaulted the Stables!")
 live.poiOffset=0 -- alternate icon layout
 C_AreaPoiInfo.GetAreaPOIInfo=const({name="Stables",textureIndex=18})
 now=now+2
-event("AREA_POIS_UPDATED")
+do
+    local oldCoords,oldTexture=GetPOITextureCoords,C_Texture
+    GetPOITextureCoords=function(i) if i==18 then return .25,.5,.75,1 end end
+    event("AREA_POIS_UPDATED")
+    local h={mode="Objectives"}
+    O.describe(nil,live,h)
+    local icon=h.nodes[1].icon
+    assert(icon.file=="Interface\\Minimap\\POIIcons" and icon.uv[1]==.25 and icon.uv[4]==1)
+    local ui=P.UI.canvas(CreateFrame())
+    ui:begin()
+    local t=ui:icon(icon,6,6,15,"blue")
+    assert(t.texturePath==icon.file and t.uv[3]==.75 and t.tint=="ffffff")
+    C_Texture={GetAtlasInfo=function(name) if name=="test-stable" then return {} end end}
+    local atlas=P.UI.mapIcon("test-stable",18)
+    assert(atlas.atlas=="test-stable" and not atlas.file)
+    assert(not P.UI.mapIcon("missing",900))
+    ui:finish()
+    GetPOITextureCoords,C_Texture=oldCoords,oldTexture
+    event("AREA_POIS_UPDATED")
+    O.describe(nil,live,h)
+    assert(h.nodes[1].icon=="Stable")
+end
 assert(live.nodes[1].state=="Alliance" and not live.nodes[1].ends)
 live.poiOffset=nil
 -- Replay Forever's short Mine messages and a texture-only Classic client.

@@ -135,19 +135,21 @@ function modes.result(c,v)
 end
 local function teamSummary(c,ctx)
     local teams=ctx.composition
-    frame(c,934,310,366,442)
-    c:label(954,322,326,36,"Team composition",19)
+    frame(c,934,300,366,452)
+    c:label(954,312,326,36,"Team composition",19)
+    rule(c,954,354,326)
+    c:rect(1117,368,1,42,"line")
     for i,side in ipairs(teams.sides) do
         local x=954+(i-1)*180
-        c:label(x,366,104,26,side.label,16,side.tint)
-        right(c,x+108,366,38,26,side.total>0 and side.total or "—",17)
-        c:label(x,392,146,22,"Avg. rank   "..side.average,13,"dim")
+        c:label(x,364,104,26,side.label,15,side.tint)
+        right(c,x+108,364,38,26,side.total>0 and side.total or "—",16)
+        c:label(x,390,146,22,"Avg. rank   "..side.average,13,"dim")
     end
     for i,k in ipairs(teams.classes) do
         local y=422+(i-1)*35
         rule(c,954,y,326)
         mid(c,954,y,30,35,k.left,15,k.left==0 and "dim" or "blue")
-        mid(c,1063,y,108,35,k.label,15)
+        mid(c,1063,y,108,35,k.label,14,"sub")
         mid(c,1250,y,30,35,k.right,15,k.right==0 and "dim" or "red")
         -- Mirror the bars around the class name on one scale for both teams.
         local left=floor(68*(tonumber(k.left) or 0)/teams.peak)
@@ -176,7 +178,7 @@ local function objective(c,n,x,y,w,h)
         tint="timerGold"
         if n.timer then status="Contested   "..status end
     elseif n.state=="Dropped" and n.timer then status="Dropped   "..status end
-    local compact=h<50 and #status>11
+    local compact=h<40 and #status>11
     local split=w-(compact and 114 or #status>11 and 137 or 95)
     local size=(h<34 or compact) and 14 or 15
     c:icon(n.icon,x,y+floor((h-18)/2),18,tint)
@@ -184,6 +186,21 @@ local function objective(c,n,x,y,w,h)
     c.fitHudText(label,size,n.short)
     c.fitHudText(right(c,x+split,y,w-split,h,status,size-1,tint),size-1)
     if n.timer then c:bar(x,y+h-4,w,3,n.pct,tint) end
+end
+
+local function battleEvents(c,events)
+    c:label(236,598,680,43,"Battle events",19)
+    for i,event in ipairs(events) do
+        local y=641+(i-1)*37
+        rule(c,236,y,682)
+        c:label(240,y,86,37,event.when,14,"accent")
+        c:label(330,y,580,37,event.text,14,"sub")
+        c:hit(236,y,682,37,nil,event.text)
+    end
+    if #events==0 then
+        rule(c,236,641,682)
+        c:label(240,641,674,37,"Waiting for a battleground announcement",14,"dim")
+    end
 end
 
 local function objectives(c,ctx)
@@ -201,48 +218,61 @@ local function objectives(c,ctx)
         list[#list+1]=n
     end
     local rows=math.max(1,#columns.Alliance,#columns.Horde)
-    local step=min(60,floor(350/rows))
+    local scene=ctx.map and ctx.map.scene
+    local resource=scene=="Basin" or scene=="Isles"
+    local height=resource and 288 or 452
+    local step=min(54,floor((height-84)/rows))
     for i,score in ipairs(ctx.scores) do
-        local x=236+(i-1)*348
-        frame(c,x,310,334,442)
-        c:label(x+20,322,182,36,score.label,19,score.color)
-        right(c,x+206,322,108,36,score.value,24,score.color)
-        c:bar(x+20,368,294,6,score.pct,score.color)
+        local x=236+(i-1)*349
+        frame(c,x,300,333,height)
+        c:label(x+20,312,182,36,score.label,19,score.color)
+        right(c,x+205,312,108,36,score.value,20,score.color)
+        c:bar(x+20,354,293,5,score.pct,score.color)
         local list=columns[score.label]
-        if ctx.map and ctx.map.scene=="Pines" and list[1] then
+        if scene=="Pines" and list[1] then
             flag(c,list[1],x,score,ctx.scores[3-i])
         elseif #list==0 then
-            mid(c,x+20,388,294,350,#ctx.nodes==0 and "Waiting for objectives" or "No objectives held",15,"dim")
+            mid(c,x+20,372,293,height-84,#ctx.nodes==0 and "Waiting for objectives" or "No objectives held",15,"dim")
         else
             for j,n in ipairs(list) do
-                local y=388+(j-1)*step
-                if j>1 then rule(c,x+20,y,294) end
-                objective(c,n,x+20,y,294,step)
+                local y=372+(j-1)*step
+                if j>1 then rule(c,x+20,y,293) end
+                objective(c,n,x+20,y,293,step)
             end
         end
     end
+    if resource then battleEvents(c,ctx.events) end
 end
 
 local function live(c,v)
     local ctx=v.context
     local m=ctx.battle
     U.cover(c,ctx.map,236,84,1064,108,10)
-    c:rect(236,84,1064,108,"dark",-4,.45)
-    c:art("MapFade",236,84,800,108,"0B1230",-3,.94):SetTexCoord(1,0,0,1)
-    c:label(264,102,148,24,"LIVE    /    "..v.clock(m.duration),13,"sky","LEFT",true)
-    if ctx.estimate then c:label(428,102,648,24,ctx.estimate,15,"white","LEFT",true) end
-    c:label(262,128,815,44,m.map,30,"white","LEFT",true)
-    button(c,1110,119,162,"Back to battle",v.close,true,nil,38)
-    frame(c,236,208,1064,86)
-    local function stat(i,label,value,tint)
+    c:rect(236,84,1064,108,"dark",-4,.32)
+    c:art("MapFade",236,84,900,108,"0B1230",-3,.97):SetTexCoord(1,0,0,1)
+    c.fitHudText(c:label(262,100,812,42,m.map,28,"white","LEFT",true),28)
+    c:icon("Clock",264,153,15,"sky")
+    local detail=v.clock(m.duration).." elapsed"
+    if ctx.estimate then detail=detail.."     /     "..ctx.estimate end
+    c.fitHudText(c:label(288,147,786,26,detail,15,"sky","LEFT",true),15)
+    button(c,1110,121,162,"Back to battle",v.close,true)
+
+    -- Match the value-first hierarchy on the Now battleground cards.
+    frame(c,236,208,1064,76)
+    local function stat(i,title,value,tint,paint)
         local x=236+(i-1)*152
-        if i>1 then c:rect(x,227,1,48,"line") end
-        mid(c,x+8,224,136,22,label,14,"dim")
-        U.fit(c,x+8,246,136,32,value,21,tint,"CENTER")
+        if i>1 then c:rect(x,224,1,44,"line") end
+        local label=U.fit(c,x+8,221,136,26,value,19,tint,"CENTER")
+        if paint then paint(label) end
+        mid(c,x+8,249,136,20,title,13,"dim")
     end
-    for i,s in ipairs(ctx.stats) do stat(i,s.label,s.value) end
+    for i,s in ipairs(ctx.stats) do
+        stat(i,i==1 and "Final blows" or i==2 and "Honor kills" or s.label,s.value,nil,s.paint)
+    end
     stat(6,"Honor",v.digits(ctx.honor),"gold")
-    stat(7,"RP",v.digits(ctx.rp),"accent")
+    stat(7,"Rank points",v.digits(ctx.rp),"accent")
+    c:hit(236,208,760,76,nil,"Personal scoreboard • A dash means WoW has not supplied a displayable value.")
+    c:hit(996,208,304,76,nil,"Honor and rank points gained since entry. The final payout may arrive after the battle.")
     objectives(c,ctx)
     teamSummary(c,ctx)
 end

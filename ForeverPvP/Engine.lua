@@ -286,9 +286,28 @@ local function begin(map,id)
 end
 
 local keys={"name","classToken","faction","killingBlows","honorableKills","deaths","damageDone","healingDone","honorGained"}
-local function snapshot(row,dest,personalMatch)
-    if not row then return end
-    for _,k in ipairs(keys) do dest[k]=field(row,k) or dest[k] end
+-- Some live scoreboard fields can be displayed by a FontString but cannot
+-- be read, compared, formatted by the addon or written to SavedVariables.
+local displayScores
+local combatKeys={killingBlows=true,honorableKills=true,deaths=true,damageDone=true,healingDone=true}
+function P.paintLiveScore(m,key,label)
+    if m~=P.d.live or m~=P.teamMatch or not displayScores or not issecretvalue then return end
+    local value=displayScores[key]
+    if issecretvalue(value) then
+        -- Leave the normal fallback in place on clients that disallow display.
+        return pcall(label.SetFormattedText,label,"%d",value)
+    end
+end
+local function snapshot(row,dest,personalMatch,livePlayer)
+    if type(row)~="table" or not clean(row) then return end
+    for _,k in ipairs(keys) do
+        local value=row[k]
+        if issecretvalue and issecretvalue(value) then
+            if livePlayer and combatKeys[k] and type(value)=="number" then displayScores[k]=value end
+        else
+            dest[k]=clean(value) or dest[k]
+        end
+    end
     local stats=field(row,"stats")
     if stats then
         dest.stats=dest.stats or {}
@@ -322,6 +341,8 @@ end
 local function battlefield(m)
     metrics.scans=metrics.scans+1
     local poi=C_AreaPoiInfo
+    local icons={}
+    P.iconMatch,P.mapIcons=m,icons
     if not poi then return end
     local scene=P.objectives.scene(m.map)
     local map=read(C_Map.GetBestMapForUnit,"player")
@@ -334,15 +355,19 @@ local function battlefield(m)
         local id=field(ids,i)
         if not id then break end
         local assault=scene=="Frost" and P.objectives.avAssault(id)
+        local info=read(poi.GetAreaPOIInfo,map,id)
+        local name,atlas=field(info,"name"),field(info,"atlasName")
+        local texture=field(info,"textureIndex")
+        local index=assault and assault.index or name and P.objectives.pointIndex(scene,name:lower())
+        if index and (assault or not icons[index]) then
+            icons[index]=P.UI.mapIcon(atlas,texture,field(info,"isObjectIcon"))
+        end
         if assault then
             local remaining=read(poi.GetAreaPOISecondsLeft,id)
             list[#list+1]={name=assault.name,conflictID=id,side=assault.side,state="Contested",
                 remaining=type(remaining)=="number" and remaining or nil}
         else
-            local info=read(poi.GetAreaPOIInfo,map,id)
-            local name,atlas=field(info,"name"),field(info,"atlasName")
             local desc=field(info,"description")
-            local texture=field(info,"textureIndex")
             if name and (atlas or desc or texture) then
                 local a=((desc or "").." "..(atlas or "")):lower()
                 local owner=(a:find("alliance") or a:find("allianz")) and "Alliance" or a:find("horde") and "Horde"
@@ -419,7 +444,8 @@ local function personal(m,final,updated)
     local player={}
     -- The initial cached scoreboard can belong to the previous battle.
     local collect=(final or updated or m.scoreEvent) and m
-    snapshot(direct,player,collect)
+    displayScores=not final and {} or nil
+    snapshot(direct,player,collect,not final)
     local rows,counts={},{}
     local roster=not final and {}
     local name=read(UnitName,"player")
@@ -445,7 +471,7 @@ local function personal(m,final,updated)
             end
             if own or final then
                 local r={}
-                snapshot(row,r,own and collect)
+                snapshot(row,r,own and collect,own and not final)
                 if final and next(r) then rows[#rows+1]=r end
                 if own then
                     -- The two views of the scoreboard can refresh out of order.
@@ -586,6 +612,7 @@ local function finish(winner,elapsed,abandoned)
         P.completed,pendingReward=m,m
     end
     d.live=nil
+    P.iconMatch,P.mapIcons,displayScores=nil,nil,nil
     bounded(d.matches,m,2000)
     local older=d.matches[#d.matches-100]
     if older then older.rows=nil end
@@ -681,7 +708,7 @@ function P.tick()
     logMinute()
     wallet()
     sync()
-    if P.teamMatch~=P.d.live then P.teamMatch,P.teamRows=nil,nil end
+    if P.teamMatch~=P.d.live then P.teamMatch,P.teamRows,displayScores=nil,nil,nil end
     checkIdle(P.d.live)
     refreshResultRP()
     queue()
@@ -855,11 +882,12 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         if P.d.live then started(P.d.live); P.render() end
     elseif event=="PLAYER_ENTERING_WORLD" then P.tick()
     elseif event=="CURRENCY_DISPLAY_UPDATE" then
+        local honor,rp=P.earned,P.earnedRP
         wallet()
-        if refreshResultRP() then P.render() end
+        if refreshResultRP() or m and (honor~=P.earned or rp~=P.earnedRP) then P.render() end
     elseif event=="UPDATE_BATTLEFIELD_STATUS" then queue()
     elseif event=="PLAYER_DEAD" then
-        if m then m.observedDeaths=m.observedDeaths+1
+        if m then m.observedDeaths=m.observedDeaths+1; P.render()
         else P.world.onDeath() end
     elseif (event=="CHAT_MSG_MONSTER_YELL" or event=="CHAT_MSG_RAID_BOSS_EMOTE") and m and clean(a) and P.objectives.scene(m.map)=="Frost" then
         if P.objectives.message(m,event,a) then schedule(m,"chat") end
