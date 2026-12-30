@@ -697,7 +697,7 @@ local factionSky={[1]="AllianceSky",[0]="HordeSky"}
 local function drawCalls(ui,m)
     local height=O.drawAnnouncements(ui,m,0,true)
     if height==0 and (m.layout or P.cfg.showAnnouncements~=false and not P.cfg.alertHideEmpty) then
-        if P.design then return O.designAlertHeader(ui,0,true,0) end
+        if P.hudDesign then return O.designAlertHeader(ui,0,true,0) end
         height=O.announcementHeaderHeight
         ui:card(0,0,ui.panelWidth,height)
         O.announcementHeader(ui,0,true)
@@ -800,7 +800,7 @@ local function designHUD(c,m,cfg,h)
         if h.kind~="live" then return y end
         return O.inlineAnnouncements(c,m,y,y)
     end
-    return P.design.hud(c,h)
+    return P.hudDesign.hud(c,h)
 end
 local hud
 local function drawHUD(c,m,mode,cfg)
@@ -835,7 +835,7 @@ local function drawHUD(c,m,mode,cfg)
         end
     end
     local function switch()
-        if live and P.design and O.callsActive() and read(InCombatLockdown) then
+        if live and P.hudDesign and O.callsActive() and read(InCombatLockdown) then
             print("Forever PvP • Change your view after combat so the callout buttons can move.")
             return
         end
@@ -847,15 +847,17 @@ local function drawHUD(c,m,mode,cfg)
         end
         hud()
     end
-    if P.design then
+    if P.hudDesign then
         local h={w=c.panelWidth,title=title,kind=live and "live" or m and "result" or "idle",
             scene=m and scenic(title) or factionSky[d.team] or "Dusk",small=small,mode=L.views[mode],
             timer=timer or clock(m and m.duration or duel and time()-duel or time()-P.start),tint=tint or "mint",
             cycle=switch,teams=openTeams,open=P.openHome,dismiss=dismissSummary,preview=c.readOnly}
-        if P.design.contextual and not m then h.activity=I.activity() end
+        if P.hudDesign.contextual and not m then h.activity=I.activity() end
         return designHUD(c,m,cfg,h)
     end
-    if m then c:art(scenic(title),0,0,c.panelWidth,headerHeight,"white",-6)
+    if m and P.design and P.design.hudBackdrop then
+        P.design.hudBackdrop(c,scenic(title),headerHeight)
+    elseif m then c:art(scenic(title),0,0,c.panelWidth,headerHeight,"white",-6)
     else
         local sky=factionSky[d.team]
         local art=c:art(sky or "Watch",0,0,c.panelWidth,headerHeight,"white",-7)

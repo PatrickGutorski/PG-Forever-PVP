@@ -38,6 +38,8 @@ function P.background(texture,key)
 end
 local function activate(choice)
     P.design=choice~=original and choice or nil
+    -- A workspace can keep the core battle, alert and threat panels together.
+    P.hudDesign=P.design and not choice.originalHUD and choice or nil
     UI.palette,UI.font=choice.palette,choice.font
     for texture,key in pairs(backgrounds) do texture:SetColorTexture(UI.rgb(key)) end
     if P.copy then

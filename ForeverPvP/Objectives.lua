@@ -1756,7 +1756,7 @@ function O.designAlertHeader(c,y,compact,count)
         if P.window:IsShown() then P.refresh() end
         P.render()
     end
-    return P.design.panel(c,{title="Battle Alerts",count=count,x=inset,y=y,w=c.panelWidth-2*inset,
+    return P.hudDesign.panel(c,{title="Battle Alerts",count=count,x=inset,y=y,w=c.panelWidth-2*inset,
         muted=P.announcementsMuted(),toggle=not c.readOnly and toggle or nil})
 end
 function O.drawAnnouncements(c,m,y,compact)
@@ -1771,7 +1771,7 @@ function O.drawAnnouncements(c,m,y,compact)
     if list then
         for i=#list,1,-1 do if list[i].hidden then table.remove(list,i) end end
     end
-    if P.design then
+    if P.hudDesign then
         local count=list and #list or 0
         if count==0 and (compact or m.layout or P.cfg.alertHideEmpty) then return y end
         local inset=compact and 0 or panelInset
@@ -1780,7 +1780,7 @@ function O.drawAnnouncements(c,m,y,compact)
             local r=list[i]
             local remaining=r.expires-now
             local name=r.name and not r.tag:match("^E?FC ") and (shortNames[r.name] or r.name) or ""
-            y=y+P.design.alert(c,{x=inset,y=y,w=c.panelWidth-2*inset,name=name,message=r.tag,tint=r.tint,
+            y=y+P.hudDesign.alert(c,{x=inset,y=y,w=c.panelWidth-2*inset,name=name,message=r.tag,tint=r.tint,
                 seconds=math.ceil(remaining),pct=remaining/lifetime,tip=r.name and r.name.." • "..r.tag or r.tag})
         end
         return y+(compact and 0 or 6)

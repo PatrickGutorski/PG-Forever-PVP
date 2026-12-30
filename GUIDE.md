@@ -34,7 +34,7 @@ With the [optional folders installed](INSTALL.md#optional-interface-designs), Sh
 | `/fpvp ui rival` | Click a bar on **Profile** to open its battle. In **Battles**, choose **A** and **B** on two rows to compare results. Click either map in **Head to head** for its full report. |
 | `/fpvp ui signal` | Select **Honor / hour**, **RP / hour**, **Win rate** or **Avg. queue**. Click a chart point to open its scoreboard. In **Match log**, select a row to inspect the match alongside the list or right-click for the scoreboard. |
 | `/fpvp ui studio` | On **Now**, select a battleground to feature its artwork, stats and recent matches. In **Library**, try **Covers**, **List** and **Board** with the same search. |
-| `/fpvp ui studiodark` | Use Studio with dark panels and Original’s fonts. Enable both Studio and Studio Dark. Switch back to light mode with `/fpvp ui studio`. |
+| `/fpvp ui studiodark` | Use Studio with dark panels and Original’s fonts, battle HUD, alerts and threat tracker. Enable both Studio and Studio Dark. Switch back to light mode with `/fpvp ui studio`. |
 | `/fpvp ui trophy` | Scroll the **Play** shelf with the mouse wheel or select a tile. Click the focused tile to open it. Right-click a battleground for its match history. |
 | `/fpvp ui warroom` | Select an objective on the **Tactical map** to inspect it. Click its latest message to cycle through reports. Right-click a point to open that map’s history. |
 | `/fpvp ui original` | Return to the original overview. |

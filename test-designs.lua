@@ -938,6 +938,38 @@ local function checkStudio()
     home()
     assert(model.s==s and model.context.kind=="field")
 end
+-- Compare the editor's actual HUD text and geometry with Original, allowing
+-- the artwork and palette to differ. Read-only canvases never bind secure slots.
+local function checkOriginalHUD(m,mode)
+    local c=P.layout.frames[1].ui
+    c.panelWidth=P.hud.ui.panelWidth
+    local function snapshot()
+        c:begin()
+        local height=P.layout.drawHUD(c,m,mode,P.cfg)
+        c.frame:SetSize(c.panelWidth,height)
+        c:finish()
+        local parts={height}
+        local labels=c.pools.text
+        for i=1,labels.used do
+            local t=labels[i]
+            parts[#parts+1]=table.concat({t.text,t.x,t.y,t.width,t.height,t.font},",")
+        end
+        return table.concat(parts,"/")
+    end
+    local design=P.design
+    assert(design.originalHUD and not P.hudDesign)
+    local dark=snapshot()
+    P.design=nil
+    assert(dark==snapshot(),"Studio Dark changed the original HUD layout")
+    P.design=design
+end
+local function hudTool(tip)
+    local hits=P.hud.ui.pools.hits
+    for i=1,hits.used do
+        if hits[i].tip==tip then return assert(hits[i].action) end
+    end
+    error("Missing HUD control "..tip)
+end
 local function checkDesign(title)
     cmd("ui "..title)
     assert(P.design.title==title and P.cfg.design==title:lower() and model.page=="home")
@@ -1069,21 +1101,38 @@ local function checkDesign(title)
         P.objectives.preview(live,name=="Darkspear Islands")
         P.objectives.previewAnnouncements(live)
         P.d.live=live
-        for _,mode in ipairs({1,4,2}) do P.view=mode; P.render() end
-        assert(hud.kind=="live" and #hud.nodes>0 and hud.stats[3].value=="2")
-        assert(#anchors==#hud.nodes)
-        local before=table.concat(anchors,"/")
+        local native=title=="StudioDark"
+        local before
+        for _,mode in ipairs({1,4,2}) do
+            P.view=mode
+            P.render()
+            if native then
+                checkOriginalHUD(live,mode)
+                local nextMode=P.layout.nextView(mode)
+                hudTool("Show "..P.layout.views[nextMode])()
+                assert(P.view==nextMode)
+            end
+        end
+        if native then
+            P.view=2
+            P.render()
+        else
+            assert(hud.kind=="live" and #hud.nodes>0 and hud.stats[3].value=="2")
+            assert(#anchors==#hud.nodes)
+            before=table.concat(anchors,"/")
+        end
         for _,n in ipairs(live.nodes) do
             n.ends,n.span,n.state,n.side=nil,nil,"Controlled","Horde"
         end
         live.bars=nil
         P.render()
-        assert(table.concat(anchors,"/")==before,"Callout buttons moved on an ownership change")
+        if native then checkOriginalHUD(live,2)
+        else assert(table.concat(anchors,"/")==before,"Callout buttons moved on an ownership change") end
         P.teamMatch,P.teamRows=live,{}
         for j=1,80 do
             P.teamRows[j]={side=j%2,name="Player"..j,class=j%3==0 and "MAGE" or "ROGUE",rank=j%14}
         end
-        hud.teams()
+        if native then hudTool("Team composition")() else hud.teams() end
         if teams.compact then teams.toggle() end
         assert(teams.sides[1].total==40 and #teams.sides[2].rows==42)
         teams.sides[1].rows[1].toggle()
@@ -1105,10 +1154,11 @@ local function checkDesign(title)
     P.summary=s.matches[1]
     P.view=3
     P.render()
-    assert(hud.kind=="result")
+    if title=="StudioDark" then checkOriginalHUD(P.summary,3) else assert(hud.kind=="result") end
     P.summary=nil
     P.render()
-    assert(hud.kind=="idle" and P.d==character and P.analytics.summary(5)==s and #character.matches==23)
+    if title=="StudioDark" then checkOriginalHUD(nil,1) else assert(hud.kind=="idle") end
+    assert(P.d==character and P.analytics.summary(5)==s and #character.matches==23)
     cmd("ui original")
     assert(not P.UI.font and not P.design and P.window.width==1196)
     cmd("gear")

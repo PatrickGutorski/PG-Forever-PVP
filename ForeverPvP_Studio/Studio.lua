@@ -38,16 +38,19 @@ local function corners(c,x,y,w,h,r,bg)
         art(c,"Corner",x+(w-r)*a,y+(h-r)*b,r,r,bg or "bg",-1):SetTexCoord(a,1-a,b,1-b)
     end
 end
-local crops={Frost={0,0,.194,"AV"},Basin={.5,0,.221,"AB"},Pines={0,.5,.255,"WG"},Isles={.5,.5,.198,"DI"}}
--- The portraits have a 2:3 aspect ratio in the source atlas. Keep the
--- lettering for full-height covers and frame the subject for landscape art.
+-- Portraits use the 2x2 cover sheet. Each panorama occupies one quarter
+-- of Rows vertically. Leave a gutter so adjacent scenes never bleed in.
+local crops={Frost={0,0,0,"AV"},Basin={.5,0,1,"AB"},Pines={0,.5,2,"WG"},Isles={.5,.5,3,"DI"}}
 local function cover(c,e,x,y,w,h,r,bg,full)
     local uv=e and crops[e.scene]
-    if uv then
-        local dx=full and .494 or min(.494,.252*1.5*w/h)
-        local dy=full and min(.494,.33*h/w) or dx*h/(1.5*w)
-        local l,t=uv[1]+.25-dx/2,uv[2]+(full and .002 or max(.126,min(.496-dy,uv[3]-dy/2)))
-        art(c,"Covers",x,y,w,h):SetTexCoord(l,l+dx,t,t+dy)
+    if uv and full then
+        local l,t=uv[1]+.003,uv[2]+.002
+        art(c,"Covers",x,y,w,h):SetTexCoord(l,l+.494,t,t+min(.494,.33*h/w))
+    elseif uv then
+        local dx=min(.99,.238*w/h)
+        local dy=dx*h/w
+        local center=uv[3]*.25+.125
+        art(c,"Rows",x,y,w,h,nil,-6):SetTexCoord(.5-dx/2,.5+dx/2,center-dy/2,center+dy/2)
     else art(c,"Dawn",x,y,w,h):SetTexCoord(.59,.99,.1,.9) end
     if r then corners(c,x,y,w,h,r,bg) end
 end

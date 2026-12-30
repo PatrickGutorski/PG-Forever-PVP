@@ -399,7 +399,7 @@ end
 
 local style=P.UI.hud
 local function enemyHeader(ui,w,count)
-    if P.design then return P.design.panel(ui,{title="Threat Tracker",x=0,y=0,w=w,count=count}) end
+    if P.hudDesign then return P.hudDesign.panel(ui,{title="Threat Tracker",x=0,y=0,w=w,count=count}) end
     return ui:panelHeader(0,w,P.UI.panelIcons[3],"Threat Tracker",count>0 and count or "")
 end
 
@@ -409,7 +409,7 @@ local function row(ui,e,y,w,preview,active,assignedName)
     local age=math.max(0,now-e.at)
     local selected=preview and e.selected or e.guid and e.guid==W.units.target
     local name
-    if P.design then
+    if P.hudDesign then
         local playerLevel=P.read(UnitLevel,"player")
         local danger=playerLevel and playerLevel>0 and e.level and e.level>playerLevel+2
         local kit=preview and e.samplePing or pingKit(e)
@@ -417,7 +417,7 @@ local function row(ui,e,y,w,preview,active,assignedName)
         if active and e.warning and now-e.warned<15 then
             warning=e.warning.." "..(15-now+e.warned).."s"
         end
-        h,name=P.design.threat(ui,{x=0,y=y,w=w,name=assignedName or e.name,color=color(e),age=age,
+        h,name=P.hudDesign.threat(ui,{x=0,y=y,w=w,name=assignedName or e.name,color=color(e),age=age,
             level=level(e),danger=danger,selected=selected,targeting=age==0 and e.targeting,active=active,
             reason=e.reason,warning=warning,ping=kit and (pingLabels[kit] or kit),class=e.class})
     else
