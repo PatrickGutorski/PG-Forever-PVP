@@ -36,7 +36,7 @@ During a battle, **Now** groups objectives by faction. Contested objectives appe
 
 On **Now**, battleground cards show games, wins, win rate, honor and RP per hour of battle time, and reputation progress. **Compare maps** also shows queue times and marks. Toggle **Including queues** there to change the comparison rates.
 
-On **Now**, select a featured map again for details or right-click for history. Choose **Battlegrounds** under **Battles** to compare maps or open their reports. **History** groups Library and Bookmarks. **Season** groups Progress, Weekly quests, Rewards and Wishlist. Use the bookmark beside any match to save it to **Bookmarks**.
+On **Now**, select a featured map again for details or right-click for history. **Quick Launch** opens the latest report for a map. Right-click that shortcut for map details. Use the bookmark beside any match to save it to **Bookmarks**.
 
 Studio and Studio Dark use Original’s game fonts. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from **Sort by**. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
