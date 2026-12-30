@@ -131,8 +131,49 @@ local function inspectMatch()
     assert(model.page=="history")
     home()
 end
+local function checkCards(compare)
+    local labels=P.window.ui.pools.text
+    for i,e in ipairs(model.maps) do
+        local x=236+(i-1)*270
+        local function expect(text)
+            for j=1,labels.used do
+                local l=labels[j]
+                if l.x>=x and l.x<x+254 and -l.y>=464 and -l.y<594 and l.text==text then return end
+            end
+            error(e.name.." missing "..text)
+        end
+        if e.games>0 then
+            expect("Games"); expect(model.digits(e.games))
+            expect("Wins"); expect(model.digits(e.wins))
+            expect("Win rate"); expect(e.rate)
+        else expect("No games played") end
+        local pace=compare and e.rates or e.summary
+        if pace.hour then expect(model.digits(pace.hour).." honor/h") end
+        if pace.rpHour then expect(model.digits(pace.rpHour).." RP/h") end
+        if not pace.hour and not pace.rpHour then expect("No timed battles") end
+        if e.rep then
+            expect(e.tier); expect(e.amount or "Maximum standing")
+            expect(string.format("%.1f%%",e.rep*100))
+            if e.summary.repGained then expect("+"..model.digits(e.summary.repGained).." rep") end
+        else expect("Reputation unavailable") end
+    end
+end
 local function checkStudio()
     local s=model.s
+    local oldRep=P.reputationInfo
+    P.reputationInfo=function(scene)
+        if scene=="Basin" then return "Faction",6,0,12000,3000 end
+        if scene=="Frost" then return "Faction",8 end
+    end
+    home()
+    checkCards(false)
+    click(1190,389)
+    checkCards(true)
+    model.toggleQueue()
+    checkCards(true)
+    model.toggleQueue()
+    P.reputationInfo=oldRep
+    home()
     local getZone,queues,prior=GetRealZoneText,P.queues,character.gearFilters
     click(570,474) -- Spotlight Arathi Basin
     assert(model.view.pick==2)
@@ -468,7 +509,7 @@ local function checkDesign(title)
     print(title.." passed")
 end
 
-for _,name in ipairs(names) do cmd("ui "..name); explore(); assert(model.s.n==0) end
+for _,name in ipairs(names) do cmd("ui "..name); explore(); assert(model.s.n==0); checkCards(false) end
 cmd("ui original")
 fixture()
 for _,name in ipairs(names) do checkDesign(name) end

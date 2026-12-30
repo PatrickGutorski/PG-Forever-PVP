@@ -22,7 +22,7 @@ local function nextUp(c,v)
     step(221,"Season",current and current.title or "Weekly quests",
         current and current.status.."    •    "..current.reward or v.questSummary,function() v.go("quests") end,v.questSummary)
     rule(c,998,281,279)
-    step(295,"Bolt","Best honor per hour",v.bestHonor,function() v.map() end,
+    step(295,"Bolt",v.queued and "Best honor/h incl. queues" or "Best honor per hour",v.bestHonor,function() v.map() end,
         v.periods[v.period].." • "..(v.queued and "Including queues" or "Play time only"))
 end
 
@@ -152,34 +152,80 @@ local function live(c,v)
     if #ctx.nodes==0 then U.empty(c,236,529,1064,"Waiting for objectives","The battle HUD will update as scores arrive.") end
 end
 
+-- Now uses battle time like Original. Compare Maps can include queue time.
+function U.mapStats(c,v,e,x,y,pace)
+    local function stat(dx,title,value,tint)
+        mid(c,x+dx,y+3,80,18,title,13,"dim")
+        mid(c,x+dx,y+21,80,22,value,16,tint)
+    end
+    if e.games>0 then
+        stat(7,"Games",v.digits(e.games))
+        stat(87,"Wins",v.digits(e.wins))
+        stat(167,"Win rate",e.rate,"mint")
+    else
+        mid(c,x,y,254,45,"No games played",14,"dim")
+    end
+    rule(c,x+12,y+46,230)
+    if pace.hour or pace.rpHour then
+        local function rate(dx,image,n,suffix,tint)
+            c:icon(image,x+dx,y+54,14,tint)
+            local label=c:label(x+dx+20,y+47,98,28,n and v.digits(n)..suffix or "—",13,tint)
+            c.fitHudText(label,13)
+        end
+        rate(14,"Honor",pace.hour," honor/h","gold")
+        rate(132,"Ranks",pace.rpHour," RP/h","mint")
+    else
+        mid(c,x,y+47,254,28,"No timed battles",13,"dim")
+    end
+    c:rect(x+1,y+75,252,55,"faint",-4)
+    if e.rep then
+        local gain=e.summary.repGained
+        c:label(x+12,y+77,122,22,e.tier,14,"violet")
+        if gain then right(c,x+134,y+77,108,22,"+"..v.digits(gain).." rep",13,"violet") end
+        c:bar(x+12,y+100,230,4,e.rep,"accent")
+        c:label(x+12,y+106,158,22,e.amount or "Maximum standing",13,"sub")
+        right(c,x+170,y+106,72,22,string.format("%.1f%%",e.rep*100),13,"sub")
+    else
+        mid(c,x,y+75,254,55,"Reputation unavailable",13,"dim")
+    end
+end
+
+function U.mapTip(v,e)
+    return e.name.."|n"..(e.lifetime and "Lifetime record" or v.periods[v.period])..
+        (e.detail and "|n"..e.detail or "")
+end
+
 function pages.home(c,v)
     local kind=v.context.kind
     if v.view.activity~=kind then v.view.pick,v.view.activity=nil,kind end
     if kind=="live" then return live(c,v) end
     local chosen=v.maps[v.view.pick]
     if chosen then focusMap(c,v,chosen) else modes[kind](c,v) end
-    c:label(236,375,467,44,"Battlegrounds",21)
-    right(c,999,375,276,44,"Compare maps",15,"accent")
-    c:icon("Right",1286,391,12,"accent")
-    c:hit(1110,378,190,39,function() v.map() end)
+    c:label(236,368,467,44,"Battlegrounds",21)
+    right(c,999,368,276,44,"Compare maps",15,"accent")
+    c:icon("Right",1286,384,12,"accent")
+    c:hit(1110,371,190,39,function() v.map() end)
     for i,e in ipairs(v.maps) do
         local x=236+(i-1)*270
         local on=chosen==e
-        U.cover(c,e,x,424,254,118,10)
-        if on then c:rect(x+5,539,244,3,"accent",-1) end
-        c:label(x,547,166,32,e.name,17,on and "accent" or "text")
-        right(c,x+166,547,87,32,e.summary.n>0 and e.summary.rate.." won" or "Explore",14,"dim")
-        c:hit(x,424,254,155,function(b)
+        frame(c,x,463,254,132,"card",on and "accent" or "track")
+        U.cover(c,e,x,414,254,50,8)
+        c:rect(x,414,254,50,"dark",-5,.48)
+        c:label(x+12,414,208,50,e.name,17,"white","LEFT",true)
+        c:icon(on and "Check" or "Right",x+226,432,14,"white")
+        if on then c:rect(x+3,461,248,3,"accent",-2) end
+        U.mapStats(c,v,e,x,464,e.summary)
+        c:hit(x,414,254,181,function(b)
             if b=="RightButton" then v.history(e)
             elseif on then v.map(e)
             else v.view.pick=i; v.refresh() end
-        end,"Feature "..e.name.."|nSelect again for details • Right-click for history")
+        end,U.mapTip(v,e).."|nRates exclude queues.|nSelect to feature • Select again for details • Right-click for history")
     end
     local matches=chosen and chosen.summary.matches or v.s.matches
-    c:label(236,584,735,45,chosen and chosen.name.."    /    Recent matches" or "Recent matches",21)
-    right(c,1088,584,187,45,"Open library",15,"accent")
-    c:icon("Right",1286,601,12,"accent")
-    c:hit(1100,586,200,40,function() v.history(chosen) end)
+    c:label(236,598,735,32,chosen and chosen.name.."    /    Recent matches" or "Recent matches",21)
+    right(c,1088,598,187,32,"Open library",15,"accent")
+    c:icon("Right",1286,608,12,"accent")
+    c:hit(1100,598,200,32,function() v.history(chosen) end)
     if #matches==0 then
         U.empty(c,236,659,1064,"No matches here yet","Complete a battle or choose a different period.")
     end

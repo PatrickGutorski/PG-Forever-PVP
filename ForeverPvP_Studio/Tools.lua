@@ -71,15 +71,15 @@ function pages.maps(c,v)
     for i,e in ipairs(v.maps) do
         local x=236+(i-1)*270
         cover(c,e,x,150,254,307,10,nil,true)
-        c:hit(x,150,254,307,function(b)
+        U.mapStats(c,v,e,x,464,e.rates)
+        c:hit(x,150,254,444,function(b)
             if b=="RightButton" then v.history(e) else v.map(e) end
-        end,"Map details • Right-click for history")
-        for j,k in ipairs({{"Win rate",e.rate},{"Honor / hour",v.digits(e.rates.hour)},{"RP / hour",v.digits(e.rates.rpHour)},
-            {"Average queue",e.queue},{"Marks",v.digits(e.marks)},{"Reputation",e.tier or "—"}}) do
-            local y=469+(j-1)*36
-            c:label(x+2,y,141,35,k[1],15,"dim")
-            right(c,x+144,y,108,35,k[2],16,j==2 and "accent" or "text")
-            rule(c,x,y+35,254)
+        end,U.mapTip(v,e).."|nMap details • Right-click for history")
+        for j,k in ipairs({{"Average queue",e.queue},{"Marks",v.digits(e.marks)}}) do
+            local y=602+(j-1)*43
+            c:label(x+2,y,141,42,k[1],15,"dim")
+            right(c,x+144,y,108,42,k[2],16)
+            rule(c,x,y+42,254)
         end
         button(c,x,710,122,"Reports",function() v.history(e) end)
         button(c,x+132,710,122,"Map details",function() v.map(e) end,true,e.detail)
