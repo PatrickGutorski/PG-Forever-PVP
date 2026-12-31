@@ -149,6 +149,19 @@ local function labelFor(text,minX)
     error("Missing label "..text)
 end
 
+local function navLabel(title)
+    local labels=P.window.ui.pools.text
+    for i=1,labels.used do
+        local l=labels[i]
+        if l.x==51 and l.text==title then return l end
+    end
+    error("Missing sidebar link "..title)
+end
+local function clickNav(title)
+    local label=navLabel(title)
+    click(label.x+8,-label.y+label.height/2)
+end
+
 local function checkLiveUpdates(m)
     local direct,indexed,secret=C_PvP.GetScoreInfoByPlayerGuid,C_PvP.GetScoreInfo,issecretvalue
     local getCurrency=C_CurrencyInfo.GetCurrencyInfo
@@ -190,7 +203,7 @@ local function checkLiveUpdates(m)
     model.go("quests")
     assert(not damage.visible and scores.used==0 and not model.context.stats)
     labelFor("Week 10")
-    click(95,204)
+    clickNav("Battlegrounds")
     assert(model.page=="maps" and not model.focus)
     event("UPDATE_BATTLEFIELD_SCORE")
     labelFor("Compare battlegrounds")
@@ -513,7 +526,20 @@ local function checkStudio()
     model.back()
     assert(model.view.pick==2)
     assert(not pcall(labelFor,"QUICK LAUNCH"))
-    click(95,204) -- Battlegrounds clears the featured map
+    local bottom=63
+    for _,group in ipairs({{"OVERVIEW","Now","Battlegrounds","World PvP"},{"MATCHES","Library","Bookmarks"},
+        {"GOALS","Progress","Weekly quests"},{"GEAR","Rewards","Wishlist"}}) do
+        local heading=labelFor(group[1])
+        assert(heading.x<208 and -heading.y>bottom)
+        bottom=-heading.y+heading.height
+        for i=2,#group do
+            local link=navLabel(group[i])
+            assert(-link.y>bottom)
+            bottom=-link.y+link.height
+        end
+    end
+    assert(-navLabel("Settings").y>bottom)
+    clickNav("Battlegrounds") -- Battlegrounds clears the featured map
     assert(model.page=="maps" and not model.focus)
     labelFor("Compare battlegrounds")
     click(570,425) -- Arathi Basin details
@@ -525,7 +551,7 @@ local function checkStudio()
     home()
     click(1285,650)
     assert(character.matches[23].bookmarked)
-    click(82,163)
+    clickNav("Bookmarks")
     assert(model.page=="history" and model.view.saved)
     checkMatchRow()
     click(650,99)
@@ -539,7 +565,7 @@ local function checkStudio()
     assert(not character.matches[23].bookmarked)
     model.back()
     assert(model.view.saved)
-    click(61,131) -- All matches
+    clickNav("Library") -- All matches
     assert(not model.view.saved)
     assert(P.world.search.font==15)
     assert(labelFor("All battlegrounds").y==labelFor("Reset filters").y)
@@ -666,7 +692,7 @@ local function checkStudio()
     P.summary=nil
     P.queues,GetRealZoneText=queues,getZone
     home()
-    click(86,318)
+    clickNav("World PvP")
     click(1031,358)
     assert(model.enemies[1].reason==model.reasons[1])
     local lastReason=labelFor(model.reasons[#model.reasons])
@@ -736,7 +762,7 @@ local function checkGearFilters()
             end
         end
     end
-    click(95,387)
+    clickNav("Rewards")
     verifyPage(false)
     choose("Class & specialization","Mage","Paladin • Holy")
     assert(character.gearFilters.spec=="Holy" and character.gearFilters.classIndex==8)
@@ -749,7 +775,7 @@ local function checkGearFilters()
     choose("Affordable","Off","On")
     local rewards=character.gearFilters
     assert(rewards.spec=="Shadow" and rewards.slot==14 and rewards.afford)
-    click(95,425)
+    clickNav("Wishlist")
     verifyPage(true)
     assert(character.wishlistFilters~=rewards)
     choose("Class & specialization","Mage","Druid • Feral")
@@ -757,12 +783,12 @@ local function checkGearFilters()
     choose("Unlocked","Off","On")
     local wishlist=character.wishlistFilters
     assert(wishlist.spec=="Feral" and wishlist.slot==2 and wishlist.unlocked and not wishlist.afford)
-    click(95,387)
+    clickNav("Rewards")
     labelFor("Priest • Shadow")
     labelFor("Weapons")
     click(1190,99)
     assert(not rewards.slot and not rewards.spec and not rewards.afford)
-    click(95,425)
+    clickNav("Wishlist")
     labelFor("Druid • Feral")
     labelFor("Head")
     choose("Class & specialization","Druid • Feral","All classes")

@@ -258,7 +258,12 @@ local function sidebar(c,v)
         fit(c,76,34,120,22,title,13,"sub")
         c:hit(54,33,142,26,v.back,"Back to previous view")
     end
-    local function nav(y,t,file,fn,on,count)
+    local y=74
+    local function section(label)
+        c:label(24,y,164,22,label,12,"dim")
+        y=y+29
+    end
+    local function item(t,file,fn,on,count)
         local color=on and "accent" or "sub"
         if on then c:card(11,y,185,35,"active",-5) end
         if file=="Bookmark" then art(c,file,24,y+10,14,15,color,1)
@@ -266,19 +271,32 @@ local function sidebar(c,v)
         fit(c,51,y,count and 85 or 136,35,t,15,color)
         if count then fit(c,137,y,49,35,count,13,on and "accent" or "dim","RIGHT") end
         c:hit(11,y,185,35,fn)
+        y=y+39
     end
+    section("OVERVIEW")
+    item("Now","Overview",function() v.go("home") end,p=="home")
+    item("Battlegrounds","Maps",function() v.map() end,p=="maps")
+    item("World PvP","Players",function() v.world(1) end,p=="world")
+
     local library=p=="history" or p=="match"
-    nav(73,"Now","Overview",function() v.go("home") end,p=="home")
-    nav(111,"Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
-    nav(149,"Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
-    nav(187,"Battlegrounds","Maps",function() v.map() end,p=="maps")
-    nav(225,"Progress","Ranks",function() v.records() end,p=="records")
-    nav(263,"Weekly quests","Field",function() v.go("quests") end,p=="quests")
-    nav(301,"World PvP","Players",function() v.world(1) end,p=="world")
-    rule(c,19,353,168)
-    nav(370,"Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
-    nav(408,"Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
-    nav(662,"Settings","Settings",function() v.settings(1) end,p=="settings")
+    y=y+18
+    section("MATCHES")
+    item("Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
+    item("Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
+
+    y=y+18
+    section("GOALS")
+    item("Progress","Ranks",function() v.records() end,p=="records")
+    item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
+
+    y=y+18
+    section("GEAR")
+    item("Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
+    item("Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
+
+    rule(c,19,652,168)
+    y=662
+    item("Settings","Settings",function() v.settings(1) end,p=="settings")
     rule(c,19,706,168)
     c:art("Disc",18,726,32,32,"active")
     c:icon("Characters",26,734,16,"accent"):SetDrawLayer("ARTWORK",2)
