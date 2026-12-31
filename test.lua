@@ -267,6 +267,11 @@ do
     P.cfg.mapViews,P.cfg.bgView=nil,initial
     P.nav[12].action()
     checkSettings("Battle Alerts  •  Panel","Watch","BattleAlerts",alerts)
+    assert(P.objectives.alertDuration()==10)
+    P.setting("30s")
+    assert(P.objectives.alertDuration()==30)
+    P.setting("10s")
+    assert(P.objectives.alertDuration()==10)
     assert(not P.cfg.buffReminder)
     P.setting("Announce missing buffs")
     assert(P.cfg.buffReminder)
@@ -3287,7 +3292,7 @@ do
     local start=GetTime and GetTime() or time()
     GetTime=function() return start+10 end
     P.render()
-    assert(sampleShown("5s",L.frames[2]) and not P.cfg.showAnnouncements)
+    assert(sampleShown("10s",L.frames[2]) and not P.cfg.showAnnouncements)
     GetTime=oldTime
     press("Cancel")
     P.nav[12].action()
@@ -3372,9 +3377,9 @@ do
     local labels=panel.ui.pools.text
     assert(labels[1].font==14 and labels[2].font==13 and labels[3].font==12 and labels[4].font==13 and labels[5].font==11)
     local arrival=GetTime and GetTime() or time()
-    GetTime=function() return arrival+4.9 end; P.render()
+    GetTime=function() return arrival+9.9 end; P.render()
     assert(panel.ui.pools.text.used==8 and panel.ui.pools.text[2].text=="2")
-    GetTime=function() return arrival+5 end; P.render()
+    GetTime=function() return arrival+10 end; P.render()
     GetTime=oldTime
     assert(panel.ui.pools.text.used==2 and panel.ui.pools.text[2].text=="0")
     cmd("testalert")
@@ -3385,7 +3390,7 @@ do
     GetTime=function() return arrival+10 end
     cmd("testalert")
     assert(panel:IsShown() and labels[3].text=="Farm" and labels[4].text=="3 Incoming")
-    GetTime=function() return arrival+15 end
+    GetTime=function() return arrival+20 end
     P.render()
     assert(not panel:IsShown() and not P.d.live)
     GetTime=oldTime
@@ -3465,11 +3470,11 @@ local function press(name,btn)
 end
 fixture("ab")
 assert(shown("1240") and shown("980") and shown("Win  07:36"))
-assert(announcementCount()==4 and alertShown("5s") and alertShown("3s") and alertShown("2s") and alertShown("1s"))
+assert(announcementCount()==4 and alertShown("10s") and alertShown("8s") and alertShown("7s") and alertShown("6s"))
 assert(alertShown("Battle Alerts") and alertShown("Battle started") and shown("Estimate"))
 assert(not alertShown("4 active") and not alertShown("Kira") and not alertShown("Thorn"))
 assert(alertShown("On my way") and alertShown("Battle started") and alertShown("Attack"))
-advance(1); P.render()
+advance(6); P.render()
 assert(announcementCount()==3 and not alertShown("Rowan") and alertShown("4s"))
 advance(3); P.render()
 assert(announcementCount()==1 and alertShown("1s") and alertShown("3 Incoming"))
@@ -3487,6 +3492,7 @@ end
 do
     local game,oldPing,n=P.d.live,P.ping,0
     P.ping=function() n=n+1 end
+    P.cfg.alertDuration=5
     P.cfg.alertHideEmpty=true
     P.render()
     assert(not alertShown("Battle Alerts"))
@@ -3519,7 +3525,16 @@ do
     assert(O.report(game,"On my way to Stables","Other"))
     P.render()
     assert(n==3 and announcementCount()==1 and alertShown("On my way") and alertShown("5s"))
+    P.cfg.alertDuration=30
+    advance(12); P.render()
+    assert(announcementCount()==1 and alertShown("18s"))
+    assert(O.report(game,"OMW ST","Scout"))
+    P.render()
+    assert(n==3 and announcementCount()==1 and alertShown("30s"))
+    advance(30); P.render()
+    assert(announcementCount()==0 and not alertShown("Battle Alerts"))
     P.cfg.alertHideEmpty=false
+    P.cfg.alertDuration=nil
     P.ping=oldPing
 end
 fixture("ab")
@@ -3836,6 +3851,7 @@ P.cfg.hudWidth=nil
 assert(choices[59].macrotext1=="/i Farm - 3 incoming" and choices[59].type1=="macro")
 assert(choices[62].macrotext1=="/i Farm clear")
 assert(choices[61].macrotext1=="/i Farm - 5+ incoming")
+P.cfg.alertDuration=5
 advance(6)
 cmd("testalert")
 assert(not alertShown("You") and alertShown("3 Incoming") and #messages==0 and announcementCount()==1)
@@ -3930,6 +3946,7 @@ advance(3); P.render()
 assert(announcementCount()==1 and alertShown("2s") and not alertShown("3 Incoming"))
 advance(2); P.render()
 assert(not alertShown("4 Incoming") and alertShown("Battle Alerts") and announcementCount()==0)
+P.cfg.alertDuration=nil
 locked=true
 match.nodes[1].state="Horde"
 P.render()

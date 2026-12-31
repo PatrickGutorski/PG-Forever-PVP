@@ -221,8 +221,8 @@ function pages.match(c,v)
         local key=p[3]
         local value=type(p[2])=="number" and v.digits(p[2]) or p[2] or "—"
         local tint=key and c.statColors[key] or "text"
-        if key then c:icon(c.statIcons[key],1010,y+12,14,tint) end
-        c:label(key and 1032 or 1010,y,key and 102 or 124,38,p[1],14,key and "sub" or "dim")
+        if key then U.statLabel(c,1010,y,124,38,key,p[1])
+        else c:label(1010,y,124,38,p[1],14,"dim") end
         fit(c,1142,y,138,38,value,15,value=="—" and "dim" or tint,"RIGHT")
     end
     fit(c,1010,601,270,27,"Hover for rewards and objectives",13,"dim")

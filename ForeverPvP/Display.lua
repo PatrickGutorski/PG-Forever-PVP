@@ -2274,9 +2274,8 @@ function G.panelSettings(group)
             end)).tip=map.." • Click to cycle HUD view"
         end
     elseif i==2 then
-        c:label(X+20,239,440,28,"Alert placement",14)
-        c:label(X+20,272,440,24,"Battle Alerts always use their own panel.",13,"sub")
-        c:label(X+20,300,440,24,"Move it or attach it to a panel edge in Edit HUD.",13,"sub")
+        choices(242,"Alert duration",O.alertDurations,O.alertDuration(),"alertDuration")
+        c:label(X+20,294,440,24,"Move or attach the separate alerts panel in Edit HUD.",13,"sub")
         c:art("Strip",X+20,339,440,1,"track")
         switch(X+20,350,440,"Open announcement ring on hover",cfg.ringHover==true,function()
             cfg.ringHover=not cfg.ringHover

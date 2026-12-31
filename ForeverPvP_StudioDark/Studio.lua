@@ -198,9 +198,9 @@ function U.map(v,m)
     for _,e in ipairs(v.maps) do if m and m.map==e.name then return e end end
 end
 function U.prefix(e) return e and crops[e.scene][4] or "BG" end
-function U.metric(c,x,y,w,k,val,tint)
-    fit(c,x,y,w,22,k,14,"dim")
-    fit(c,x,y+22,w,32,val,21,tint)
+function U.statLabel(c,x,y,w,h,key,title)
+    c:icon(c.statIcons[key],x,y+floor((h-14)/2),14,c.statColors[key])
+    fit(c,x+22,y,w-22,h,title,14,"sub")
 end
 -- Align missing quantities under the same mark in the price. Thumbnails
 -- leave the entire row available for the item and currency tooltip.

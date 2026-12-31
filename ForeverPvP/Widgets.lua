@@ -27,12 +27,13 @@ local palette={
 -- Use scoreboard field names for both standalone values and inline WoW color codes.
 UI.statColors={
     killingBlows="ff994d", honorableKills=palette.mint, deaths=palette.red,
-    damageDone=palette.blue, healingDone=palette.mint, honorGained=palette.gold, rp=palette.mint, repGained="d6baff"
+    damageDone=palette.blue, healingDone=palette.mint, honorGained=palette.gold, rp=palette.mint, repGained="d6baff",
+    games=palette.blue, wins=palette.mint, losses=palette.red, winRate=palette.mint, queue=palette.blue
 }
 UI.statIcons={
     killingBlows="Battle", honorableKills="Players", deaths="Close", damageDone="Battle",
     healingDone="Plus", honorGained="Honor", repGained="Ranks", rp="Ranks",
-    games="Battle", wins="Check", winRate="Ranks"
+    games="Battle", wins="Check", losses="Close", winRate="Ranks", queue="Clock"
 }
 local colors={}
 local function rgb(key)

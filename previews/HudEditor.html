@@ -403,7 +403,7 @@ const art = ['ab','av','wg','di'];
       const score=`<span class="score"><span class="blue">${[1240,486,2,1100][map]}</span><span class="meter"></span><span class="red">${[980,352,1,980][map]}</span></span>`;
       const objectives=flags[map].map((flag,i)=>row(flag,['Held','0:28','Lost'][i],['blue','gold','red'][i],'flag')).join('');
       const event=scene>=4&&scene<=7 ? 'Gates closed':alerts[map];
-      const alertList=row(event,'8s','gold')+row(scene===3?'Incoming ×3':'Rally at '+flags[map][0],'21s','blue');
+      const alertList=row(event,'10s','gold')+row(scene===3?'Incoming ×3':'Rally at '+flags[map][0],'8s','blue');
       const battle=scene===0?row('Honor','+380','gold'):scene<4?score+(scene>1?objectives:''):
         row(scenes[scene],['In queue','~1 min','0:45','0:08','0:45','0:20','+380 honor','+120 honor','+90 honor','—','Open world'][scene-4],'gold');
       const cards=[

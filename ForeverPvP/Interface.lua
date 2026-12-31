@@ -318,6 +318,9 @@ local function options(v)
             end)
         end
     elseif i==2 then
+        add("Alert duration","How long each battle alert stays visible.",P.objectives.alertDuration().."s",function(button)
+            cfg.alertDuration=P.objectives.alertDuration(button=="RightButton" and -1 or 1)
+        end)
         switch("ringHover","Open wheel on hover","Hover for half a second, or instantly in combat.")
         switch("wheelMouseOnly","Mouse-only wheel","Keep 1–5 and C free outside combat.")
         switch("alertHideEmpty","Hide when empty","Hide the panel until the next report.")

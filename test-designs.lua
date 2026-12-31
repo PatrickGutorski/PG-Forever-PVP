@@ -526,9 +526,28 @@ local function checkReports()
     home()
     clickNav("Progress")
     labelFor("RANK PROGRESS")
+    local function checkStat(title,x,key)
+        local label=labelFor(title,x)
+        local icons=P.window.ui.pools.tex
+        for i=1,icons.used do
+            local t=icons[i]
+            if t.x<label.x and label.x-t.x<27 and t.y<=label.y and t.y>label.y-label.height then
+                if t.texturePath:find(P.UI.statIcons[key]..".tga",1,true) and t.tint==P.UI.statColors[key] then return end
+            end
+        end
+        error("Missing stat icon for "..title)
+    end
+    for _,best in ipairs(model.bests) do
+        checkStat(best.label,466,best.key)
+        assert(labelFor(best.value,790,450).rgb==P.UI.statColors[best.key])
+    end
+    checkStat("Honor / hour",940,"honorGained")
+    checkStat("RP / hour",940,"rp")
     for _,map in ipairs(model.maps) do labelFor(map.name,940) end
     click(1190,425)
-    labelFor("Average queue")
+    checkStat("Average queue",940,"queue")
+    checkStat("Deaths",940,"deaths")
+    checkStat("Weekly RP",940,"rp")
     click(980,425)
     click(1050,550)
     assert(model.page=="maps" and model.focus.scene=="Basin")
@@ -1158,6 +1177,14 @@ local function checkDesign(title)
     for i=1,8 do
         model.settings(i)
         assert(model.group==i and #model.options>0)
+        if i==2 then
+            local duration=model.options[7]
+            assert(duration.label=="Alert duration" and duration.value=="10s")
+            duration.change("LeftButton")
+            assert(model.options[7].value=="15s" and P.cfg.alertDuration==15)
+            model.options[7].change("RightButton")
+            assert(model.options[7].value=="10s" and P.cfg.alertDuration==10)
+        end
         P.interface.scroll(-1)
     end
     model.world(1)

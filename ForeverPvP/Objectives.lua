@@ -1034,8 +1034,16 @@ local shortNames={
     ["Iceblood Graveyard"]="IBGY", ["Frostwolf Graveyard"]="FWGY",
     ["Frostwolf Relief Hut"]="Relief Hut",
 }
+O.alertDurations={{"5s",5},{"10s",10},{"15s",15},{"20s",20},{"30s",30}}
+function O.alertDuration(step)
+    local choices=O.alertDurations
+    local index=2
+    for i,choice in ipairs(choices) do
+        if choice[2]==P.cfg.alertDuration then index=i; break end
+    end
+    return choices[(index-1+(step or 0))%#choices+1][2]
+end
 -- Keep player chat out of saved match data. Refreshed calls move to the end.
-local lifetime=5
 local reports=setmetatable({},{__mode="k"})
 local function normalize(s)
     return s:lower():gsub("[^%w+]+"," "):match("^%s*(.-)%s*$")
@@ -1043,7 +1051,12 @@ end
 local function activeReports(m,now)
     local list=reports[m]
     if list then
-        while list[1] and list[1].expires<=now do table.remove(list,1) end
+        local duration=O.alertDuration()
+        for i=#list,1,-1 do
+            local row=list[i]
+            row.expires=row.started+(row.hidden and 5 or duration)
+            if row.expires<=now then table.remove(list,i) end
+        end
     end
     return list
 end
@@ -1126,7 +1139,7 @@ local function addReport(m,row,age)
     if row.game then
         for i=#list,1,-1 do
             local prior=list[i]
-            if prior.expires<now+lifetime-2 then break end
+            if prior.started<now-2 then break end
             if prior.game and prior.name==row.name and prior.tag==row.tag then return false end
         end
     end
@@ -1148,7 +1161,7 @@ local function addReport(m,row,age)
             end
         end
     end
-    row.expires=now+lifetime-(age or 0)
+    row.started=now-(age or 0)
     list[#list+1]=row
     if #list>4 then table.remove(list,1) end
     reports[m]=list
@@ -1762,7 +1775,7 @@ function O.drawAnnouncements(c,m)
     -- Only the dedicated debug view repeats. Live calls expire normally.
     if m.debugAnnouncements and (not list or #list==0) then
         O.previewAnnouncements(m)
-        list=reports[m]
+        list=activeReports(m,now)
     end
     if list then
         for i=#list,1,-1 do if list[i].hidden then table.remove(list,i) end end

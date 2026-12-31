@@ -1,7 +1,7 @@
 local _,D=...
 local U,pages=D.ui,D.pages
 local right,button,icon,tabs=U.right,U.button,U.icon,U.tabs
-local rule,frame,metric=U.rule,U.frame,U.metric
+local rule,frame=U.rule,U.frame
 local floor,fit=math.floor,U.fit
 
 local function rates(c,v)
@@ -41,22 +41,28 @@ local function details(c,v,e)
         fit(c,264,194,420,38,v.goal.progress,25)
         c:bar(264,244,320,7,U.pct(v),"accent")
         fit(c,264,260,420,24,v.goal.estimate or v.goal.reward or "",15,"sub")
-        fit(c,264,286,420,23,v.digits(v.honor).." honor    •    "..v.digits(v.rp).." RP",14,"sub")
+        c:icon(c.statIcons.honorGained,264,290,14,c.statColors.honorGained)
+        fit(c,286,286,137,23,v.digits(v.honor).." honor",14,c.statColors.honorGained)
+        c:icon(c.statIcons.rp,434,290,14,c.statColors.rp)
+        fit(c,456,286,128,23,v.digits(v.rp).." RP",14,c.statColors.rp)
         c:hit(236,150,688,162,nil,v.rankTip)
         button(c,264,330,150,"Rank gear",function() v.rewards("ranks") end,true,nil,38)
         button(c,426,330,162,"Weekly quests",function() v.go("quests") end,false,nil,38)
     end
     frame(c,940,150,360,244,"card")
     c:rect(1120,170,1,204,"line")
-    for i,k in ipairs({{stats.lifetime and "Lifetime games" or "Battles",stats.games},{"Win rate",stats.rate},
-        {"Wins",stats.wins,"mint"},{"Losses",stats.losses,"red"},{"Honor / hour",v.digits(pace.hour)},{"RP / hour",v.digits(pace.rpHour)}}) do
-        metric(c,960+(i-1)%2*180,171+floor((i-1)/2)*74,140,k[1],k[2],k[3])
+    for i,k in ipairs({{"games",stats.lifetime and "Lifetime games" or "Battles",stats.games},{"winRate","Win rate",stats.rate},
+        {"wins","Wins",stats.wins},{"losses","Losses",stats.losses},
+        {"honorGained","Honor / hour",v.digits(pace.hour)},{"rp","RP / hour",v.digits(pace.rpHour)}}) do
+        local x,y=960+(i-1)%2*180,171+floor((i-1)/2)*74
+        U.statLabel(c,x,y,140,22,k[1],k[2])
+        fit(c,x,y+22,140,32,k[3],21,k[3]=="—" and "dim" or c.statColors[k[1]])
     end
     c:label(236,402,688,48,"Personal bests",20)
     for i,b in ipairs(e and e.bests or v.bests) do
         local y,m=450+(i-1)*60,b.match
         rule(c,236,y,688)
-        fit(c,466,y,170,60,b.label,15,"sub")
+        U.statLabel(c,466,y,170,60,b.key,b.label)
         if m then
             U.matchBackground(c,U.map(v,m),236,y,60)
             fit(c,249,y,208,60,m.map,15)
@@ -74,12 +80,13 @@ local function details(c,v,e)
         end)
         if v.view.activityTab~=2 then return standings(c,v) end
     end
-    for i,p in ipairs({{"Matches",s.n},{"Final blows",s.k},{"Honor kills",s.hk},{"Deaths",s.d},
-        {"Average queue",v.clock(s.q>0 and s.wait/s.q)},{"Reputation",v.digits(s.repGained)},{"Weekly RP",v.weekly or "—"}}) do
+    for i,p in ipairs({{"games","Matches",s.n},{"killingBlows","Final blows",s.k},{"honorableKills","Honor kills",s.hk},
+        {"deaths","Deaths",s.d},{"queue","Average queue",v.clock(s.q>0 and s.wait/s.q)},
+        {"repGained","Reputation",v.digits(s.repGained)},{"rp","Weekly RP",v.weekly or "—"}}) do
         local y=450+(i-1)*43
         rule(c,940,y,360)
-        c:label(940,y,160,43,p[1],15,"sub")
-        fit(c,1112,y,182,43,p[2],15,nil,"RIGHT")
+        U.statLabel(c,940,y,160,43,p[1],p[2])
+        fit(c,1112,y,182,43,p[3],15,p[3]=="—" and "dim" or c.statColors[p[1]],"RIGHT")
     end
     c:hit(940,450,360,301,nil,e and e.objectives or v.performanceTip)
 end
