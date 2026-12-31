@@ -118,7 +118,7 @@ local function maps(v)
     v.bests=records(v,s)
     local ratio=s.d>0 and fmt("%.2f",s.k/s.d) or "—"
     v.performanceTip=s.played.." complete scoreboards|n"..v.digits(s.k).." killing blows • "..v.digits(s.hk)
-        .." honorable kills • "..v.digits(s.d).." deaths|n"..ratio.." killing blows per death|n"
+        .." honor kills • "..v.digits(s.d).." deaths|n"..ratio.." killing blows per death|n"
         ..s.timed.." battles with timed honor • "..s.rpN.." with timed RP|n"
         ..v.digits(s.repGained).." reputation earned"
 

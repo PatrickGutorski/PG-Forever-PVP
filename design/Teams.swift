@@ -106,6 +106,6 @@ for s in 0...1 {
  y+=height
  }
 }
-label("KB   Killing blows      HK   Honorable kills      D   Deaths      Asslt   Bases assaulted      Def   Bases defended",22,679,12,sub)
+label("KB   Killing blows      HK   Honor kills      D   Deaths      Asslt   Bases assaulted      Def   Bases defended",22,679,12,sub)
 label(a ? "Sorted by killing blows ↓":"Grouped by role",1250,679,13,mint,true,true)
 try img.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"previews/Teams"+variant+".png"))

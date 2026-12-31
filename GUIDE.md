@@ -58,7 +58,7 @@ Select a match in **Library** or **Bookmarks** to open its battle report. Choose
 
 **Late joins** show both the full duration and the time you played in match details. Personal rates use the shorter of the full duration and the time from entry to the end of the match. Late joins without reliable timing are excluded from hourly rates.
 
-Select a personal best in **Progress** to open its battle report. Use the team filter to inspect the scoreboard. **KB** counts killing blows. **HK** counts honorable kills, including shared credit. Hover over the abbreviations for details. A dash means information is unavailable.
+Select a personal best in **Progress** to open its battle report. Use the team filter to inspect the scoreboard. **KB** counts killing blows. **HK** counts honor kills, including shared credit. Hover over the abbreviations for details. A dash means information is unavailable.
 
 Hover over item icons for game tooltips. Older match snapshots may show the base item without enchants.
 
@@ -144,7 +144,7 @@ Right-click the HUD background for settings. In a battleground, the view button 
 
 Cycle through the map and state buttons in **Edit HUD** to preview all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. Previewing a state leaves your battleground view unchanged.
 
-After a match, the scoreboard shows the result and duration below the rewards. Expand it to see killing blows, honorable kills, deaths, damage and healing for 35 seconds. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/fpvp live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
+After a match, the scoreboard shows the result and duration below the rewards. Expand it to see killing blows, honor kills, deaths, damage and healing for 35 seconds. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/fpvp live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
 
 ### Reading the objective panel
 

@@ -91,7 +91,7 @@ local function matchStats(c,y,m,value,small)
     stat(0,"Killing blows",value(m.killingBlows,"killingBlows"),statColors.killingBlows)
     stat(1,"Honor kills",value(m.honorableKills,"honorableKills"),statColors.honorableKills)
     stat(2,"Deaths",value(m.deaths,"deaths"),statColors.deaths)
-    c:hit(style.inset+third,y,third,cardHeight,nil,"Honorable kills include shared credit.")
+    c:hit(style.inset+third,y,third,cardHeight,nil,"Honor kills include shared credit.")
 
     y=y+cardHeight+gap
     local function total(x,icon,label,key)

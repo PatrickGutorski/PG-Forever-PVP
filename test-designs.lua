@@ -502,7 +502,7 @@ local function checkColumns(y,firstRow,left,right,keys)
                 local hit=pools.hits[j]
                 if -hit.y==y and hit.x==cell.x then tip=hit.tip end
             end
-            assert(tip and tip:find(label.text=="KB" and "Killing blows" or "Honorable kills",1,true))
+            assert(tip and tip:find(label.text=="KB" and "Killing blows" or "Honor kills",1,true))
         end
     end
 end

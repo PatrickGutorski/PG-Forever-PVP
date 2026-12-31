@@ -23,7 +23,7 @@ local function hint(v,m)
 end
 local statTips={
     killingBlows="Killing blows (KB)|nEnemy players you dealt the last hit to.",
-    honorableKills="Honorable kills (HK)|nEnemy kills you received honor credit for, including shared kills.",
+    honorableKills="Honor kills (HK)|nEnemy kills you received honor credit for, including shared kills.",
     rp="Rank points (RP)",
 }
 local function statHeading(c,x,y,width,key,title)
