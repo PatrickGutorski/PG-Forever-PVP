@@ -314,19 +314,19 @@ end
 
 local function questSummary(c,v)
     local q=v.currentQuest
-    c:icon("Field",563,11,14,"accent")
-    fit(c,583,8,147,20,q and "PvP Quest  •  Week "..q.week or "PvP Quests",13,"sub")
+    c:icon("Field",810,11,14,"accent")
+    fit(c,830,8,147,20,q and "PvP Quest  •  Week "..q.week or "PvP Quests",13,"sub")
     local tip="Field of Honor • "..v.questSummary
     if q then
         local status=q.status=="Ready to turn in" and "Ready" or q.status
         local width=status=="In progress" and 82 or 65
-        fit(c,563,28,163-width,27,q.short,14)
-        fit(c,730-width,28,width,27,status,15,"mint","RIGHT")
+        fit(c,810,28,163-width,27,q.short,14)
+        fit(c,977-width,28,width,27,status,15,"mint","RIGHT")
         tip=tip.."|n"..q.title.."|n"..q.status
     else
-        fit(c,563,28,167,27,v.questSummary,14)
+        fit(c,810,28,167,27,v.questSummary,14)
     end
-    c:hit(549,5,193,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
+    c:hit(796,5,193,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
 end
 
 local function balances(c,v)
@@ -334,18 +334,33 @@ local function balances(c,v)
     c:label(475,8,60,20,"Honor",13,"sub")
     fit(c,455,28,81,27,v.digits(v.honor),18,"gold")
     c:hit(442,5,100,53,nil,"Current honor")
-    c:label(762,8,214,20,"Marks",13,"sub")
+    local left,width=560,219
+    c:label(left+2,8,width-2,20,"Marks",13,"sub")
+    -- Distribute the space between complete icon/count pairs. Fixed icon
+    -- positions leave visibly different gaps for single and triple digits.
+    local labels,free={},width
     for i,e in ipairs(v.maps) do
-        local x=760+(i-1)*58
-        c:item(x,29,25,e.id,nil,false,true)
-        fit(c,x+28,29,30,25,v.digits(e.marks),15)
-        c:hit(x+25,29,33,25,nil,e.name.." marks")
+        local label=fit(c,left,29,26,25,v.digits(e.marks),15)
+        local span=26+min(26,math.ceil(label:GetStringWidth()))
+        labels[i]={text=label,span=span}
+        free=free-span
+    end
+    local gap=free/max(1,#labels-1)
+    local x=left
+    for i,e in ipairs(v.maps) do
+        local pair=labels[i]
+        local pos=floor(x+.5)
+        c:item(pos,29,24,e.id,nil,false,true)
+        pair.text:ClearAllPoints()
+        pair.text:SetPoint("TOPLEFT",pos+26,-29)
+        c:hit(pos+24,29,pair.span-24,25,nil,e.name.." marks")
+        x=x+pair.span+gap
     end
 end
 
 local function header(c,v)
     c:rect(208,0,v.w-208,63,"card",-8)
-    for _,x in ipairs({436,546,745,992}) do c:rect(x,14,1,36,"track") end
+    for _,x in ipairs({436,546,793,992}) do c:rect(x,14,1,36,"track") end
     rankSummary(c,v)
     balances(c,v)
     questSummary(c,v)

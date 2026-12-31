@@ -379,7 +379,7 @@ local function checkQuests()
     home()
     assert(-labelFor("PvP Quest  •  Week 8").y<64)
     assert(labelFor("Arena kills").y==labelFor("0 / 25").y)
-    click(623,32)
+    click(870,32)
     assert(model.page=="quests")
     labelFor("Field of Honor     /     7 / 10 completed")
     labelFor("Show quest giver")
@@ -843,7 +843,7 @@ local function checkHeader()
             if -l.y<64 then
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
                 assert(not l.text:find("RP") and l.text~="1,750")
-                if l.x>=745 and l.x<992 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
+                if l.x>=546 and l.x<793 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
         end
@@ -852,13 +852,21 @@ local function checkHeader()
             assert(header:find(value,1,true),value)
         end
         local items=P.window.ui.pools.item
+        local edge,gap
         for i,entry in ipairs(model.maps) do
             local icon=items[i]
             assert(icon.texturePath==entry.id+9000 and -icon.y<64)
             assert(icon.y<labelFor("Marks").y)
             if i>1 then assert(icon.x>items[i-1].x and icon.y==items[i-1].y) end
             assert(entry.marks==amounts[entry.id])
-            assert(-labelFor(tostring(entry.marks),700).y<64)
+            local count=labelFor(tostring(entry.marks),546)
+            assert(-count.y<64 and count.x==icon.x+24)
+            if edge then
+                gap=gap or icon.x-edge
+                assert(gap>0 and math.abs(icon.x-edge-gap)<=1)
+            end
+            edge=count.x+count:GetStringWidth()
+            assert(edge<793)
         end
         assert(not P.world.search:IsShown())
     end
