@@ -1026,13 +1026,15 @@ local function checkHeader()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
+        local progress,balance=labelFor("4,250 / 7,200"),labelFor("9,730")
+        assert(balance.font==progress.font and balance.y==progress.y)
         local marks,honor
         local bars={}
         local textures=P.window.ui.pools.tex
         for i=1,textures.used do
             local t=textures[i]
             if -t.y<64 then
-                assert(not t.texturePath:match("BattleHUD%.tga$"))
+                assert(not t.texturePath:match("BattleHUD%.tga$") and not t.texturePath:match("MoveCursor%.tga$"))
                 if t.x<208 then assert(not t.texturePath:match("Left%.tga$")) end
             end
             if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
@@ -1051,7 +1053,7 @@ local function checkHeader()
             if i>1 then assert(icon.x>items[i-1].x and icon.y==items[i-1].y) end
             assert(entry.marks==amounts[entry.id])
             local count=labelFor(tostring(entry.marks),524)
-            assert(-count.y<64 and count.x==icon.x+24)
+            assert(count.font==progress.font and count.y==progress.y and count.x==icon.x+24)
             if edge then
                 gap=gap or icon.x-edge
                 assert(gap>0 and math.abs(icon.x-edge-gap)<=1)
@@ -1064,9 +1066,9 @@ local function checkHeader()
     home()
     verify()
     local period=model.period
-    click(1167,32)
+    click(1195,32)
     assert(model.period~=period)
-    click(1020,32)
+    click(1048,32)
     assert(model.period==period)
     clickNav("Battlegrounds")
     verify()
