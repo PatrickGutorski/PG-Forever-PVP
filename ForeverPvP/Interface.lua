@@ -524,16 +524,17 @@ local function gearView(v,preview)
                     local mark=currency[amount.mark]
                     text=text.." + "..amount.marks.." "..(mark and mark.name.." " or "").."marks"
                 end
-                tip[#tip+1]=part.." • "..(price[key.."Owned"] and "Owned" or text)
+                tip[#tip+1]=part.." • "..(price[key.."Owned"] and P.UI.ownedLabel or text)
             end
         end
         local owned=not v.offline and read(C_Item and C_Item.GetItemCount or GetItemCount,e.id,true,false,false,false)
-        if owned and owned>0 then req="Owned • "..req; tip[#tip+1]="Owned" end
+        if owned and owned>0 then tip[#tip+1]=P.UI.ownedLabel end
         local gain=P.cfg.showGain~=false and G.gain(e)
         if gain then tip[#tip+1]="+"..gain.." item levels" end
         if missing then tip[#tip+1]=missing end
         v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
-            price=cost,marks=marks,owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,short=missing,saved=not not saved[e.id],
+            price=cost,marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
+            owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,short=missing,saved=not not saved[e.id],
             components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
     end
 end
@@ -563,7 +564,7 @@ local function context(v)
     elseif kind=="live" and screen.page=="home" then
         ctx.battle=entry
         ctx.composition=I.teamSummary(entry)
-        ctx.events=timeline(v,entry,3)
+        ctx.events=timeline(v,entry,6)
         ctx.stats,ctx.honor,ctx.rp=I.battleStats(entry)
         -- Use the HUD's objective model. Dashboard views never receive
         -- protected report/callout binders, which belong to the HUD only.

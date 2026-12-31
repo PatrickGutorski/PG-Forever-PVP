@@ -132,9 +132,10 @@ function modes.result(c,v)
         "Open scoreboard",function() v.match(m,ctx.map) end,m.bookmarked and "Remove bookmark" or "Bookmark",function() v.toggleBookmark(m) end)
     nextUp(c,v)
 end
+local liveBottom=752
 local function teamSummary(c,ctx)
     local teams=ctx.composition
-    frame(c,934,300,366,452)
+    frame(c,934,300,366,liveBottom-300)
     c:label(954,312,326,36,"Team composition",19)
     rule(c,954,354,326)
     c:rect(1117,368,1,42,"line")
@@ -188,17 +189,25 @@ local function objective(c,n,x,y,w,h)
 end
 
 local function battleEvents(c,events,top)
-    c:label(236,top,680,43,"Battle events",19)
-    for i,event in ipairs(events) do
-        local y=top+43+(i-1)*37
-        rule(c,236,y,682)
-        c:label(240,y,86,37,event.when,14,"accent")
-        c:label(330,y,580,37,event.text,14,"sub")
-        c:hit(236,y,682,37,nil,event.text)
+    frame(c,236,top,682,liveBottom-top)
+    c:label(256,top+12,642,36,"Battle events",19)
+    local first=top+54
+    local available=liveBottom-15-first
+    -- Reserve the same bottom inset as the class list. Keep sparse logs at
+    -- normal density even while waiting for the first announcements.
+    local capacity=min(6,floor(available/27))
+    local function edge(i) return first+floor(i*available/capacity) end
+    for i=1,math.min(capacity,#events) do
+        local y,event=edge(i-1),events[i]
+        local h=edge(i)-y
+        rule(c,256,y,642)
+        c:label(256,y,80,h,event.when,14,"accent")
+        c:label(336,y,562,h,event.text,14,"sub")
+        c:hit(256,y,642,h,nil,event.text)
     end
     if #events==0 then
-        rule(c,236,top+43,682)
-        c:label(240,top+43,674,37,"Waiting for a battleground announcement",14,"dim")
+        rule(c,256,first,642)
+        mid(c,256,first,642,available,"Waiting for a battleground announcement",14,"dim")
     end
 end
 
@@ -241,7 +250,7 @@ local function objectives(c,ctx)
             end
         end
     end
-    if resource then battleEvents(c,ctx.events,310+height) end
+    if resource then battleEvents(c,ctx.events,316+height) end
 end
 
 local function live(c,v)
@@ -259,19 +268,20 @@ local function live(c,v)
 
     -- Match the value-first hierarchy on the Now battleground cards.
     frame(c,236,208,1064,76)
-    local function stat(i,title,value,tint,paint)
-        local x=236+(i-1)*152
+    local function edge(i) return 236+floor(i*1064/6) end
+    local function stat(i,key,title,value,paint)
+        local x=edge(i-1)
+        local w=edge(i)-x
         if i>1 then c:rect(x,224,1,44,"line") end
-        c:scoreLabel(x+8,221,136,26,value,19,tint,paint)
-        mid(c,x+8,249,136,20,title,13,"dim")
+        c:scoreLabel(x+8,221,w-16,26,value,19,c.statColors[key],paint)
+        c:compactStatTitle(x,249,w,key,title,nil,13)
     end
     for i,s in ipairs(ctx.stats) do
-        stat(i,i==1 and "Final blows" or i==2 and "Honor kills" or s.label,s.value,nil,s.paint)
+        stat(i,s.key,i==1 and "Final blows" or i==2 and "Honor kills" or s.label,s.value,s.paint)
     end
-    stat(6,"Honor",v.digits(ctx.honor),"gold")
-    stat(7,"Rank points",v.digits(ctx.rp),"accent")
-    c:hit(236,208,760,76,nil,"Personal scoreboard • A dash means WoW has not supplied a displayable value.")
-    c:hit(996,208,304,76,nil,"Honor and rank points gained since entry. The final payout may arrive after the battle.")
+    stat(6,"honorGained","Honor",v.digits(ctx.honor))
+    c:hit(236,208,edge(5)-236,76,nil,"Personal scoreboard • A dash means WoW has not supplied a displayable value.")
+    c:hit(edge(5),208,edge(6)-edge(5),76,nil,"Honor gained since entry. The final payout may arrive after the battle.")
     objectives(c,ctx)
     teamSummary(c,ctx)
 end

@@ -138,6 +138,7 @@ function pages.gear(c,v)
     for i=a,b do
         local item,y=v.items[i],188+(i-a)*U.itemRowHeight
         local requirement=item.requirement..(item.gain and "   •   "..item.gain or "")
+        if item.owned then requirement=c.ownedLabel.." • "..requirement end
         U.itemRow(c,488,y,812,340,item.id,item.name,requirement)
         local edge=#item.components>0 and 1170 or 1252
         U.itemCost(c,888,y+2,edge-888,item)

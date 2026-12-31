@@ -29,6 +29,11 @@ UI.statColors={
     killingBlows="ff994d", honorableKills=palette.mint, deaths=palette.red,
     damageDone=palette.blue, healingDone=palette.mint, honorGained=palette.gold, repGained="d6baff"
 }
+UI.statIcons={
+    killingBlows="Battle", honorableKills="Players", deaths="Close", damageDone="Battle",
+    healingDone="Plus", honorGained="Honor", repGained="Ranks", rp="Ranks",
+    games="Battle", wins="Check", winRate="Ranks"
+}
 local colors={}
 local function rgb(key)
     local hex=UI.palette and UI.palette[key] or palette[key] or key
@@ -260,6 +265,13 @@ function UI:icon(name,x,y,size,color)
     end
     return self:art(name,x-size*.16,y-size*.16,size*1.32,size*1.32,color or "sub")
 end
+function UI:compactStatTitle(x,y,w,key,title,tint,size)
+    size=size or 11
+    local offset=size+(size>11 and 7 or 4)
+    local label=self:label(x+offset,y,w-offset,size+6,title,size,"sub","CENTER")
+    local group=offset+math.min(w-offset,label:GetStringWidth())
+    self:icon(self.statIcons[key],x+(w-group)/2,y+3,size,tint or self.statColors[key])
+end
 function UI:rowIndicator(left,y,height,tint)
     self:art("Strip",left+6,y+3,2,height-6,tint)
 end
@@ -295,6 +307,8 @@ function UI.itemID(key)
     if id then return id end
     return (read(items.GetItemInfoInstant or GetItemInfoInstant,key))
 end
+UI.ownedColor="62ed88"
+UI.ownedLabel="|cff"..UI.ownedColor.."Owned|r"
 local quality={[0]="999999","ffffff","1eff00","409aff","c480ff","ff9e38","e6cc80","72d5ff"}
 local requested={}
 function UI.requestItem(id)
@@ -330,7 +344,7 @@ end
 function UI:thumbnail(x,y,size,id)
     local n,_,q=itemData(id)
     if not n then UI.requestItem(id) end
-    return self:inventoryIcon(x,y,size,read(items.GetItemIconByID or GetItemIcon,id),quality[q] or "track")
+    return self:inventoryIcon(x,y,size,read(items.GetItemIconByID or GetItemIcon,id),not P.rewards.isMark(id) and (quality[q] or "track"))
 end
 function UI:item(x,y,size,key,slot,live,borderless)
     local id=UI.itemID(key)
@@ -341,7 +355,7 @@ function UI:item(x,y,size,key,slot,live,borderless)
         if not n then UI.requestItem(id) end
     end
     local border=quality[q] or "track"
-    self:inventoryIcon(x,y,size,icon,not borderless and border)
+    self:inventoryIcon(x,y,size,icon,not borderless and not P.rewards.isMark(id) and border)
     local savedLink=type(key)=="string" and key:find("|Hitem:") and key or nil
     local function equipped()
         return id and live and slot and read(GetInventoryItemID,"player",slot)==id

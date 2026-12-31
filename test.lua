@@ -1229,13 +1229,13 @@ do
                     end
                     bankItems[rare]=1
                     P.refresh()
-                    assert(onCard("Rare   |cff60e8c1Owned|r") and onCard("1,200") and checks()==1)
+                    assert(onCard("Rare   "..P.UI.ownedLabel) and onCard("1,200") and checks()==1)
                     bag[275240]=1
                     P.refresh()
                     assert(onCard("Both items owned") and checks()==2)
                     bankItems[rare]=nil
                     P.refresh()
-                    assert(onCard("4,500") and onCard("Seal   |cff60e8c1Owned|r") and checks()==1)
+                    assert(onCard("4,500") and onCard("Seal   "..P.UI.ownedLabel) and checks()==1)
                     bag[275240]=nil
                     P.refresh()
                     assert(onCard("5,700") and checks()==0)
@@ -1438,7 +1438,7 @@ do
             local wrist=side==1 and 272828 or 272579
             bag[wrist],bag[275240]=1,1
             P.refresh()
-            assert(onCard("Both items owned") and onCard("Rare   |cff60e8c1Owned|r") and onCard("Seal   |cff60e8c1Owned|r"))
+            assert(onCard("Both items owned") and onCard("Rare   "..P.UI.ownedLabel) and onCard("Seal   "..P.UI.ownedLabel))
             bag[wrist],bag[275240]=nil,nil
             P.refresh()
             assert(onCard("No items match these filters."))

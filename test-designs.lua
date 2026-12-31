@@ -159,11 +159,16 @@ local function checkLiveUpdates(m)
     local oldHonor,oldRP=P.d.honor,P.d.rp
     local oldCurrencyGain=P.currencyGain
     m.gainSession,m.startEarned,m.startGain=P.start,P.earned,P.earnedRP
-    m.events={{at=time()-30,text="Old event"},{at=time()-25,text="Farm captured"},
+    m.events={{at=time()-90,text="Old event"},{at=time()-70,text="Mine assaulted"},
+        {at=time()-60,text="Farm assaulted"},{at=time()-30,text="Stables assaulted"},{at=time()-25,text="Farm captured"},
         {at=time()-15,text="Mine captured"},{at=time()-10,text="Stables defended"}}
     event("UPDATE_BATTLEFIELD_SCORE")
     labelFor("8,341")
     labelFor("11:50")
+    assert(#model.context.events==6 and model.context.events[6].text=="Mine assaulted")
+    local last=labelFor("Mine assaulted")
+    assert(-last.y+last.height==737)
+    assert(not pcall(labelFor,"Old event"))
     assert(labelFor("Stables defended").y>labelFor("Farm captured").y)
     assert(model.context.stats[5].value=="0" and model.context.rp==0)
     -- Same clock tick, but a new score. Simulate a numeric display-only
@@ -225,7 +230,20 @@ local function checkLive(live,scene)
     -- The prior battleground's scoreboard must not leak into a new match.
     local title=labelFor("Final blows")
     assert(title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
-    assert(labelFor("Rank points").y==title.y and labelFor("Honor kills").y==title.y)
+    assert(not pcall(labelFor,"Rank points") and labelFor("Honor kills").y==title.y)
+    assert(labelFor("Honor",1100).y==title.y)
+    local icons=P.window.ui.pools.tex
+    local count=0
+    for i=1,icons.used do
+        local t=icons[i]
+        if -t.y>248 and -t.y<254 and t.x>236 then
+            count=count+1
+            local field=model.context.stats[count]
+            local key=field and field.key or "honorGained"
+            assert(t.texturePath:find(P.UI.statIcons[key]..".tga",1,true))
+        end
+    end
+    assert(count==6)
     labelFor("Warrior")
     local empty=model.context.composition
     assert(empty.sides[1].total==0 and empty.classes[3].left=="—")
@@ -263,6 +281,12 @@ local function checkLive(live,scene)
         P.refresh()
         assert(labelFor("Lumber Mill").x>570 and labelFor("Neutral").y==labelFor("Lumber Mill").y)
         checkLiveUpdates(live)
+        -- Four events still fit when every base is in the same column.
+        for _,n in ipairs(live.nodes) do n.state,n.ends,n.side="Alliance",nil,nil end
+        P.refresh()
+        local last=labelFor("Stables assaulted")
+        assert(-last.y+last.height==737 and not pcall(labelFor,"Farm assaulted"))
+        labelFor("No objectives held")
     elseif scene=="Pines" then
         assert(labelFor("Alliance flag").x<570 and labelFor("Horde flag").x>570)
         assert(labelFor("Taken by Horde").x<570 and labelFor("Taken by Alliance").x>570)
@@ -783,6 +807,8 @@ end
 local function checkMarkCosts()
     local prices,honor,favorites=character.gearPrices,character.honor,character.favorites
     local getCount,getIcon,showShort=C_Item.GetItemCount,C_Item.GetItemIconByID,P.cfg.showShort
+    local getInfo=C_Item.GetItemInfo
+    C_Item.GetItemInfo=function(id) return "Test item "..id,"item:"..id,2 end
     local bag={[20559]=3,[20560]=0}
     C_Item.GetItemCount=function(id) return bag[id] end
     C_Item.GetItemIconByID=function(id) return id+9000 end
@@ -797,6 +823,7 @@ local function checkMarkCosts()
         [seal]={honor=100,mark=20560,marks=4},
     }
     character.favorites={upgrade.id}
+    bag[upgrade.id]=1
     local function verify()
         local item=model.items[1]
         assert(item.id==upgrade.id and item.short=="Missing 500 honor")
@@ -810,6 +837,18 @@ local function checkMarkCosts()
             if t.x>=1040 and t.x<1170 and -t.y>=188 and -t.y<231 then ids[#ids+1]=t.texturePath end
         end
         assert(#ids==2 and ids[1]==20559+9000 and ids[2]==20560+9000)
+        assert(item.owned)
+        labelFor(P.UI.ownedLabel.." • "..item.requirement..(item.gain and "   •   "..item.gain or ""))
+        local tex=P.window.ui.pools.tex
+        local gearBorder=false
+        for i=1,tex.used do
+            local t=tex[i]
+            if t.x==488 and -t.y==193 and t.texturePath:match("Tile%.tga$") then gearBorder=true end
+            if t.x>=1040 and t.x<1170 and -t.y>=188 and -t.y<231 then
+                assert(not t.texturePath:match("Tile%.tga$"),"unexpected mark border")
+            end
+        end
+        assert(gearBorder,"missing equipment quality border")
         assert(labelFor("-7",1040).y==labelFor("-4",1040).y)
     end
     P.refresh()
@@ -840,6 +879,7 @@ local function checkMarkCosts()
     bag[seal]=1
     P.refresh()
     assert(#model.items[1].marks==0 and model.items[1].price=="Both owned")
+    C_Item.GetItemInfo=getInfo
     character.gearPrices,character.honor,character.favorites=prices,honor,favorites
     C_Item.GetItemCount,C_Item.GetItemIconByID,P.cfg.showShort=getCount,getIcon,showShort
     home()

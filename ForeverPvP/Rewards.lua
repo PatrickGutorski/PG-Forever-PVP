@@ -416,6 +416,9 @@ function R.rankItems(team,class,rank,factions,marks,order)
     return items
 end
 local marks={[20558]=true,[20559]=true,[20560]=true,[274895]=true}
+function R.isMark(id)
+    return marks[id]==true
+end
 local function offer(index)
     local data=read(C_MerchantFrame and C_MerchantFrame.GetItemInfo,index)
     if not data then return end

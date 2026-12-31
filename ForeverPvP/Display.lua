@@ -769,7 +769,7 @@ function I.battleStats(m)
     local stats={}
     for i,field in ipairs(combatFields) do
         local key=field[2]
-        local stat={label=field[1],value=digits(value(m[key],key)),color=field[3]}
+        local stat={key=key,label=field[1],value=digits(value(m[key],key)),color=field[3]}
         if m==P.d.live and m.hiddenScores and m.hiddenScores[key] then
             stat.paint=function(label) return P.paintLiveScore(m,key,label) end
         end
@@ -1059,25 +1059,14 @@ end
 local function honorText(m)
     return (m.honorGained==nil and m.matchHonor and "~" or "")..digits(A.honor(m))
 end
-G.statIcons={
-    killingBlows="Battle", honorableKills="Players", deaths="Close", damageDone="Battle",
-    healingDone="Plus", honorGained="Honor", repGained="Ranks", rp="Ranks",
-    games="Battle", wins="Check", winRate="Ranks"
-}
 G.recordTitles={killingBlows="Final blows",honorableKills="Honorable kills",damageDone="Damage",
     healingDone="Healing",honorGained="Honor"}
 
 function G.recordCard(x,y,w,h,key,value)
     c:card(x,y,w,h)
-    c:icon(G.statIcons[key],x+8,y+8,12,statColors[key])
+    c:icon(c.statIcons[key],x+8,y+8,12,statColors[key])
     c:label(x+25,y+4,w-31,20,G.recordTitles[key],12,"sub")
     c:label(x+10,y+24,w-20,h-29,digits(value),h==54 and 16 or 17,value and statColors[key] or "dim")
-end
-
-function G.compactStatTitle(x,y,w,key,title,tint)
-    local label=c:label(x+15,y,w-15,17,title,11,"sub","CENTER")
-    local group=15+math.min(w-15,label:GetStringWidth())
-    c:icon(G.statIcons[key],x+(w-group)/2,y+3,11,tint)
 end
 
 local function battle(m,y,history,showGain)
@@ -1092,7 +1081,7 @@ local function battle(m,y,history,showGain)
 
     local function stat(x,w,key,title,value)
         local color=statColors[key] or "mint"
-        G.compactStatTitle(X+x,y+6,w,key,title,color)
+        c:compactStatTitle(X+x,y+6,w,key,title,color)
         c:label(X+x,y+23,w,24,value or "—",14,color,"CENTER")
     end
     c:art("Strip",X+538,y+11,1,32,"track")
@@ -1249,7 +1238,7 @@ local function coins(m)
 end
 local function currency(x,center,price,balances)
     if price.baseOwned and price.sealOwned then
-        c:label(x-24,center-11,172,22,"Both items owned",12,"mint","RIGHT")
+        c:label(x-24,center-11,172,22,"Both items owned",12,c.ownedColor,"RIGHT")
         return
     end
     local honor=character().honor
@@ -1279,8 +1268,8 @@ function G.component(x,y,w,id,title,color,price,owned)
     local detail=statText("honorGained",digits(price.honor)).." honor"
     if owned then
         c:art("Strip",x+2,y+2,14,14,"bg",2,.78)
-        c:icon("Check",x+2,y+2,14,"mint"):SetDrawLayer("ARTWORK",3)
-        detail="|cff60e8c1Owned|r"
+        c:icon("Check",x+2,y+2,14,c.ownedColor):SetDrawLayer("ARTWORK",3)
+        detail=c.ownedLabel
     end
     c:label(x+21,y,w-21,18,title.."   "..detail,11,color)
 end
@@ -1367,7 +1356,7 @@ local function rows(entries,top,all)
             local count=not profile and read((C_Item and C_Item.GetItemCount) or GetItemCount,e.id,true,false,false,false)
             local owned=type(count)=="number" and count>0
             c:label(textX,iconTop,textWidth-(owned and 54 or 0),titleHeight,name or "Item #"..e.id,13,name and color or "sub")
-            if owned then c:label(textX+textWidth-50,iconTop,50,titleHeight,"Owned",12,"mint","RIGHT") end
+            if owned then c:label(textX+textWidth-50,iconTop,50,titleHeight,"Owned",12,c.ownedColor,"RIGHT") end
             c:hit(textX,iconTop,textWidth,titleHeight,click,tip)
             if not slotGroups then c:label(costs-129,center-11,98,22,G.slotLabel(e.id),12,"sub") end
             local desc=requirement(e)
@@ -1921,7 +1910,7 @@ local function overview()
             local col=math.floor((w-12)/3)
             local function stat(j,key,label,value,tint)
                 local left=x+6+j*col
-                G.compactStatTitle(left,271,col,key,label,key=="games" and "blue" or "mint")
+                c:compactStatTitle(left,271,col,key,label,key=="games" and "blue" or "mint")
                 c:label(left,288,col,23,value,15,tint,"CENTER")
             end
             stat(0,"games","Games",digits(played),"text")

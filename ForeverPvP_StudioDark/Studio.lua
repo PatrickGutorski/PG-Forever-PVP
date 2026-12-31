@@ -201,7 +201,7 @@ function U.itemCost(c,x,y,w,item,compact)
     local marks=item.marks
     local offset=compact and w-#marks*50 or 152
     local textWidth=#marks>0 and offset-6 or w
-    fit(c,x,y,textWidth,21,item.price,14,compact and "dim" or "text")
+    fit(c,x,y,textWidth,21,item.price,14,item.partsOwned and c.ownedColor or compact and "dim" or "text")
     if not compact then
         fit(c,x,y+21,textWidth,18,item.short or item.slot or "",13,item.short and "red" or "dim")
     end
