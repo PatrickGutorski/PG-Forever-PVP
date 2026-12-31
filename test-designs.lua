@@ -379,16 +379,16 @@ local function checkQuests()
     home()
     assert(-labelFor("PvP Quest  •  Week 8").y<64)
     local function checkBar(text,pct)
-        local label=labelFor(text,810)
-        assert(label.y==-35 and label.height==18)
-        if pct then assert(labelFor(string.format("%.1f%%",pct*100),810).y==label.y) end
+        local label=labelFor(text,796)
+        assert(label.y==-33 and label.height==20)
+        if pct then assert(labelFor(string.format("%.1f%%",pct*100),796).y==label.y) end
         local textures=P.window.ui.pools.tex
         local width=0
         for i=1,textures.used do
             local t=textures[i]
-            if t.x==810 and t.y==-35 and t.drawOrder==-1 then width=t.width end
+            if t.x==796 and t.y==-33 and t.drawOrder==-1 then width=t.width end
         end
-        assert(math.abs(width-167*(pct or 0))<.01)
+        assert(math.abs(width-180*(pct or 0))<.01)
     end
     checkBar("Arena kills  0/25",0)
     click(870,32)
@@ -861,7 +861,7 @@ local function checkHeader()
             if -l.y<64 then
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
                 assert(not l.text:find("RP") and l.text~="1,750")
-                if l.x>=546 and l.x<793 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
+                if l.x>=524 and l.x<780 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
         end
@@ -869,6 +869,13 @@ local function checkHeader()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
+        local bars={}
+        local textures=P.window.ui.pools.tex
+        for i=1,textures.used do
+            local t=textures[i]
+            if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
+        end
+        assert(bars[224].width==bars[796].width and bars[224].height==bars[796].height)
         local items=P.window.ui.pools.item
         local edge,gap
         for i,entry in ipairs(model.maps) do
@@ -877,14 +884,14 @@ local function checkHeader()
             assert(icon.y<labelFor("Marks").y)
             if i>1 then assert(icon.x>items[i-1].x and icon.y==items[i-1].y) end
             assert(entry.marks==amounts[entry.id])
-            local count=labelFor(tostring(entry.marks),546)
+            local count=labelFor(tostring(entry.marks),524)
             assert(-count.y<64 and count.x==icon.x+24)
             if edge then
                 gap=gap or icon.x-edge
                 assert(gap>0 and math.abs(icon.x-edge-gap)<=1)
             end
             edge=count.x+count:GetStringWidth()
-            assert(edge<793)
+            assert(edge<780)
         end
         assert(not P.world.search:IsShown())
     end

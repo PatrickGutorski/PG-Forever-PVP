@@ -299,52 +299,60 @@ function U.search(c,v,x,y,w,hint)
     v.search(x+27,y,w-30,34,hint)
 end
 
-local function headerProgress(c,x,w,pct,progress,short)
+-- Each section has 16px side padding and shares the same two baselines.
+local barWidth=180
+local function headerLabel(c,x,w,title,file,tint)
+    if file then
+        c:icon(file,x,12,14,tint)
+        x,w=x+20,w-20
+    end
+    fit(c,x,9,w,20,title,14,"sub")
+end
+
+local function headerProgress(c,x,pct,progress,short)
     if pct then pct=min(1,max(0,pct)) end
-    c:rect(x,35,w,18,"202C41",-4)
-    c:bar(x,35,w,18,pct,"187363",0)
-    local label=c:label(x+8,35,w-(pct and 66 or 16),18,progress,12,"white")
+    c:rect(x,33,barWidth,20,"202C41",-4)
+    c:bar(x,33,barWidth,20,pct,"187363",0)
+    local label=c:label(x+8,33,barWidth-(pct and 66 or 16),20,progress,12,"white")
     c.fitHudText(label,12,short)
-    if pct then right(c,x+w-58,35,50,18,string.format("%.1f%%",pct*100),12,"white") end
+    if pct then right(c,x+barWidth-58,33,50,20,string.format("%.1f%%",pct*100),12,"white") end
 end
 
 local function rankSummary(c,v)
     local pct=U.pct(v)
     local progress=v.rank==14 and "Maximum" or pct and v.digits(v.step).." / "..v.digits(v.threshold) or "Unavailable"
-    fit(c,232,6,184,26,"Rank "..(v.rank or "—"),17)
-    headerProgress(c,232,184,pct,progress)
-    c:hit(222,5,205,53,nil,v.rankTip)
+    headerLabel(c,224,barWidth,"Rank "..(v.rank or "—"),"Ranks","mint")
+    headerProgress(c,224,pct,progress)
+    c:hit(212,5,barWidth+24,53,nil,v.rankTip)
 end
 
 local function questSummary(c,v)
     local q=v.currentQuest
-    c:icon("Field",810,11,14,"accent")
-    fit(c,830,8,147,20,q and "PvP Quest  •  Week "..q.week or "PvP Quests",13,"sub")
+    headerLabel(c,796,barWidth,q and "PvP Quest  •  Week "..q.week or "PvP Quests","Field","accent")
     local tip="Field of Honor • "..v.questSummary
     if q then
         local status=q.status=="Ready to turn in" and "Ready" or q.status
         local progress=q.pct and q.short.."  "..status:gsub(" / ","/") or status
-        headerProgress(c,810,167,q.pct,progress,status)
+        headerProgress(c,796,q.pct,progress,status)
         tip=tip.."|n"..q.title.."|n"..q.status
     else
-        headerProgress(c,810,167,v.questCompletion,v.questSummary)
+        headerProgress(c,796,v.questCompletion,v.questSummary)
     end
-    c:hit(796,5,193,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
+    c:hit(784,5,barWidth+24,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
 end
 
 local function balances(c,v)
-    c:icon("Honor",455,11,14,"gold")
-    c:label(475,8,60,20,"Honor",13,"sub")
-    fit(c,455,28,81,27,v.digits(v.honor),18,"gold")
-    c:hit(442,5,100,53,nil,"Current honor")
-    local left,width=560,219
-    c:label(left+2,8,width-2,20,"Marks",13,"sub")
+    headerLabel(c,436,72,"Honor","Honor","gold")
+    fit(c,436,31,72,24,v.digits(v.honor),16,"gold")
+    c:hit(424,5,96,53,nil,"Current honor")
+    local left,width=540,224
+    headerLabel(c,left+2,width-2,"Marks")
     -- Distribute the space between complete icon/count pairs. Fixed icon
     -- positions leave visibly different gaps for single and triple digits.
     local labels,free={},width
     for i,e in ipairs(v.maps) do
-        local label=fit(c,left,29,26,25,v.digits(e.marks),15)
-        local span=26+min(26,math.ceil(label:GetStringWidth()))
+        local label=fit(c,left,31,28,24,v.digits(e.marks),16)
+        local span=26+min(28,math.ceil(label:GetStringWidth()))
         labels[i]={text=label,span=span}
         free=free-span
     end
@@ -353,24 +361,23 @@ local function balances(c,v)
     for i,e in ipairs(v.maps) do
         local pair=labels[i]
         local pos=floor(x+.5)
-        c:item(pos,29,24,e.id,nil,false,true)
+        c:item(pos,31,24,e.id,nil,false,true)
         pair.text:ClearAllPoints()
-        pair.text:SetPoint("TOPLEFT",pos+26,-29)
-        c:hit(pos+24,29,pair.span-24,25,nil,e.name.." marks")
+        pair.text:SetPoint("TOPLEFT",pos+26,-31)
+        c:hit(pos+24,31,pair.span-24,24,nil,e.name.." marks")
         x=x+pair.span+gap
     end
 end
 
 local function header(c,v)
     c:rect(208,0,v.w-208,63,"card",-8)
-    for _,x in ipairs({436,546,793,992}) do c:rect(x,14,1,36,"track") end
+    for _,x in ipairs({420,524,780,992,1155}) do c:rect(x,12,1,40,"track") end
     rankSummary(c,v)
     balances(c,v)
     questSummary(c,v)
     icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
     fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")
     icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
-    c:rect(1155,20,1,24,"track")
     icon(c,1174,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")
     icon(c,1221,16,"BattleHUD",function() v.go("designs") end,"Change interface")
     icon(c,1275,16,"Close",v.close,"Close")
