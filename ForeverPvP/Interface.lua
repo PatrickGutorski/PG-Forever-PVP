@@ -32,7 +32,6 @@ function I.external(page,tab,guid)
     if page==6 then route("world",{tab=tab,guid=guid})
     elseif page==8 then route("gear")
     elseif page==11 then route("settings",{group=tab})
-    elseif page==12 then route("designs")
     elseif page==0 then route("home") end
 end
 local function go(page,data)
@@ -346,7 +345,7 @@ local function options(v)
         end
     elseif i==7 then
         switch("showGain","Item upgrades","Compare item levels against equipped gear.",true)
-        switch("showShort","Missing requirements","Show missing rank, honor and marks.",true)
+        switch("showShort","Missing requirements","Show missing rank, reputation, honor and marks.",true)
         switch("remember","Remember filters","Keep gear filters per character.",true)
         switch("itemIndicators","PvP item indicators","Show tooltips, stars and spec icons in bags and at vendors.",true)
     else
@@ -356,7 +355,6 @@ local function options(v)
         add("Threat diagnostics","Print nearby enemy detection details.","Print",W.diagnose)
         add("Test battle alert","Simulate an incoming report.","Test",function() v.run("testalert") end)
         add("Minimap icon","Return the helmet to its default position.","Reset",P.resetMinimap)
-        add("Interface","Try another installed design.","Choose",function() go("designs") end)
     end
 end
 
@@ -616,11 +614,6 @@ function I.draw(f,v)
     v.back,v.refresh,v.slice,v.search=back,P.refresh,slice,search
     v.resetPages=redraw
     v.edit=function(panel) L.open(panel or 1) end
-    v.designs={}
-    for i,design in ipairs(P.designs) do
-        v.designs[i]={title=design.displayTitle or design.title,key=design.key,caption=design.caption,icon=design.icon,active=D==design,
-            choose=function() v.run("ui "..design.key) end}
-    end
     v.groups,v.group=groups,screen.group or 1
     v.settings=function(i) go("settings",{group=i}) end
     v.worldTabs={"Encounters","Kill on Sight","Rivals"}

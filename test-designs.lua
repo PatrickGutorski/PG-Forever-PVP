@@ -78,12 +78,17 @@ local function fixture()
 end
 local function explore()
     home()
-    for _,page in ipairs({"maps","history","gear","quests","world","settings","designs","characters","records"}) do
+    for _,page in ipairs({"maps","history","gear","quests","world","settings","characters","records"}) do
         model.go(page)
         assert(model.page==page)
         assert(P.world.search:IsShown()==(page=="history" or page=="world"))
-        if page=="designs" then
-            assert(#model.designs==2)
+        if page=="settings" then
+            model.settings(8)
+            for _,option in ipairs(model.options) do assert(option.label~="Interface") end
+            for _,name in ipairs({"Edit Battle HUD","Edit Battle alerts","Edit Threat tracker"}) do
+                local labels=P.window.ui.pools.text
+                for i=1,labels.used do assert(labels[i].text~=name) end
+            end
             P.interface.scroll(-1)
             P.interface.scroll(1)
         end
@@ -887,6 +892,31 @@ local function checkRanks()
     assert(#model.items==all and not character.gearFilters.ranks)
 end
 
+local function checkReputationCosts()
+    local rep,favorites,short=P.reputationInfo,character.favorites,P.cfg.showShort
+    local tier=4
+    P.reputationInfo=function(scene)
+        if scene=="Frost" then return "Faction",tier,0,3000,500 end
+    end
+    P.cfg.showShort=true
+    model.rewards("maps",model.maps[1])
+    local warning="|cff"..P.UI.palette.red.."Missing Friendly reputation|r"
+    local item=model.items[1]
+    assert(item.requirement:find(warning,1,true))
+    character.favorites={item.id}
+    model.rewards("favorites")
+    assert(model.items[1].requirement:find(warning,1,true))
+    for _,level in ipairs({5,8,false}) do
+        tier=level
+        P.refresh()
+        assert(model.items[1].requirement:match("^Friendly"))
+    end
+    tier,P.cfg.showShort=4,false
+    P.refresh()
+    assert(model.items[1].requirement:match("^Friendly"))
+    P.reputationInfo,character.favorites,P.cfg.showShort=rep,favorites,short
+end
+
 local function checkMarkCosts()
     local prices,honor,favorites=character.gearPrices,character.honor,character.favorites
     local getCount,getIcon,showShort=C_Item.GetItemCount,C_Item.GetItemIconByID,P.cfg.showShort
@@ -1040,9 +1070,9 @@ local function checkHeader()
     assert(model.period==period)
     clickNav("Battlegrounds")
     verify()
-    model.history()
+    model.settings(8)
     cmd("ui")
-    assert(model.page=="designs")
+    assert(model.page=="settings")
     verify()
     click(75,44)
     assert(model.page=="home")
@@ -1092,6 +1122,7 @@ local function checkDesign(title)
     assert(model.filtered and model.enemies[1].result=="Victory")
     checkGearFilters()
     checkRanks()
+    checkReputationCosts()
     checkMarkCosts()
     for _,scope in ipairs({"ranks","honor","sets"}) do
         model.rewards(scope)
@@ -1279,13 +1310,14 @@ checkDesign("StudioDark")
 if not specific then
     local native=P.world.search
     cmd("ui")
-    click(1050,420)
+    assert(not P.design)
+    cmd("ui studiodark")
     assert(P.design.key=="studiodark" and P.world.search~=native)
     IsShiftKeyDown=function() return true end
     P.minimap.scripts.OnClick(P.minimap,"LeftButton")
-    assert(model.page=="designs" and #model.designs==2)
+    assert(P.design.key=="studiodark" and model.page=="home")
     IsShiftKeyDown=nil
-    click(300,190)
+    cmd("ui original")
     assert(not P.design and P.cfg.design=="original" and P.world.search==native)
     cmd("ui studio")
     assert(not P.design)

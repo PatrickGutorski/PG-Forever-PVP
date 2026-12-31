@@ -18,7 +18,7 @@ Updating? Replace the addon folder and keep your **WTF** folder to preserve save
 
 ## Interface designs
 
-[Install Studio Dark from main](INSTALL.md#optional-interface-designs) alongside Forever PvP. Type `/fpvp ui` outside combat to switch instantly. Both interfaces share match history, calculations, settings and live event handlers.
+[Install Studio Dark from main](INSTALL.md#optional-interface-designs) alongside Forever PvP. Type `/fpvp ui` to list the commands for switching outside combat. Both interfaces share match history, calculations, settings and live event handlers.
 
 | Design | How to explore | Previews |
 |---|---|---|

@@ -199,10 +199,6 @@ function pages.settings(c,v)
         fit(c,276,y,160,40,g.title,15,i==v.group and "accent" or "text")
         c:hit(236,y,212,40,function() v.settings(i) end)
     end
-    rule(c,236,524,212)
-    for i,t in ipairs({"Battle HUD","Battle alerts","Threat tracker"}) do
-        button(c,236,554+(i-1)*50,212,"Edit "..t,function() v.edit(i) end)
-    end
     local a,b=U.slice(c,v,"settings",v.options,9)
     for i=a,b do
         local r,y=v.options[i],150+(i-a)*61
@@ -220,11 +216,10 @@ function pages.settings(c,v)
     end
 end
 
-local function selection(c,v)
-    local profiles=v.page=="characters"
-    local rows=profiles and v.characters or v.designs
+function pages.characters(c,v)
+    local rows=v.characters
     U.toolbar(c)
-    c:label(236,84,1064,34,profiles and "View the battles and rewards of a saved character." or "Switch outside combat. Matches and settings are shared.",15,"dim")
+    c:label(236,84,1064,34,"View the battles and rewards of a saved character.",15,"dim")
     local a,b=U.slice(c,v,"selection",rows,15)
     for i=a,b do
         local p,x,y=rows[i],236+(i-a)%3*360,150+floor((i-a)/3)*112
@@ -237,4 +232,3 @@ local function selection(c,v)
         c:hit(x,y,344,96,p.choose)
     end
 end
-pages.characters,pages.designs=selection,selection

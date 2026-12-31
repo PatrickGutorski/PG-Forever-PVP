@@ -31,7 +31,7 @@ Copy the entire addon folder, including all media files. Development files such 
    | Studio Dark | `ForeverPvP`, `ForeverPvP_StudioDark` |
 
 3. If upgrading from the light theme, remove the old `ForeverPvP_Studio` folder. Restart the client and enable the required addons at character selection.
-4. Type `/fpvp ui` or Shift-click the minimap helmet and choose a design outside combat. Changes apply immediately. Finish any open HUD edits first.
+4. Type `/fpvp ui studiodark` or `/fpvp ui original` outside combat. Changes apply immediately. Finish any open HUD edits first.
 
 The addon remembers your choice. Studio Dark opens automatically on first use when installed and enabled. A saved light theme selection switches to Studio Dark. If the optional addon is unavailable, the core opens Original. Use `/fpvp ui original` to return to Original or `/fpvp ui studiodark` to open Studio Dark.
 

@@ -1207,12 +1207,23 @@ local function standing(scene)
         if label and (label==tierNames[t] or label==_G["FACTION_STANDING_LABEL"..t] or label=="Standing "..t) then return t end
     end
 end
+function G.rewardStanding(scene)
+    if gear.standings[scene]==nil then gear.standings[scene]=standing(scene) or -1 end
+    return gear.standings[scene]
+end
 local function requirement(e)
     local req=e.tier and tierNames[e.tier] or e.rank and e.rank>0 and ("Rank "..e.rank)
-    local rank=(profile or P).rank
-    if P.cfg.showShort~=false and not e.tier and e.rank and e.rank>0 and rank and rank<e.rank then
+    if P.cfg.showShort~=false then
         local red=UI.palette and UI.palette.red or "ff8995"
-        req="|cff"..red.."Missing "..req.."|r"
+        local rank=(profile or P).rank
+        if e.tier and e.tier>=5 and e.tier<=8 then
+            local current=G.rewardStanding(e.scene)
+            if current>=0 and current<e.tier then
+                req="|cff"..red.."Missing "..req.." reputation|r"
+            end
+        elseif not e.tier and e.rank and e.rank>0 and rank and rank<e.rank then
+            req="|cff"..red.."Missing "..req.."|r"
+        end
     end
     if e.level and e.level>0 then return (req and req.."   •   " or "").."Level "..e.level end
     return req or "Honor gear"
@@ -1559,8 +1570,7 @@ function G.unlocked(e)
     if e.rank and e.rank>0 and ((profile or P).rank or -1)<e.rank then return false end
     if e.level and (gear.level or -1)<e.level then return false end
     if e.tier and e.tier>=5 and e.tier<=8 then
-        if not gear.standings[e.scene] then gear.standings[e.scene]=standing(e.scene) or -1 end
-        return gear.standings[e.scene]>=e.tier
+        return G.rewardStanding(e.scene)>=e.tier
     end
     return true
 end
@@ -2357,7 +2367,7 @@ local function settings()
     elseif group.name=="Equipment" then
         for _,v in ipairs({
             {"showGain","Item upgrades","Show item-level gains over equipped gear."},
-            {"showShort","Missing requirements","Show missing rank, honor and marks."},
+            {"showShort","Missing requirements","Show missing rank, reputation, honor and marks."},
             {"remember","Remember filters","Save Gear filters for each character."},
             {"itemIndicators","PvP item indicators","Show PvP tooltips, favorite stars and spec icons in bags and at vendors."},
         }) do
@@ -2397,25 +2407,6 @@ local function settings()
             c:button(X+W-162,y+9,144,31,o[4],action)
         end
     end,nil,622)
-    if group==G.tools and #P.designs>1 then
-        c:label(X,312,W,28,"Interface design",16,"text")
-        c:label(X,342,W,22,"Switch outside combat. All designs share your matches, settings and HUD layout.",13,"sub")
-        local y,height=378,90
-        for i,choice in ipairs(P.designs) do
-            local x,w=grid(i-1,#P.designs)
-            local active=choice==(P.design or P.designs[1])
-            local colors=choice.palette or {}
-            local accent=colors.accent or colors.mint or "60e8c1"
-            c:card(x,y,w,height,colors.nav or "101929",-5)
-            c:rect(x+5,y,w-10,3,accent,-4)
-            c:icon(choice.icon,x+15,y+18,22,accent)
-            c:label(x+48,y+14,w-82,30,choice.displayTitle or choice.title,17,colors.text or "f2f6ff")
-            if active then c:icon("Check",x+w-30,y+21,16,accent) end
-            c:label(x+16,y+51,w-32,24,choice.caption,13,colors.sub or "a9bcd4")
-            c:hit(x,y,w,height,function() run("ui "..choice.key) end,
-                active and "Current design" or "Switch to "..choice.title)
-        end
-    end
 end
 -- Field of Honor, quest IDs 96912–96921. Week 9 is Wowhead quest 96920.
 -- Prefer live objectives and counts over the fallback descriptions.
@@ -3285,7 +3276,6 @@ local function minimapButton()
     b:SetScript("OnClick",function(_,key)
         GameTooltip:Hide()
         if key=="RightButton" then toggleUI()
-        elseif #P.designs>1 and read(IsShiftKeyDown) then run("ui")
         else toggle() end
     end)
     b:SetScript("OnEnter",function(self)
@@ -3293,7 +3283,6 @@ local function minimapButton()
         GameTooltip:SetText("Forever PvP")
         GameTooltip:AddLine("Left-click for journal",1,1,1)
         GameTooltip:AddLine(P.uiHidden and "Right-click to show Forever PvP" or "Right-click to hide Forever PvP",1,1,1)
-        if #P.designs>1 then GameTooltip:AddLine("Shift-click to choose a design",1,1,1) end
         GameTooltip:AddLine("Drag to reposition")
         GameTooltip:Show()
     end)
@@ -3460,8 +3449,10 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
         local key=input:match("^ui%s+(%S+)")
         if not key then
             if #P.designs==1 then print("Forever PvP • Enable an optional Forever PvP interface in the AddOns list."); return end
-            view.settings=G.tools
-            show(P.design and 12 or 11)
+            for _,design in ipairs(P.designs) do
+                print("Forever PvP • /fpvp ui "..design.key.."   "..(design.displayTitle or design.title))
+            end
+            return
         elseif P.selectDesign(key) then
             P.openHome()
         end

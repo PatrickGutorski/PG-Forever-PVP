@@ -20,7 +20,7 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 ## Interface designs
 
-With the [optional addon installed](INSTALL.md#optional-interface-designs), Shift-click the minimap helmet or type `/fpvp ui` outside combat. You can also switch directly with the commands below. Changes apply immediately and the addon remembers your choice.
+With the [optional addon installed](INSTALL.md#optional-interface-designs), type `/fpvp ui` to list the available commands. Switch outside combat with one of the commands below. Changes apply immediately and the addon remembers your choice.
 
 | Command | What to try |
 |---|---|
@@ -198,7 +198,7 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /fpvp gear | Open the gear catalog |
 | /fpvp export | Select match CSV for copying |
 | /fpvp threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
-| /fpvp ui | Choose an enabled interface design |
+| /fpvp ui | List interface commands |
 | /fpvp debug | Open Settings → Tools for diagnostics |
 
 In **Battlegrounds → Match history**, choose All battlegrounds or a map, then click a match to see its roster. Open the time range dropdown and select Session, Today, 7 days, 30 days or All time. The checkmark shows the active period. Today uses the client clock. Session resets on login or UI reload and includes idle time. Queue duration is associated only when the invitation and map names match.
