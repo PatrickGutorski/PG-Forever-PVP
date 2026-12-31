@@ -353,9 +353,7 @@ local function balances(c,v)
     fit(c,436,31,72,24,v.digits(v.honor),16,"gold")
     c:hit(424,5,96,53,nil,"Current honor")
     local left,width=540,224
-    c:art("Disc",left+2,12,14,14,"blue",-2)
-    mid(c,left+2,12,14,14,"i",12,"dark")
-    headerLabel(c,left+22,width-22,"Marks")
+    headerLabel(c,left,width,"Marks","Marks","blue")
     c:hit(left,9,80,20,nil,"Battleground marks|nHover over a count to see the battleground name.")
     -- Distribute the space between complete icon/count pairs. Fixed icon
     -- positions leave visibly different gaps for single and triple digits.

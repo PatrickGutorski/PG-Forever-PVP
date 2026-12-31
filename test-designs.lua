@@ -452,6 +452,25 @@ local function checkQuests()
     C_QuestLog=prior
     home()
 end
+local function checkMatchRow()
+    local row=labelFor("WG-23")
+    local pools=P.window.ui.pools
+    local expected={[671]="killingBlows",[788]="honorGained",[921]="rp"}
+    for i=1,pools.text.used do
+        local t=pools.text[i]
+        if t.y==row.y and expected[t.x] then
+            assert(t.rgb==P.UI.statColors[expected[t.x]])
+            expected[t.x]=nil
+        end
+    end
+    assert(not next(expected))
+    for i=1,pools.tex.used do
+        local t=pools.tex[i]
+        if t.x>=665 and t.x<1020 and t.y<row.y and t.y>row.y-row.height then
+            assert(not t.texturePath:match("Battle%.tga$") and not t.texturePath:match("Honor%.tga$") and not t.texturePath:match("Ranks%.tga$"))
+        end
+    end
+end
 local function checkStudio()
     local s=model.s
     local oldRep=P.reputationInfo
@@ -461,6 +480,7 @@ local function checkStudio()
     end
     home()
     checkCards(false)
+    checkMatchRow()
     click(1190,353)
     checkCards(true)
     local compare=labelFor("Compare battlegrounds")
@@ -508,12 +528,18 @@ local function checkStudio()
     assert(not model.view.saved)
     assert(P.world.search.font==15)
     assert(labelFor("All battlegrounds").y==labelFor("Reset filters").y)
+    checkMatchRow()
     local lastRow=labelFor("DI-12")
     assert(-lastRow.y+lastRow.height<=710 and -labelFor("Export CSV").y>710)
     click(805,205)
     assert(model.m==character.matches[23] and #model.view.sequence==23)
     assert(labelFor("Player").y==labelFor("Healing").y)
     assert(labelFor("Damage").width>labelFor("KB").width)
+    assert(labelFor("8,888",442).rgb==P.UI.statColors.damageDone)
+    assert(labelFor("2,311",442).rgb==P.UI.statColors.healingDone)
+    for _,key in ipairs({"killingBlows","honorableKills","deaths","damageDone","healingDone","honorGained","rp","repGained"}) do
+        assert(labelFor(model.digits(model.m[key]),1142).rgb==P.UI.statColors[key])
+    end
     click(459,217)
     click(956,217)
     assert(model.m==character.matches[22] and model.view.tab==2)
@@ -902,7 +928,7 @@ local function checkHeader()
             if -l.y<64 then
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
                 assert(not l.text:find("RP") and l.text~="1,750")
-                if l.x>=524 and l.x<780 then assert(l.text=="Marks" or l.text=="i" or tonumber(l.text),"Unexpected mark label "..l.text) end
+                if l.x>=524 and l.x<780 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
         end
@@ -910,14 +936,17 @@ local function checkHeader()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
-        local info=labelFor("i",540)
-        assert(info.x+info.width+6==labelFor("Marks").x and info.y==-12)
+        local marks,honor
         local bars={}
         local textures=P.window.ui.pools.tex
         for i=1,textures.used do
             local t=textures[i]
             if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
+            if -t.y<24 and t.texturePath:match("Marks%.tga$") then marks=t end
+            if -t.y<24 and t.texturePath:match("Honor%.tga$") then honor=t end
         end
+        assert(marks and honor and marks.width==honor.width and marks.y==honor.y)
+        assert(marks.x-honor.x==labelFor("Marks").x-labelFor("Honor").x)
         assert(bars[224].width==bars[796].width and bars[224].height==bars[796].height)
         local items=P.window.ui.pools.item
         local edge,gap

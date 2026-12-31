@@ -19,15 +19,21 @@ end
 local function hint(v,m)
     return code(v,m).."    •    "..v.stamp(m.ended).."|n"..v.clock(m.wait).." queue    •    "..v.clock(m.duration).." elapsed|nOpen battle report"
 end
+local function matchStat(c,x,y,w,key,value,unit)
+    local missing=value=="—"
+    if unit and not missing then value=value.." "..unit end
+    fit(c,x,y,w,43,value,15,missing and "dim" or c.statColors[key],"RIGHT")
+end
 function U.row(c,v,y,m,open)
     rule(c,236,y,1064)
     U.matchBackground(c,U.map(v,m),236,y,43)
     fit(c,249,y,208,43,m.map,15)
     fit(c,479,y,86,43,code(v,m),13,"dim")
     U.outcome(c,576,y+9,m)
-    fit(c,671,y,109,43,v.digits(m.killingBlows).." KB",15,"sub","RIGHT")
-    fit(c,788,y,127,43,v.honorText(m).." honor",15,nil,"RIGHT")
-    fit(c,921,y,98,43,v.digits(m.rp).." RP",15,"accent","RIGHT")
+    local units=v.page~="history"
+    matchStat(c,671,y,109,"killingBlows",v.digits(m.killingBlows),units and "KB")
+    matchStat(c,788,y,127,"honorGained",v.honorText(m),units and "honor")
+    matchStat(c,921,y,98,"rp",v.digits(m.rp),units and "RP")
     fit(c,1027,y,82,43,v.clock(m.duration),14,"sub","RIGHT")
     fit(c,1124,y,123,43,v.stamp(m.ended),14,"dim","RIGHT")
     c:hit(236,y,1024,43,open,hint(v,m))
@@ -106,7 +112,7 @@ function pages.history(c,v)
     c:label(400,726,669,34,#rows.." matching   /   "..v.periods[v.period].."     •     Select a match for the full report",14,"dim")
 end
 
-local columns={{"killingBlows","KB",60},{"honorableKills","HK",60},{"deaths","Deaths",74},
+local columns={{"killingBlows","KB",64},{"honorableKills","HK",68},{"deaths","Deaths",82},
     {"damageDone","Damage",108},{"healingDone","Healing",108},{"honorGained","Honor",90}}
 local function roster(c,v)
     tabs(c,236,266,300,v.teams,v.team,v.setTeam)
@@ -114,10 +120,19 @@ local function roster(c,v)
     U.pager(c,791,268,#v.roster,a,b,prev,more)
     local function row(y,r)
         local h,size=r and 40 or 34,r and 15 or 13
-        fit(c,248,y,202,h,r and r.name or "Player",size,r and (r.faction==1 and "blue" or "red") or "dim")
-        local x=462
+        fit(c,248,y,182,h,r and r.name or "Player",size,r and (r.faction==1 and "blue" or "red") or "dim")
+        local x=442
         for _,col in ipairs(columns) do
-            fit(c,x,y,col[3],h,r and v.digits(r[col[1]]) or col[2],size,r and "text" or "dim","RIGHT")
+            local key=col[1]
+            if r then
+                local value=r[key]
+                fit(c,x,y,col[3],h,v.digits(value),size,value==nil and "dim" or c.statColors[key],"RIGHT")
+            else
+                local w=col[3]-22
+                local label=fit(c,x+22,y,w,h,col[2],size,"sub","RIGHT")
+                local left=x+w-math.min(w,math.ceil(label:GetStringWidth()))
+                c:icon(c.statIcons[key],left,y+10,14,c.statColors[key])
+            end
             x=x+col[3]
         end
     end
@@ -192,13 +207,18 @@ function pages.match(c,v)
     save(c,v,1250,102,m)
     rule(c,1010,146,270)
     local fields={{"Result",m.result},{"Duration",v.clock(m.duration)},{"Queue",v.clock(m.wait)},
-        {"Final blows",m.killingBlows},{"Honor kills",m.honorableKills},{"Deaths",m.deaths},
-        {"Damage",m.damageDone},{"Healing",m.healingDone},{"Honor",v.honorText(m)},{"Rank points",m.rp},{"Reputation",m.repGained}}
+        {"Final blows",m.killingBlows,"killingBlows"},{"Honor kills",m.honorableKills,"honorableKills"},
+        {"Deaths",m.deaths,"deaths"},{"Damage",m.damageDone,"damageDone"},{"Healing",m.healingDone,"healingDone"},
+        {"Honor",v.honorText(m),"honorGained"},{"Rank points",m.rp,"rp"},{"Reputation",m.repGained,"repGained"}}
     for i,p in ipairs(fields) do
         local y=154+(i-1)*38+(i>=4 and 12 or 0)+(i>=9 and 12 or 0)
         if i==4 or i==9 then rule(c,1010,y-6,270) end
-        c:label(1010,y,124,38,p[1],14,"dim")
-        fit(c,1142,y,138,38,type(p[2])=="number" and v.digits(p[2]) or p[2],15,i==9 and "accent" or "text","RIGHT")
+        local key=p[3]
+        local value=type(p[2])=="number" and v.digits(p[2]) or p[2] or "—"
+        local tint=key and c.statColors[key] or "text"
+        if key then c:icon(c.statIcons[key],1010,y+12,14,tint) end
+        c:label(key and 1032 or 1010,y,key and 102 or 124,38,p[1],14,key and "sub" or "dim")
+        fit(c,1142,y,138,38,value,15,value=="—" and "dim" or tint,"RIGHT")
     end
     fit(c,1010,601,270,27,"Hover for rewards and objectives",13,"dim")
     c:hit(1006,154,278,474,nil,v.matchTip)
