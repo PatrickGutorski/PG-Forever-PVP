@@ -141,10 +141,10 @@ local function inspectMatch()
     assert(model.page=="history")
     home()
 end
-local function labelFor(text,minX)
+local function labelFor(text,minX,minY)
     local labels=P.window.ui.pools.text
     for i=1,labels.used do
-        if labels[i].text==text and (not minX or labels[i].x>=minX) then return labels[i] end
+        if labels[i].text==text and (not minX or labels[i].x>=minX) and (not minY or -labels[i].y>=minY) then return labels[i] end
     end
     error("Missing label "..text)
 end
@@ -420,7 +420,9 @@ local function checkQuests()
         GetQuestObjectives=function() return {{numRequired=25,numFulfilled=0}} end,
     }
     home()
-    assert(-labelFor("PvP Quest  •  Week 8").y<64)
+    local title,week=labelFor("PvP Quest",796),labelFor("Week 8",796)
+    assert(title.x==816 and title.y==-9 and week.y==title.y)
+    assert(week.align=="RIGHT" and week.x+week.width==976 and title.x+title.width<week.x)
     local function checkBar(text,pct)
         local label=labelFor(text,796)
         assert(label.y==-33 and label.height==20)
@@ -439,19 +441,19 @@ local function checkQuests()
     labelFor("Field of Honor     /     7 / 10 completed")
     labelFor("Show quest giver")
     assert(not P.world.search:IsShown())
-    assert(labelFor("Week 8").y==labelFor("0 / 25",1000).y)
-    assert(labelFor("Week 9").y==labelFor("Kill 200 players in Alterac Valley").y)
+    assert(labelFor("Week 8",nil,150).y==labelFor("0 / 25",1000).y)
+    assert(labelFor("Week 9",nil,150).y==labelFor("Kill 200 players in Alterac Valley").y)
     assert(model.quests[9].reward=="+1,000 RP")
     local previous
     for i=1,10 do
-        local row=labelFor("Week "..i)
+        local row=labelFor("Week "..i,nil,150)
         assert(row.height<=48 and -row.y+row.height<=750)
         assert(not previous or previous.y>row.y)
         previous=row
     end
     P.interface.scroll(-1)
-    assert(labelFor("Week 1").y==-150)
-    labelFor("Week 10")
+    assert(labelFor("Week 1",nil,150).y==-150)
+    labelFor("Week 10",nil,150)
     C_QuestLog.GetQuestObjectives=function() return {{numRequired=25,numFulfilled=13}} end
     P.refresh()
     checkBar("Arena kills  13/25",13/25)
@@ -1022,6 +1024,8 @@ local function checkHeader()
     assert(model.period~=period)
     click(1020,32)
     assert(model.period==period)
+    clickNav("Battlegrounds")
+    verify()
     model.history()
     cmd("ui")
     assert(model.page=="designs")

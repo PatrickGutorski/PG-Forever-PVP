@@ -338,9 +338,10 @@ end
 
 local function questSummary(c,v)
     local q=v.currentQuest
-    headerLabel(c,796,barWidth,q and "PvP Quest  •  Week "..q.week or "PvP Quests","Field","accent")
+    headerLabel(c,796,q and barWidth-72 or barWidth,q and "PvP Quest" or "PvP Quests","Field","accent")
     local tip="Field of Honor • "..v.questSummary
     if q then
+        fit(c,796+barWidth-68,9,68,20,"Week "..q.week,14,"sub","RIGHT")
         local status=q.status=="Ready to turn in" and "Ready" or q.status
         local progress=q.pct and q.short.."  "..status:gsub(" / ","/") or status
         headerProgress(c,796,q.pct,progress,status)
