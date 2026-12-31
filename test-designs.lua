@@ -251,6 +251,7 @@ local function checkLive(live,scene)
         assert(labelFor("Stables").x<570 and labelFor("Farm").x>570)
         assert(nodes[3].attacker=="Horde" and not nodes[3].faction)
         assert(labelFor("Lumber Mill").x>570)
+        assert(math.abs(labelFor("Farm").y-labelFor("Lumber Mill").y)==35)
         assert(labelFor("Contested   "..nodes[3].status).y==labelFor("Lumber Mill").y)
         live.nodes[3].side,live.nodes[3].ends="Alliance",nil
         P.refresh()

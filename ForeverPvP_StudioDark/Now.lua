@@ -177,7 +177,7 @@ local function objective(c,n,x,y,w,h)
         tint="timerGold"
         if n.timer then status="Contested   "..status end
     elseif n.state=="Dropped" and n.timer then status="Dropped   "..status end
-    local compact=h<40 and #status>11
+    local compact=h<35 and #status>11
     local split=w-(compact and 114 or #status>11 and 137 or 95)
     local size=(h<34 or compact) and 14 or 15
     c:icon(n.icon,x,y+floor((h-18)/2),18,tint)
@@ -187,18 +187,18 @@ local function objective(c,n,x,y,w,h)
     if n.timer then c:bar(x,y+h-4,w,3,n.pct,tint) end
 end
 
-local function battleEvents(c,events)
-    c:label(236,598,680,43,"Battle events",19)
+local function battleEvents(c,events,top)
+    c:label(236,top,680,43,"Battle events",19)
     for i,event in ipairs(events) do
-        local y=641+(i-1)*37
+        local y=top+43+(i-1)*37
         rule(c,236,y,682)
         c:label(240,y,86,37,event.when,14,"accent")
         c:label(330,y,580,37,event.text,14,"sub")
         c:hit(236,y,682,37,nil,event.text)
     end
     if #events==0 then
-        rule(c,236,641,682)
-        c:label(240,641,674,37,"Waiting for a battleground announcement",14,"dim")
+        rule(c,236,top+43,682)
+        c:label(240,top+43,674,37,"Waiting for a battleground announcement",14,"dim")
     end
 end
 
@@ -219,8 +219,9 @@ local function objectives(c,ctx)
     local rows=math.max(1,#columns.Alliance,#columns.Horde)
     local scene=ctx.map and ctx.map.scene
     local resource=scene=="Basin" or scene=="Isles"
-    local height=resource and 288 or 452
-    local step=min(54,floor((height-84)/rows))
+    -- Match the class list rhythm and compress further for crowded factions.
+    local step=min(35,floor((resource and 204 or 368)/rows))
+    local height=resource and 84+math.max(3,rows)*step or 452
     for i,score in ipairs(ctx.scores) do
         local x=236+(i-1)*349
         frame(c,x,300,333,height)
@@ -240,7 +241,7 @@ local function objectives(c,ctx)
             end
         end
     end
-    if resource then battleEvents(c,ctx.events) end
+    if resource then battleEvents(c,ctx.events,310+height) end
 end
 
 local function live(c,v)
