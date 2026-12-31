@@ -861,7 +861,7 @@ local function checkHeader()
             if -l.y<64 then
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
                 assert(not l.text:find("RP") and l.text~="1,750")
-                if l.x>=524 and l.x<780 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
+                if l.x>=524 and l.x<780 then assert(l.text=="Marks" or l.text=="i" or tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
         end
@@ -869,6 +869,8 @@ local function checkHeader()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
+        local info=labelFor("i",540)
+        assert(info.x+info.width+6==labelFor("Marks").x and info.y==-12)
         local bars={}
         local textures=P.window.ui.pools.tex
         for i=1,textures.used do
