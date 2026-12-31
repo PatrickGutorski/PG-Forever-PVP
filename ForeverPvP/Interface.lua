@@ -232,7 +232,7 @@ local function world(v)
         local zone=e.zone or "—"
         if e.subzone and e.subzone~=zone then zone=zone.." • "..e.subzone end
         if e.x and e.y then zone=zone..fmt(" (%.1f, %.1f)",100*e.x,100*e.y) end
-        rows[#rows+1]={name=e.name,guid=e.guid,identity="Level "..W.level(e).."   "..(e.class or ""),
+        rows[#rows+1]={name=e.name,guid=e.guid,identity="Level "..W.level(e).."   "..W.classLabel(e),
             color=W.color(e),zone=zone,when=v.stamp(e.at),
             result=e.result or "—",reason=saved and saved.reason,at=e.at,
             total=r and r.total,wins=r and r.wins,deaths=r and r.deaths,

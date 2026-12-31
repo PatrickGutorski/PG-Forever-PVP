@@ -3,15 +3,22 @@ local W=P.world
 local function color(e)
     local class=RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
     if class then return string.format("%02x%02x%02x",class.r*255,class.g*255,class.b*255) end
-    return "text"
+    return P.UI.classColors[P.UI.classIndex[e.class]] or "text"
+end
+local function classLabel(e)
+    local token=e.class
+    if not token or token=="" then return "" end
+    local name=P.UI.classNames[P.UI.classIndex[token]] or token:sub(1,1):upper()..token:sub(2):lower()
+    local tint=color(e)
+    return tint=="text" and name or "|cff"..tint..name.."|r"
 end
 local function level(e)
     return e.level and e.level>0 and tostring(e.level) or "?"
 end
 local function identity(e)
-    return e.name.."   •   "..level(e).." "..(e.class or "")
+    return e.name.."   •   "..level(e).." "..classLabel(e)
 end
-W.identity,W.color,W.level=identity,color,level
+W.identity,W.color,W.level,W.classLabel=identity,color,level,classLabel
 local function details(tip,e)
     tip:SetText(identity(e))
     if e.guild then tip:AddLine(e.guild) end

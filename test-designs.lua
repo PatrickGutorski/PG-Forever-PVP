@@ -238,7 +238,7 @@ end
 local function checkLive(live,scene)
     -- The prior battleground's scoreboard must not leak into a new match.
     local title=labelFor("Killing blows")
-    assert(title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
+    assert(title.rgb==P.UI.statColors.killingBlows and title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
     assert(not pcall(labelFor,"Rank points") and labelFor("Honor kills").y==title.y)
     assert(labelFor("Honor",1100).y==title.y)
     local icons=P.window.ui.pools.tex
@@ -355,17 +355,17 @@ local function checkCards(compare)
             local function metric(header,value,key)
                 local cell=expect(value,header.x)
                 assert(cell.y>header.y and cell.width==header.width and cell.align=="CENTER")
-                assert(cell.rgb==P.UI.statColors[key])
+                assert(header.rgb==cell.rgb and cell.rgb==P.UI.statColors[key])
             end
             metric(games,model.digits(e.games),"games")
             metric(wins,model.digits(e.wins),"wins")
             metric(rate,e.rate,"winRate")
         else expect("No games played") end
         local pace=compare and e.rates or e.summary
-        if pace.hour then expect(model.digits(pace.hour).." honor/h") end
+        if pace.hour then assert(expect(model.digits(pace.hour).." honor/h").rgb==P.UI.statColors.honorGained) end
         if pace.rpHour then
             local rp=expect(model.digits(pace.rpHour).." RP/h")
-            assert(rp.align=="RIGHT" and rp.x+rp.width==x+235)
+            assert(rp.rgb==P.UI.statColors.rp and rp.align=="RIGHT" and rp.x+rp.width==x+235)
         end
         if not pace.hour and not pace.rpHour then expect("No timed battles") end
         if e.rep then
@@ -534,6 +534,8 @@ local function checkReports()
     P.analytics.session()
     home()
     labelFor("Field report")
+    assert(labelFor("Most killing blows").rgb==P.UI.statColors.killingBlows)
+    assert(labelFor("Most honor kills").rgb==P.UI.statColors.honorableKills)
     local recent=model.context.recent
     assert(recent.n==5 and recent.w==4 and recent.l==1 and recent.k==105)
     assert(recent.matches[5]==character.matches[19] and model.s.n==23)
@@ -609,8 +611,8 @@ local function checkStudio()
     assert(model.view.pick==2)
     assert(not pcall(labelFor,"QUICK LAUNCH"))
     local bottom=63
-    for _,group in ipairs({{"OVERVIEW","Now","Battlegrounds","World PvP"},{"MATCHES","Library","Bookmarks"},
-        {"GOALS","Weekly quests"},{"GEAR","Rewards","Wishlist"}}) do
+    for _,group in ipairs({{"OVERVIEW","Now","Battlegrounds","World PvP"},{"GEAR","Rewards","Wishlist"},
+        {"MATCHES","Library","Bookmarks"},{"GOALS","Weekly quests"}}) do
         local heading=labelFor(group[1])
         assert(heading.x<208 and -heading.y>bottom)
         bottom=-heading.y+heading.height
@@ -1207,13 +1209,34 @@ local function checkStudioUI()
         P.interface.scroll(-1)
     end
     model.world(1)
+    local enemy=character.encounters[1]
+    assert(labelFor("Victory",764).rgb==P.UI.statColors.wins)
+    local classColors=RAID_CLASS_COLORS
+    RAID_CLASS_COLORS={ROGUE={r=1,g=1,b=0}}
+    enemy.result="Death"
+    P.refresh()
+    assert(labelFor("Death",764).rgb==P.UI.statColors.deaths)
+    labelFor("Level 60   |cffffff00Rogue|r",264)
+    RAID_CLASS_COLORS=classColors
+    enemy.result="Encounter"
+    P.refresh()
+    assert(labelFor("Encounter",764).rgb==P.UI.palette.sub:lower())
+    enemy.result="Victory"
     model.enemies[1].mark(model.reasons[1])
+    model.world(3)
+    assert(#model.enemies==0)
+    labelFor("No rivals yet")
     model.world(2)
     assert(model.enemies[1].reason==model.reasons[1])
-    model.enemies[1].mark(nil)
+    model.enemies[1].mark("Rival")
     model.world(3)
+    labelFor("1 encounter",764)
+    assert(#model.enemies==1 and model.enemies[1].wins==1)
     model.enemies[1].encounters()
     assert(model.filtered and model.enemies[1].result=="Victory")
+    model.enemies[1].mark(nil)
+    model.world(3)
+    assert(#model.enemies==0 and #character.encounters==1)
     checkGearFilters()
     checkRanks()
     checkReputationCosts()

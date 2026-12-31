@@ -19,6 +19,12 @@ UI.panelIcons={"BattleHUD","BattleAlerts","ThreatTracker"}
 local media="Interface\\AddOns\\"..name.."\\Media\\"
 local read=P.read
 local items=C_Item or {}
+UI.classes={"WARRIOR","HUNTER","MAGE","ROGUE","PRIEST","DRUID","WARLOCK","PALADIN","SHAMAN"}
+UI.classNames={"Warrior","Hunter","Mage","Rogue","Priest","Druid","Warlock","Paladin","Shaman"}
+UI.classColors={"c79c6e","abd473","69ccf0","fff569","ffffff","ff9140","b39ddb","f58cba","479cff"}
+UI.classIndex={}
+for i,k in ipairs(UI.classes) do UI.classIndex[k]=i end
+
 -- Keep the established stat colors independent of the window palette.
 local palette={mint="60e8c1",gold="ffd080",red="ff8995",blue="83bfff"}
 -- Use scoreboard field names for both standalone values and inline WoW color codes.
@@ -27,6 +33,10 @@ UI.statColors={
     damageDone=palette.blue, healingDone=palette.mint, honorGained=palette.gold, rp=palette.mint, repGained="d6baff",
     games=palette.blue, wins=palette.mint, losses=palette.red, winRate=palette.mint, queue=palette.blue
 }
+function UI.statText(key,value)
+    if value==nil or value=="—" then return "—" end
+    return "|cff"..UI.statColors[key]..value.."|r"
+end
 UI.statIcons={
     killingBlows="Battle", honorableKills="Players", deaths="Close", damageDone="Battle",
     healingDone="Plus", honorGained="Honor", repGained="Ranks", rp="Ranks",
@@ -262,7 +272,7 @@ function UI:compactStatTitle(x,y,w,key,title,tint,size,h)
     size=size or 11
     h=h or size+6
     local offset=size+(size>11 and 7 or 4)
-    local label=self:label(x+offset,y,w-offset,h,title,size,"sub","CENTER")
+    local label=self:label(x+offset,y,w-offset,h,title,size,tint or "sub","CENTER")
     UI.fitHudText(label,size)
     local group=offset+math.min(w-offset,label:GetStringWidth())
     self:icon(self.statIcons[key],x+(w-group)/2,y+(h-size)/2,size,tint or self.statColors[key])

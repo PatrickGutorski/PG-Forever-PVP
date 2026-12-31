@@ -37,10 +37,6 @@ local function button(f,x,y,w,title,fn)
 end
 local A=P.analytics
 local statColors=P.UI.statColors
-local function statText(key,value)
-    if value==nil or value=="—" then return "—" end
-    return "|cff"..statColors[key]..value.."|r"
-end
 local function advice(map)
     local l=map:lower()
     if l:find("warsong") then return "Bring their flag home while yours is safe","Flags" end
@@ -256,11 +252,7 @@ local function rankHeader(c,d)
     end
 end
 local toggle
-local classes={"WARRIOR","HUNTER","MAGE","ROGUE","PRIEST","DRUID","WARLOCK","PALADIN","SHAMAN"}
-local classNames={"Warrior","Hunter","Mage","Rogue","Priest","Druid","Warlock","Paladin","Shaman"}
-local classColors={"c79c6e","abd473","69ccf0","fff569","ffffff","ff9140","b39ddb","f58cba","479cff"}
-local classIndex={}
-for i,k in ipairs(classes) do classIndex[k]=i end
+local classes,classNames,classColors,classIndex=UI.classes,UI.classNames,UI.classColors,UI.classIndex
 
 -- Composition uses the transient scoreboard snapshot, never the saved match history.
 local function composition()
@@ -566,7 +558,7 @@ local function drawHUD(c,m,mode,cfg)
     if idle then rankHeader(c,d)
     else c:label(34,0,c.panelWidth-110,style.header,title,style.title) end
     if not m then
-        if not idle then c:label(style.inset,style.header,210,style.strip,"Rank "..val(P.rank).."     "..statText("honorGained",digits(d.honor)).." honor",style.body,"mint") end
+        if not idle then c:label(style.inset,style.header,210,style.strip,"Rank "..val(P.rank).."     "..UI.statText("honorGained",digits(d.honor)).." honor",style.body,"mint") end
         gainStrip(c,headerHeight-sessionHeight,P.earned,P.earnedRP,time()-P.start,false)
     end
     local function tool(x,icon,fn,tip)

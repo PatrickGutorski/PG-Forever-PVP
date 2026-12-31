@@ -277,6 +277,11 @@ local function sidebar(c,v)
     item("Battlegrounds","Maps",function() v.map() end,p=="maps")
     item("World PvP","Players",function() v.world(1) end,p=="world")
 
+    y=y+18
+    section("GEAR")
+    item("Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
+    item("Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
+
     local library=p=="history" or p=="match"
     y=y+18
     section("MATCHES")
@@ -286,11 +291,6 @@ local function sidebar(c,v)
     y=y+18
     section("GOALS")
     item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
-
-    y=y+18
-    section("GEAR")
-    item("Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
-    item("Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
 
     rule(c,19,652,168)
     y=662

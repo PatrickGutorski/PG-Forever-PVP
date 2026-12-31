@@ -32,19 +32,21 @@ function W.list(d)
     P.db.watch[key]=P.db.watch[key] or {}
     return P.db.watch[key]
 end
--- Derive records from the selected character's retained fights, not the
--- account-wide watch list. An encounter alone never counts as a death.
+-- Rival membership comes from the shared mark. Only the selected
+-- character's retained encounters contribute to the record.
 function W.rivals(d)
     local byID,rows={},{}
+    for guid,mark in pairs(W.list(d)) do
+        if mark.reason=="Rival" then
+            local r={last=mark,total=0,wins=0,deaths=0}
+            byID[guid]=r
+            rows[#rows+1]=r
+        end
+    end
     for _,e in ipairs(d.encounters or {}) do
-        if e.guid and e.name then
-            local r=byID[e.guid]
-            if not r then
-                r={last=e,total=0,wins=0,deaths=0}
-                byID[e.guid]=r
-                rows[#rows+1]=r
-            end
-            if e.at>=r.last.at then r.last=e end
+        local r=byID[e.guid]
+        if r then
+            if r.total==0 or e.at>=r.last.at then r.last=e end
             r.total=r.total+1
             if e.result=="Victory" then r.wins=r.wins+1
             elseif e.result=="Death" then r.deaths=r.deaths+1 end

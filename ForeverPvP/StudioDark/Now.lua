@@ -3,6 +3,7 @@ local D=P.studio
 local U,pages=D.ui,D.pages
 local right,mid,rule,frame,button=U.right,U.mid,U.rule,U.frame,U.button
 local min,floor=math.min,math.floor
+local statText=P.UI.statText
 
 -- The banner and every activity panel share the same lower edge.
 local bannerHeight=244
@@ -40,18 +41,20 @@ local function banner(c,e,tag,title,headline,sub,primary,action,secondary,other,
 end
 local function focusMap(c,v,e)
     local latest=e.summary.matches[1]
-    banner(c,e,"BATTLEGROUND",e.name,e.games.." battles     •     "..e.rate.." win rate",
+    banner(c,e,"BATTLEGROUND",e.name,statText("games",e.games).." battles     •     "..statText("winRate",e.rate).." win rate",
         v.digits(e.marks).." marks     •     "..(e.tier or "Standing unavailable"),
         "Map details",function() v.map(e) end,latest and "Latest match" or "Rewards",
         function() if latest then v.match(latest,e) else v.rewards("maps",e) end end)
     frame(c,977,84,323,bannerHeight)
     c:label(998,96,238,33,"Map activity",19)
     U.icon(c,1256,98,"Close",function() v.view.pick=nil; v.refresh() end,"Return to Now")
-    for i,k in ipairs({{"Honor / hour",v.digits(e.rates.hour)},{"RP / hour",v.digits(e.rates.rpHour)},{"Average queue",e.queue}}) do
+    for i,k in ipairs({{"Honor / hour",v.digits(e.rates.hour),"honorGained"},
+        {"RP / hour",v.digits(e.rates.rpHour),"rp"},{"Average queue",e.queue,"queue"}}) do
         local y=138+(i-1)*42
         rule(c,998,y,280)
-        c:label(998,y,155,42,k[1],15,"sub")
-        right(c,1158,y,120,42,k[2],17)
+        local tint=k[2]=="—" and "dim" or c.statColors[k[3]]
+        c:label(998,y,155,42,k[1],15,tint)
+        right(c,1158,y,120,42,k[2],17,tint)
     end
     button(c,998,277,280,"Open map library",function() v.history(e) end)
 end
@@ -64,9 +67,11 @@ function modes.field(c,v)
     local first=v.matchCount==0
     local tag=ctx.session and "THIS SESSION" or v.periods[v.period]:upper()
     if not ctx.session and m then tag=tag.."    /    LAST "..s.n..(s.n==1 and " MATCH" or " MATCHES") end
-    local score=s.w..(s.w==1 and " win" or " wins").."     /     "..s.l..(s.l==1 and " loss" or " losses")
-    score=score..(s.winPct and "     •     "..s.rate.." win rate" or "     •     No results yet")
-    local combat=v.digits(s.k).." killing blows     •     "..v.digits(s.hk).." honor kills"
+    local score=statText("wins",s.w)..(s.w==1 and " win" or " wins").."     /     "
+        ..statText("losses",s.l)..(s.l==1 and " loss" or " losses")
+    score=score..(s.winPct and "     •     "..statText("winRate",s.rate).." win rate" or "     •     No results yet")
+    local combat=statText("killingBlows",v.digits(s.k)).." killing blows     •     "
+        ..statText("honorableKills",v.digits(s.hk)).." honor kills"
     banner(c,nil,tag,first and "Ready for battle" or ctx.session and "Session recap" or "Field report",
         first and "Explore your battlegrounds" or m and score or "No matches in this period",
         first and "Your first completed match starts the library." or not m and "Choose another period to see recent results."
@@ -80,10 +85,10 @@ function modes.field(c,v)
         local best=ctx.highlights[index]
         local match=best.match
         local y=136+(i-1)*61
-        local tint=c.statColors[best.key]
+        local tint=match and c.statColors[best.key] or "dim"
         rule(c,998,y,280)
         c:icon(c.statIcons[best.key],999,y+21,17,tint)
-        U.fit(c,1028,y+6,150,24,"Most "..best.label:lower(),14,"sub")
+        U.fit(c,1028,y+6,150,24,"Most "..best.label:lower(),14,tint)
         U.fit(c,1028,y+30,245,23,match and match.map or "No data",14,"dim")
         U.fit(c,1180,y+6,98,24,best.value,17,tint,"RIGHT")
         if match then c:hit(990,y,297,61,function() v.match(match) end,v.stamp(match.ended).."  •  Open report") end
@@ -122,7 +127,7 @@ function modes.queue(c,v)
     local m=e and e.summary.matches[1]
     banner(c,e,q.ready and "INVITATION READY" or "IN QUEUE",ctx.title,
         q.ready and "Accept using the game prompt" or "Waited  "..v.clock(q.wait).."     •     Estimate  "..v.clock(q.estimate),
-        e and e.rate.." won     •     "..e.queue.." average queue" or "Waiting for map information",
+        e and statText("winRate",e.rate).." won     •     "..statText("queue",e.queue).." average queue" or "Waiting for map information",
         m and "Review last battle" or "Compare maps",function() if m then v.match(m,e) else v.map() end end,
         "Edit HUD",function() v.edit(1) end)
     frame(c,977,84,323,bannerHeight)
@@ -153,7 +158,8 @@ function modes.result(c,v)
     local ctx=v.context
     local m=ctx.battle
     banner(c,ctx.map,"BATTLE COMPLETE",m.result=="Win" and "Victory" or m.result=="Loss" and "Defeat" or m.result or "Battle report",
-        m.map.."    •    "..v.clock(m.duration),v.honorText(m).." honor    •    "..v.digits(m.rp).." RP",
+        m.map.."    •    "..v.clock(m.duration),
+        statText("honorGained",v.honorText(m)).." honor    •    "..statText("rp",v.digits(m.rp)).." RP",
         "Open scoreboard",function() v.match(m,ctx.map) end,m.bookmarked and "Remove bookmark" or "Bookmark",function() v.toggleBookmark(m) end)
     nextUp(c,v)
 end
@@ -299,7 +305,7 @@ local function live(c,v)
         local w=edge(i)-x
         if i>1 then c:rect(x,224,1,44,"line") end
         c:scoreLabel(x+8,221,w-16,26,value,19,c.statColors[key],paint)
-        c:compactStatTitle(x,249,w,key,title,nil,13)
+        c:compactStatTitle(x,249,w,key,title,c.statColors[key],13)
     end
     for i,s in ipairs(ctx.stats) do
         stat(i,s.key,i==1 and "Killing blows" or i==2 and "Honor kills" or s.label,s.value,s.paint)
@@ -325,14 +331,14 @@ function U.mapStats(c,v,e,x,y,pace)
     local function stat(dx,title,value,tint)
         local label=mid(c,x+dx,y+66,76,25,value,19,tint)
         c.fitHudText(label,19)
-        mid(c,x+dx,y+91,76,19,title,13,"dim")
+        mid(c,x+dx,y+91,76,19,title,13,tint)
     end
     if e.games>0 then
         c:rect(x+88,y+70,1,36,"line")
         c:rect(x+166,y+70,1,36,"line")
         stat(11,"Games",v.digits(e.games),c.statColors.games)
         stat(89,"Wins",v.digits(e.wins),c.statColors.wins)
-        stat(167,"Win rate",e.rate,c.statColors.winRate)
+        stat(167,"Win rate",e.rate,e.rate=="—" and "dim" or c.statColors.winRate)
     else
         mid(c,x,y+66,254,44,"No games played",14,"dim")
     end
@@ -341,11 +347,13 @@ function U.mapStats(c,v,e,x,y,pace)
     if pace.hour or pace.rpHour then
         local honor=pace.hour and v.digits(pace.hour).." honor/h" or "—"
         local rp=pace.rpHour and v.digits(pace.rpHour).." RP/h" or "—"
-        c:icon("Honor",x+19,top+7,13,"gold")
-        U.fit(c,x+37,top,98,27,honor,13,"gold")
-        local label=U.fit(c,x+160,top,75,27,rp,13,"mint","RIGHT")
+        local gold=pace.hour and c.statColors.honorGained or "dim"
+        local mint=pace.rpHour and c.statColors.rp or "dim"
+        c:icon("Honor",x+19,top+7,13,gold)
+        U.fit(c,x+37,top,98,27,honor,13,gold)
+        local label=U.fit(c,x+160,top,75,27,rp,13,mint,"RIGHT")
         -- Keep the trophy beside the fitted value as the digit count changes.
-        c:icon("Ranks",x+235-min(75,math.ceil(label:GetStringWidth()))-18,top+7,13,"mint")
+        c:icon("Ranks",x+235-min(75,math.ceil(label:GetStringWidth()))-18,top+7,13,mint)
     else
         mid(c,x+12,top,230,27,"No timed battles",13,"dim")
     end

@@ -56,8 +56,9 @@ local function details(c,v,e)
         {"wins","Wins",stats.wins},{"losses","Losses",stats.losses},
         {"honorGained","Honor / hour",v.digits(pace.hour)},{"rp","RP / hour",v.digits(pace.rpHour)}}) do
         local x,y=960+(i-1)%2*180,171+floor((i-1)/2)*74
-        c:compactStatTitle(x,y,140,k[1],k[2],nil,14,22)
-        fit(c,x,y+22,140,32,k[3],21,k[3]=="—" and "dim" or c.statColors[k[1]],"CENTER")
+        local tint=k[3]=="—" and "dim" or c.statColors[k[1]]
+        c:compactStatTitle(x,y,140,k[1],k[2],tint,14,22)
+        fit(c,x,y+22,140,32,k[3],21,tint,"CENTER")
     end
     c:label(236,402,688,48,"Personal bests",20)
     for i,b in ipairs(e and e.bests or v.bests) do
@@ -105,8 +106,9 @@ function pages.maps(c,v)
         end,U.mapTip(v,e).."|nMap details • Right-click for history")
         for j,k in ipairs({{"Average queue",e.queue},{"Marks",v.digits(e.marks)}}) do
             local y=596+(j-1)*43
-            c:label(x+14,y,132,43,k[1],14,"dim")
-            right(c,x+150,y,90,43,k[2],15)
+            local tint=k[2]=="—" and "dim" or j==1 and c.statColors.queue
+            c:label(x+14,y,132,43,k[1],14,tint or "dim")
+            right(c,x+150,y,90,43,k[2],15,tint)
             rule(c,x+14,y+43,226)
         end
         button(c,x+14,701,98,"Reports",function() v.history(e) end)
@@ -178,6 +180,7 @@ function pages.gear(c,v)
         U.empty(c,491,378,801,"No items in this view",wishlist and "Change the filters or save items using the plus button." or "Change or reset your filters.")
     end
 end
+local outcomeStats={Victory="wins",Death="deaths"}
 function pages.world(c,v)
     U.toolbar(c)
     U.search(c,v,940,84,360,"Search players")
@@ -198,14 +201,21 @@ function pages.world(c,v)
         fit(c,264,y+32,184,22,e.identity,13,"dim")
         fit(c,464,y+6,284,26,e.zone,15)
         c:label(464,y+32,284,22,e.when,13,"dim")
-        fit(c,764,y,144,60,e.total and e.total.." encounters" or e.result,15,"sub","RIGHT")
+        local result=e.total and e.total..(e.total==1 and " encounter" or " encounters") or e.result
+        local tint=not e.total and c.statColors[outcomeStats[e.result]]
+        fit(c,764,y,144,60,result,15,tint or "sub","RIGHT")
         c:hit(236,y,688,60,function() v.view.enemy,v.view.at=e.guid,e.at; v.refresh() end,e.tip)
         rule(c,236,y+60,688)
+    end
+    if not pick and v.worldTab==3 and v.query=="" then
+        return U.empty(c,236,370,1064,"No rivals yet","Select a player in Encounters and choose Rival under Kill on Sight.")
     end
     if not pick then return U.empty(c,236,370,1064,"No players found","Check your search or switch lists.") end
     frame(c,940,150,360,548)
     fit(c,960,166,320,32,pick.name,19)
-    fit(c,960,198,320,24,pick.total and pick.wins.." wins   /   "..pick.deaths.." deaths" or pick.identity,14,"dim")
+    local summary=pick.total and c.statText("wins",pick.wins..(pick.wins==1 and " win" or " wins"))
+        .."   /   "..c.statText("deaths",pick.deaths..(pick.deaths==1 and " death" or " deaths"))
+    fit(c,960,198,320,24,summary or pick.identity,14,"dim")
     button(c,960,236,320,"View encounters",pick.encounters,true)
     rule(c,960,286,320)
     c:label(960,294,320,34,"Kill on Sight",19)

@@ -135,14 +135,33 @@ local function hasSetting(title)
     return false
 end
 do
-    local rivals=W.rivals({encounters={{guid="one",name="Rival",at=1,result="Death"},
+    local d={team=1,realm="Rivals",encounters={{guid="one",name="Rival",at=1,result="Death"},
         {guid="one",name="Rival",at=2,result="Victory"},{guid="one",name="Rival",at=3,result="Encounter"},
-        {guid="two",name="Rival",at=4,result="Death"}}})
-    assert(#rivals==2 and rivals[1].total==3 and rivals[1].wins==1 and rivals[1].deaths==1 and rivals[1].last.at==3)
+        {guid="two",name="Rival",at=4,result="Death"}}}
+    assert(#W.rivals(d)==0)
+    W.mark(d,d.encounters[1],"Rival")
+    W.mark(d,d.encounters[4],"Griefing")
+    local rivals=W.rivals(d)
+    assert(#rivals==1 and rivals[1].total==3 and rivals[1].wins==1 and rivals[1].deaths==1 and rivals[1].last.at==3)
+    W.mark(d,d.encounters[4],"Rival")
+    rivals=W.rivals(d)
+    assert(#rivals==2 and rivals[1].total==3 and rivals[2].total==1)
+    local alt=W.rivals({realm=d.realm,team=d.team})
+    assert(#alt==2 and alt[1].total==0 and alt[1].last.guid=="two")
+    assert(#W.rivals({realm=d.realm,team=0})==0)
+    W.mark(d,d.encounters[1],nil)
+    W.mark(d,d.encounters[4],"Revenge")
+    assert(#W.rivals(d)==0 and #d.encounters==4)
+    W.mark(P.d,P.d.encounters[2],"Rival")
     P.model.world(3)
-    assert(#P.model.enemies>0)
+    assert(#P.model.enemies==1)
+    P.model.enemies[1].mark(nil)
+    assert(#P.model.enemies==0 and #P.d.encounters==3)
+    W.mark(P.d,P.d.encounters[2],"Rival")
+    P.refresh()
     P.model.enemies[1].encounters()
     assert(P.model.filtered and P.model.worldTab==1)
+    P.model.enemies[1].mark(nil)
 end
 P.model.settings(5)
 assert(hasSetting("Track encounters") and not hasSetting("Visible rows"))
