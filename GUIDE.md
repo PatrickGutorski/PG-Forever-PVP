@@ -34,7 +34,7 @@ During a battle, **Now** groups objectives by faction. Contested objectives appe
 
 On **Now**, battleground cards show games, wins, win rate, honor and RP per hour of battle time, and reputation progress. **Compare maps** also shows queue times and marks. Toggle **Including queues** there to change the comparison rates.
 
-On **Now**, select a featured map again for details or right-click for history. **Quick Launch** opens the latest report for a map. Right-click that shortcut for map details. Use the bookmark beside any match to save it to **Bookmarks**.
+On **Now**, select a featured map again for details or right-click for history. Choose **Battlegrounds** in the sidebar to compare all maps. Select **Reports** or **Map details** on a map card to explore that battleground. Use the bookmark beside any match to save it to **Bookmarks**.
 
 The header shows your rank progress, honor, current PvP quest and four battleground mark balances. Click the quest to open **Weekly quests**. Hover over the rank for weekly RP or over a mark count for the battleground name. Select **Forever PvP** in the sidebar to return to **Now**. The arrow below it takes you back one page.
 

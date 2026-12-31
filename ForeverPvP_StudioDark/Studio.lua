@@ -271,26 +271,13 @@ local function sidebar(c,v)
     nav(73,"Now","Overview",function() v.go("home") end,p=="home")
     nav(111,"Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
     nav(149,"Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
-    nav(187,"Progress","Ranks",function() v.records() end,p=="records")
-    nav(225,"Weekly quests","Field",function() v.go("quests") end,p=="quests")
-    nav(263,"World PvP","Players",function() v.world(1) end,p=="world")
-    rule(c,19,315,168)
-    c:label(23,328,128,28,"QUICK LAUNCH",13,"dim")
-    icon(c,159,326,"Maps",function() v.map() end,"Compare battlegrounds")
-    for i,e in ipairs(v.maps) do
-        local y=365+(i-1)*42
-        local recent=e.summary.matches[1]
-        local on=v.focus==e
-        if on then c:card(11,y,185,38,"active",-6) end
-        cover(c,e,22,y+6,26,26,5,on and "active" or "nav")
-        fit(c,57,y,134,38,e.name,14,on and "accent" or "sub")
-        c:hit(11,y,185,38,function(b)
-            if recent and b~="RightButton" then v.match(recent,e) else v.map(e) end
-        end,recent and "Latest match • "..v.stamp(recent.ended).."|nRight-click for map details" or "Map details")
-    end
-    rule(c,19,543,168)
-    nav(560,"Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
-    nav(598,"Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
+    nav(187,"Battlegrounds","Maps",function() v.map() end,p=="maps")
+    nav(225,"Progress","Ranks",function() v.records() end,p=="records")
+    nav(263,"Weekly quests","Field",function() v.go("quests") end,p=="quests")
+    nav(301,"World PvP","Players",function() v.world(1) end,p=="world")
+    rule(c,19,353,168)
+    nav(370,"Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
+    nav(408,"Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
     nav(662,"Settings","Settings",function() v.settings(1) end,p=="settings")
     rule(c,19,706,168)
     c:art("Disc",18,726,32,32,"active")
