@@ -1,6 +1,6 @@
-// Run from the project root to export the two header textures for WoW.
+// Run from the project root to export the HUD header textures for WoW.
 import AppKit
-for (name,top,depth,width,height) in [("Citadel",260,156,2048,128),("Watch",104,438,1024,256),("AllianceSky",96,512,2048,512),("HordeSky",96,512,2048,512)] {
+for (name,top,depth,width,height) in [("Watch",104,438,1024,256),("AllianceSky",96,512,2048,512),("HordeSky",96,512,2048,512)] {
     let source=NSImage(contentsOfFile:"design/"+name+".png")!
     let original=source.cgImage(forProposedRect:nil,context:nil,hints:nil)!
     print(name,original.width,original.height)

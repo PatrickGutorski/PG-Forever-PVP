@@ -16,14 +16,11 @@ PvP companion for **World of Warcraft Forever 1.60.1**.
 
 Updating? Replace the addon folder and keep your **WTF** folder to preserve saved data.
 
-## Interface designs
+## Studio
 
-**Studio Dark** opens by default on a fresh install. Updates preserve your [interface choice](INSTALL.md#interface-designs). Type `/fpvp ui` to list the commands for switching outside combat. Both interfaces share match history, calculations, settings and live event handlers.
+Studio Dark is the only interface. Use the helmet icon or `/fpvp` to open **Now**, **Library** for match reports, and **Settings** to configure your panels. Use `/fpvp edit` to adjust the HUD outside combat.
 
-| Design | How to explore | Previews |
-|---|---|---|
-| **Original** | Open the classic overview, match history and battleground HUD with `/fpvp ui original`. | [Overview](previews/Dashboard-overview.png) · [History](previews/Dashboard-history.png) |
-| **Studio Dark** | Follow your current activity, filter the match library and bookmark reports with `/fpvp ui studiodark`. Studio Dark uses Original’s fonts, battle HUD, alerts and threat tracker. | [Now](previews/Design-StudioDark.png) · [Live battle](previews/Design-StudioDark-live.png) · [Library](previews/Design-StudioDark-history.png) · [Battle HUD](previews/Design-StudioDark-HUD.png) |
+[Now](previews/Design-StudioDark.png) · [Live battle](previews/Design-StudioDark-live.png) · [Library](previews/Design-StudioDark-history.png) · [Battle HUD](previews/Design-StudioDark-HUD.png)
 
 These previews use sample data rendered by the addon with approximate fonts and icons.
 

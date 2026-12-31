@@ -309,7 +309,7 @@ local function live(c,v)
     teamSummary(c,ctx)
 end
 
--- Now uses battle time like Original. Compare Maps can include queue time.
+-- Now uses battle time. Compare Maps can include queue time.
 function U.mapStats(c,v,e,x,y,pace)
     if e.rep then
         local gain=e.summary.repGained

@@ -21,23 +21,19 @@ Forever PvP targets World of Warcraft Forever 1.60.1.
 
 Copy the entire addon folder, including all media files. Development files such as `design`, `previews`, and `test.lua` are not required. No other addon is required.
 
-## Interface designs
-
-Studio Dark opens by default on a fresh install. Both interfaces are included in the single `ForeverPvP` folder. Finish any HUD edits and switch outside combat with `/fpvp ui original` or `/fpvp ui studiodark`.
-
-The addon remembers your choice. Updates preserve an explicit Original selection and migrate the retired light theme to Studio Dark. Older standalone `ForeverPvP_Studio` and `ForeverPvP_StudioDark` folders can be disabled or removed after updating.
-
 ## Updating and saved data
+
+Studio Dark is included in Forever PvP and opens for all characters. The old interface preference is ignored.
 
 Close the client and replace the installed `ForeverPvP` folder with the downloaded version. Leave your client's `WTF` folder intact: it holds saved settings and records. Existing saved records remain compatible with the current version.
 
-Updates from version 0.3.49 onward can use `/reload` after replacing the files. Restart the client when updating from older versions or when the addon does not appear in the AddOns list.
+If you previously installed `ForeverPvP_Studio` or `ForeverPvP_StudioDark` alongside `ForeverPvP`, move those separate folders out of AddOns. Keep `ForeverPvP/StudioDark` inside the addon. Restart WoW after changing the folder layout.
 
 ## Troubleshooting
 
 - **Addon not listed:** check the manifest path above. Do not copy the whole GitHub project folder into AddOns or nest one `ForeverPvP` folder inside another. Restart the client after correcting the layout.
 - **Journal icon missing:** enter `/fpvp minimap` to show the icon and restore its default position.
-- **Silent pings:** Check Sound Effects in the game and Ping volume under Settings → Battle Alerts → Ping sounds.
+- **Silent pings:** Check Sound Effects in the game and Ping volume under Settings → Ping sounds.
 - **Wrong client version:** this project targets Forever 1.60.1; compatibility with other WoW clients is not established.
 
 See the [README](README.md) for gameplay controls and feature details.

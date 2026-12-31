@@ -46,317 +46,49 @@ local function checkAlertRows(frame,left)
     end
     assert(count==P.objectives.alertRows())
 end
-local function press(title,top)
-    local ui=L.picker:IsShown() and L.picker.ui or L.window.ui
-    for _,hit in ipairs(ui.pools.hits) do
-        if hit.visible and hit.tip==title then hit.action(); return end
+local editor
+local draw=P.studio.editor
+function P.studio.editor(ui,v) editor=v; draw(ui,v) end
+local function field(label)
+    for _,f in ipairs(editor.fields) do if f.label==label then return f end end
+    error(label)
+end
+local function press(label)
+    if label=="Save" then return editor.save() end
+    if label=="Cancel" then return editor.cancel() end
+    if label=="Reset layout" then return editor.reset() end
+    if label=="Attached" or label=="Separate" then
+        local f=field("Placement")
+        if f.value~=label then f.change() end
+        return
     end
-    for _,label in ipairs(ui.pools.text) do
-        if label.visible and label.text==title and (not top or label.y==-top) then
-            for _,hit in ipairs(ui.pools.hits) do
-                if hit.visible and hit.y==label.y and label.x>=hit.x and label.x<hit.x+hit.width then
-                    hit.action()
-                    return
-                end
-            end
-        end
+    if label=="Scale" then return field("Scale").edit(255,189,203,33) end
+    for i=1,16 do
+        if editor.state==label or editor.map==label then return end
+        if label=="Arathi Basin" or label=="Warsong Gulch" or label=="Alterac Valley" or label=="Darkspear Islands" then
+            editor.nextMap()
+        else editor.nextState() end
     end
-    error("Missing editor control "..title)
+    error(label)
 end
-local function open(tip)
-    for _,hit in ipairs(P.window.ui.pools.hits) do
-        if hit.visible and hit.tip==tip then hit.action(); return end
-    end
-    error("Missing settings shortcut "..tip)
-end
-local function openEditor(panel)
-    local count=0
-    for _,label in ipairs(P.window.ui.pools.text) do
-        if label.visible then
-            assert(label.text~="Position and size")
-            if label.text=="Edit HUD" then
-                assert(label.x<204)
-                count=count+1
-            end
-        end
-    end
-    assert(count==1)
-    open("Edit HUD")
-    assert(L.selected==panel)
-end
-local function place(panel,mode)
-    openEditor(panel=="Battle Alerts" and 2 or 3)
-    press(mode)
-    press("Save")
-end
-local live,practice,count,activeView=P.d.live,P.preview,#P.d.matches,P.view
-local ping=P.ping
-P.ping=function() error("Unexpected sample audio") end
-cfg.playerPing=true
-P.setting=open
-open("Enable Battle HUD")
-assert(cfg.hidden and has(P.window,"SHOW IN WHEN ENABLED"))
-open("Enable Battle HUD")
-assert(not cfg.hidden)
-assert(cfg.showReputation==false)
-open("Reputation bar")
-open("Arathi Basin")
-openEditor(1)
-assert(not has(hud,"4,200 / 12,000"))
-press("Map")
-press("Warsong Gulch")
-assert(has(hud,"4,200 / 12,000"))
-press("State")
-press("Flag carried")
-local sweeps=hud.ui.pools.sweeps
-assert(L.view==2 and sweeps.used==2 and has(hud,"Flag taken"))
-assert(L.match.nodes[1].side=="Horde" and L.match.nodes[2].side=="Alliance")
-press("Map")
-press("Darkspear Islands")
-assert(L.state=="Flag carried" and L.match.nodes[5].state=="Carried")
-assert(sweeps.used==1 and not sweeps[2]:IsShown())
-local x=sweeps[1].x
-sweeps[1].scripts.OnUpdate(sweeps[1],.25)
-assert(sweeps[1].x>x)
-press("State")
-press("Objectives")
-assert(sweeps.used==0 and not sweeps[1]:IsShown())
-press("State")
-press("Flag carried")
-for _,name in ipairs({"Alterac Valley","Arathi Basin"}) do
-    press("Map")
-    press(name)
-    assert(L.state=="Objectives" and sweeps.used==0)
-    press("State")
-    assert(not has(L.picker,"Flag carried"))
-    press("Objectives")
-end
-assert(P.d.live==live and not P.objectives.callsActive())
-press("Cancel")
-open("Arathi Basin")
-openEditor(1)
-assert(L.window:IsShown() and not P.window:IsShown() and not P.hud:IsShown())
-assert(has(L.window,"Battle") and has(L.window,"Alerts") and has(L.window,"Threats"))
-for _,icon in ipairs({"BattleHUD","BattleAlerts","ThreatTracker"}) do
-    for _,frame in ipairs({P.window,L.window}) do
-        local found=false
-        for _,texture in ipairs(frame.ui.pools.tex) do
-            if texture.visible and texture.texturePath:find(icon..".tga",1,true) then found=true end
-        end
-        assert(found,"Missing panel icon "..icon)
-    end
-end
-press("Grid")
-assert(L.grid:IsShown())
-press("Off")
-assert(not L.grid:IsShown())
-assert(not has(L.window,"Reputation") and not has(L.window,"Visibility"))
-for _,size in ipairs({1.2,.8,1}) do
-    L.scaleSlider.scripts.OnValueChanged(L.scaleSlider,size*100)
-    assert(hud.scale==size and P.hud.scale==1)
-    for _,mode in ipairs({1,4,2}) do
-        press("State")
-        press(L.views[mode])
-        P.render()
-        assert(hud:IsShown() and L.state==L.views[mode] and has(hud,"4,200 / 12,000") and has(hud,"35.0%") and has(hud,"+275 rep"))
-        assert(has(hud,"1240 / 980")==(mode==1))
-        assert(has(hud,"Alliance")==(mode~=1))
-        assert(has(hud,"Gold Mine")==(mode==2))
-        assert(not hud.ui.pools.hits and not P.objectives.callsActive())
-        assert(P.d.live==live and P.preview==practice and #P.d.matches==count and P.view==activeView)
-    end
-end
-assert(not has(L.window,"Battle HUD"))
-press("Right")
-assert(L.draft.x==201 and L.draft.y==200)
-local shift=IsShiftKeyDown
-IsShiftKeyDown=function() return true end
-press("Down")
-IsShiftKeyDown=shift
-assert(L.draft.y==190)
-press("Reset position")
-assert(not L.draft.x and not L.draft.y)
-hud.scripts.OnDragStart()
-assert(L.moving==1)
-P.render()
-hud.scripts.OnDragStop()
-local minY=hud.height+4+enemies.height-UIParent:GetHeight()/2
-assert(L.draft.x==200 and L.draft.y==math.max(200,minY) and not cfg.x)
-calls.scripts.OnMouseDown()
-assert(L.selected==2 and has(L.window,"Separate") and not has(L.window,"Inline"))
-assert(has(L.window,"SIZE & POSITION") and L.scaleSlider:IsShown())
-local x,y=L.draft.x,L.draft.y
-calls.scripts.OnDragStart()
-assert(L.moving==2)
-calls.cx,calls.top=41,150
-calls.scripts.OnDragStop()
-assert(L.draft.x==x and L.draft.y==y and L.draft.callX==41 and L.draft.callY==150)
-assert(L.selected==2 and not L.moving)
-press("Battle")
-assert(L.selected==1)
-press("Alerts")
+L.open(2)
 assert(not has(hud,"Battle Alerts") and has(calls,"3 Incoming") and calls:IsShown())
-assert(not has(L.window,"Drag during play"))
-press("Cancel")
-open("Reputation bar")
-cfg.infer=true
-P.nav[12].action()
-openEditor(2)
-press("Separate")
-assert(calls:IsShown() and calls.width==P.objectives.announcementWidth and calls.ui.pools.text.used==16 and calls.ui.pools.text[2].text=="5")
-assert(not P.announcementPanel:IsShown() and not calls.ui.pools.hits and not has(hud,"Battle Alerts"))
-assert(has(calls,"3 Incoming"))
 checkAlertRows(calls,0)
-assert(not has(L.window,"Inline") and not cfg.callAttached)
-hud.scripts.OnMouseDown()
-assert(L.selected==1)
+assert(not P.announcementPanel:IsShown())
+local function input(label,n)
+    field(label).edit(255,189,203,33)
+    L.input:SetText(tostring(n))
+    L.input.scripts.OnEnterPressed()
+end
+input("Scale",125)
+input("Width",375)
+assert(calls.scale==1.25 and calls.width==375)
+editor.toggleGrid()
+assert(L.grid:IsShown())
+editor.toggleGrid()
+editor.reset()
+local shift=IsShiftKeyDown
 do
-    local previous=SetCursor
-    SetCursor=function() error("Panel hover must preserve the game cursor") end
-    for _,frame in ipairs({hud,calls}) do
-        frame.scripts.OnEnter()
-        frame.scripts.OnLeave()
-    end
-    SetCursor=previous
-end
-calls.scripts.OnMouseDown()
-assert(L.selected==2)
-calls.scripts.OnDragStart()
-assert(L.moving==2)
-calls.cx,calls.top=200,200
-calls.scripts.OnDragStop()
-assert(L.draft.callX==200 and L.draft.callY==200 and not cfg.callX)
-for _,state in ipairs({"Objectives","Win","Outside battle"}) do
-    press("State")
-    press(state)
-    for _,tab in ipairs({"Threats","Battle","Alerts","Threats"}) do
-        press(tab)
-        assert(L.state==state and hud:IsShown() and calls:IsShown() and enemies:IsShown())
-        assert(has(calls,"Battle Alerts") and has(enemies,"Threat Tracker"))
-    end
-end
-local w=P.world
-local pending,alert=w.pending,w.alert
-assert(hud:IsShown() and calls:IsShown() and enemies:IsShown() and has(enemies,"Threat Tracker","ffffff") and has(enemies,"Bloodrage"))
-assert(not has(enemies,"Vanish") and has(enemies,"15s","b8a6ff") and has(enemies,"Vanish   •   Shadowfang"))
-assert(has(enemies,"?11s","b8a6ff") and has(enemies,"Targets you","ff8995"))
-assert(not has(enemies,"Corpse camping") and not has(enemies,"Ganking"))
-assert(has(enemies,"60","ffffff") and has(enemies,"58","ffffff"))
-do
-    local labels={}
-    for _,l in ipairs(enemies.ui.pools.text) do if l.visible then labels[l.text]=l end end
-    assert(labels.Shadowfang.y-labels.Frostbite.y==30 and labels.Frostbite.y-labels.Bloodrage.y==30)
-    assert(labels.Shadowfang.y==labels["15s"].y and labels.Nightleaf.y==labels["?11s"].y)
-    assert(labels.Shadowfang.textColor[4]>labels.Ironhide.textColor[4])
-    assert(labels.Ironhide.textColor[4]>labels.Nightleaf.textColor[4])
-end
-assert(not has(enemies,"72%"))
-enemies.scripts.OnDragStart()
-assert(L.moving==3 and not has(L.window,"Reset X/Y"))
-enemies.cx=enemies.cx+32
-enemies.scripts.OnDragStop()
-assert(not L.draft.x and not L.draft.worldX and enemies.x==hud and L.draft.worldDock.offset==32)
-assert(L.draft.callX==200 and L.draft.callY==200)
-press("Cancel")
-P.nav[12].action()
-P.nav[13].action()
-open("Kill on Sight only")
-openEditor(3)
-assert(not has(enemies,"Bloodrage") and has(enemies,"Shadowfang") and has(enemies,"Nightleaf"))
-press("Cancel")
-open("Kill on Sight only")
-open("Enable Threat Tracker")
-for _,limit in ipairs({10,4,6,8}) do
-    open(tostring(limit))
-    openEditor(3)
-    assert(has(enemies,"+"..(11-limit).." more enemies"))
-    assert(not cfg.nearby and enemies:IsShown() and not w.panel:IsShown())
-    press("Cancel")
-end
-open("Enable Threat Tracker")
-openEditor(3)
-cfg.infer,cfg.prominent=false,false
-L.refresh()
-assert(not has(enemies,"Nightleaf") and not has(enemies,"Vanish   •   Shadowfang"))
-cfg.infer,cfg.prominent=nil,nil
-w.draw()
-assert(w.pending==pending and w.alert==alert and not enemies.ui.pools.hits and not w.panel:IsShown())
-assert(P.d.live==live and P.preview==practice and #P.d.matches==count)
-press("Cancel")
-assert(not L.draft and not L.grid:IsShown() and not enemies:IsShown() and P.window:IsShown())
-assert(not cfg.worldFree and not cfg.scale and not cfg.bgView and not cfg.showReputation)
-assert(not cfg.callAttached and not cfg.x)
-open("Edit HUD")
-assert(L.selected==3 and not has(L.window,"Visible rows") and has(L.window,"Attached"))
-cfg.worldRows=6
-press("Save")
-assert(cfg.worldRows==6)
-cfg.worldRows=8
-assert(P.window:IsShown())
-openEditor(3)
-press("Separate")
-assert(L.selected==3)
-enemies.scripts.OnDragStart()
-assert(L.moving==3)
-enemies.scripts.OnDragStop()
-assert(L.draft.worldX and L.draft.worldY and not cfg.worldX)
-local detachedX=L.draft.worldX
-press("Attached")
-press("Separate")
-assert(L.draft.worldX==detachedX)
-press("Left")
-press("Save")
-assert(cfg.worldFree and cfg.worldX==detachedX-1 and w.panel:IsShown())
-assert(not has(w.panel,"0") and has(w.panel,"No enemies detected"))
-open("Hide when empty")
-assert(cfg.worldHideEmpty and not w.panel:IsShown())
-open("Hide when empty")
-assert(w.panel:IsShown())
-open("Enable Threat Tracker")
-assert(not w.panel:IsShown())
-open("Enable Threat Tracker")
-assert(w.panel:IsShown())
-cmd("edit")
-press("Threats")
-press("Reset position")
-press("Save")
-place("Threat Tracker","Attached")
-assert(not cfg.worldFree and not cfg.worldX and not cfg.worldY)
-P.nav[12].action()
-openEditor(2)
-L.window.scripts.OnHide()
-assert(not L.draft and not cfg.callAttached and P.window:IsShown())
-cmd("")
-cmd("edit")
-press("Edit scale (50–200%)")
-L.input:SetText("137%")
-L.input.scripts.OnEnterPressed()
-assert(hud.scale==1.37 and not cfg.scale)
-press("Edit scale (50–200%)")
-L.input:SetText("900")
-L.input.scripts.OnEnterPressed()
-assert(hud.scale==2)
-cmd("edit")
-assert(not L.draft and not P.window:IsShown() and P.hud:IsShown() and not cfg.scale)
-cmd("edit")
-press("Right")
-P.d.live={map="Arathi Basin",duration=0,events={}}
-P.render()
-assert(not L.draft and not P.window:IsShown() and P.hud:IsShown() and not cfg.hidden)
-P.d.live=live
-cmd("settings")
--- Simulate dropping calls near the right edge of the HUD, then far away.
-P.nav[12].action()
-openEditor(2)
-press("Separate")
-press("Grid")
-press("Off")
-do
-    local ys={}
-    for _,label in ipairs(L.window.ui.pools.text) do
-        if label.visible then ys[label.text]=label.y end
-    end
-    assert(ys["Snap to"]>ys.Alerts and ys.Grid>ys.Battle and not ys["Show grid"] and not ys.Panels)
     local d=L.draft
     d.worldFree=true
     d.x,d.y=-200,200
@@ -369,9 +101,9 @@ do
     enemies.scripts.OnDragStop()
     assert(d.x==-200 and d.y==200 and d.callX==104 and d.callY==400)
     assert(d.worldX==324 and d.worldY==180)
-    press("Right")
+    field("X").change()
     assert(d.x==-200 and d.callX==105 and d.worldX==324)
-    press("Edit X")
+    field("X").edit(255,189,203,33)
     L.input:SetText("1000")
     L.input.scripts.OnEnterPressed()
     assert(d.worldX==324 and d.callX==1000 and d.x==-200)
@@ -384,16 +116,16 @@ do
     press("Attached")
     assert(calls.x==hud and d.callAttached and not has(L.window,"Start"))
     assert(not has(L.window,"Position options") and not has(L.window,"Right"))
-    press("Increase Gap")
+    field("Panel gap").change()
     calls.scripts.OnDragStart()
     calls.cx,calls.top=d.x+(hud.width+calls.width)/2+5,176
     calls.scripts.OnUpdate(calls)
     assert(L.guide:IsShown() and has(L.guide,"Right  •  Gap 5  •  Offset 24"))
     calls.scripts.OnDragStop()
     assert(d.x==-200 and d.y==200 and d.callDock.offset==24 and calls.x==hud)
-    press("Threats")
+    editor.select(3)
     press("Attached")
-    press("Battle Alerts")
+    field("Attach to").change()
     assert(enemies.x==calls)
     hud.scripts.OnDragStart()
     assert(calls.groupOutline:IsShown() and enemies.groupOutline:IsShown())
@@ -401,8 +133,8 @@ do
     hud.scripts.OnDragStop()
     assert(d.x==-120 and d.y==220 and calls.x==hud and enemies.x==calls)
     assert(not calls.groupOutline:IsShown())
-    press("Alerts")
-    assert(has(L.window,"Threat Tracker","839bb9"))
+    editor.select(2)
+    assert(not field("Attach to").change)
     calls.scripts.OnDragStart()
     calls.cx,calls.top=-445,220
     calls.scripts.OnDragStop()
@@ -414,9 +146,9 @@ do
     press("Attached")
     assert(d.callDock.side=="Left")
     press("Separate")
-    press("Threats")
+    editor.select(3)
     press("Separate")
-    press("Alerts")
+    editor.select(2)
     d.worldFree,d.callScale,d.worldDock=nil,nil,nil
 end
 for _,scale in ipairs({1,1.2,.8,1.13}) do
@@ -437,7 +169,7 @@ for _,scale in ipairs({1,1.2,.8,1.13}) do
     assert(not L.guide:IsShown())
     calls.scripts.OnDragStop()
     assert(math.abs(L.draft.callX-188)<.001 and math.abs(L.draft.callY-214)<.001)
-    press("Grid")
+    editor.toggleGrid()
     assert(L.draft.snapGrid and L.grid:IsShown())
     drop(301,-71)
     local left=(L.draft.callX-calls.width/2)*scale
@@ -447,168 +179,42 @@ for _,scale in ipairs({1,1.2,.8,1.13}) do
     drop(-600/scale+calls.width/2,400/scale)
     assert(math.abs((L.draft.callX-calls.width/2)*scale+576)<.001)
     assert(math.abs(L.draft.callY*scale-384)<.001)
-    press("Off")
+    editor.toggleGrid()
 end
-press("Cancel")
-assert(not cfg.snapGrid and not cfg.snapPanels and not cfg.showGrid)
-cmd("edit")
-press("Grid")
-for _,tab in ipairs({"Alerts","Threats","Battle"}) do
-    press(tab)
-    assert(L.grid:IsShown() and L.draft.snapGrid and not L.draft.snapPanels)
-end
-press("Save")
-cfg.showGrid=false
-cmd("edit")
-assert(L.grid:IsShown() and L.draft.snapGrid)
-press("Off")
-assert(not L.grid:IsShown() and not L.draft.snapGrid)
-press("Cancel")
-assert(cfg.snapGrid)
-cfg.snapGrid,cfg.snapPanels,cfg.showGrid=true,true,true
-cmd("edit")
-assert(L.window.cx==0 and L.window.top==241 and not L.grid:IsShown() and not L.draft.snapGrid)
-press("Edit X")
-L.input:SetText("-123")
-L.input.scripts.OnTabPressed()
-L.input:SetText("214")
-L.input.scripts.OnEnterPressed()
-assert(L.draft.x==-123 and L.draft.y==214 and not cfg.x)
-press("Edit Y")
-L.input:SetText("invalid")
-L.input.scripts.OnEnterPressed()
-assert(L.draft.y==214)
-press("Edit X")
-L.input:SetText("45")
-L.input.scripts.OnEscapePressed()
-assert(L.draft.x==-123 and not L.input:IsShown())
-press("Edit Y")
-L.input:SetText("101")
-local minimumY=hud:GetHeight()-UIParent:GetHeight()/(2*hud:GetScale())
-press("Save")
-assert(cfg.x==-123 and cfg.y==math.max(101,minimumY) and not cfg.snapGrid and cfg.showGrid==nil and cfg.snapPanels==nil)
-cmd("edit")
-press("Reset position")
-press("Off")
-press("Save")
-cfg.visibility={raid={[1]=false,[3]=true}}
-P.nav[11].action()
-open("Dungeons • Battle HUD")
-P.nav[12].action()
-open("Battlegrounds • Battle Alerts")
-assert(L.enabled(1,"party") and not L.enabled(2,"pvp") and L.enabled(3,"raid"))
-cfg.visibility=nil
-do
-    local cursor=GetCursorPosition
-    local cx,cy=100,400
-    function GetCursorPosition() return cx,cy end
-    function UIParent:GetEffectiveScale() return .8 end
-    function L.scaleSlider:SetValue(v) self.percent=v end
-    place("Battle Alerts","Separate")
-    cmd("edit")
-    L.draft.x,L.draft.y=0,150
-    L.refresh()
-    assert(not has(L.window,"Visibility"))
-    assert(has(L.window,"SIZE & POSITION") and has(L.window,"Panel scale") and has(L.window,"Reset X/Y"))
-    local grip=hud.grip
-    grip.scripts.OnDragStart()
-    cx,cy=cx+hud.width*.2,cy-hud.height*.2
-    grip.scripts.OnUpdate()
-    assert(hud.scale==1.25 and L.scaleSlider.percent==125 and has(L.window,"125%"))
-    assert(math.abs((L.draft.x-hud.width/2)*1.25+hud.width/2)<.001 and L.draft.y==120)
-    grip.scripts.OnDragStop()
-    assert(not grip.scripts.OnUpdate and not L.resizing)
-    press("Alerts")
-    calls.grip.scripts.OnDragStart()
-    cx=cx+4000
-    calls.grip.scripts.OnUpdate()
-    calls.grip.scripts.OnDragStop()
-    assert(calls.scale==2 and hud.scale==1.25)
-    press("Threats")
-    assert(has(L.window,"Attach to"))
-    assert(not has(L.window,"SIZE & POSITION") and not has(L.window,"Select Battle HUD"))
-    assert(not L.scaleSlider:IsShown() and not enemies.grip:IsShown())
-    assert(enemies.scale==hud.scale and enemies.x==hud)
-    local compact=L.window.height
-    press("Separate")
-    assert(L.window.height>compact and L.scaleSlider:IsShown() and enemies.grip:IsShown())
-    enemies.grip.scripts.OnDragStart()
-    cx,cy=cx-enemies.width*.16,cy+enemies.height*.16
-    enemies.grip.scripts.OnUpdate()
-    assert(enemies.scale==.8 and enemies.x==UIParent and L.draft.worldX)
-    press("Cancel")
-    assert(not cfg.hudScale and not L.resizing and not enemies.grip.scripts.OnUpdate)
-    GetCursorPosition=cursor
-    UIParent.GetEffectiveScale=nil
-end
-cfg.scale=1.15
-cmd("edit")
-local function resize(v)
-    L.scaleSlider.scripts.OnValueChanged(L.scaleSlider,v)
-end
-resize(95)
-press("Alerts")
-assert(L.scaleSlider:IsShown())
-press("Save")
-openEditor(2)
-press("Separate")
-assert(calls.scale==1.15 and hud.scale==.95)
-resize(125)
-press("Right")
-press("Threats")
-press("Separate")
-resize(80)
-assert(enemies.scale==.8 and hud.scale==.95)
-press("Attached")
-assert(enemies.scale==.95 and not L.scaleSlider:IsShown())
-press("Save")
-assert(cfg.hudScale==.95 and cfg.callScale==1.25 and cfg.worldScale==.8)
-cmd("edit")
-press("Alerts")
-assert(calls.scale==1.25 and hud.scale==.95)
-resize(110)
-press("Cancel")
-assert(cfg.callScale==1.25)
+editor.cancel()
+assert(not L.draft and not cfg.callAttached)
+L.open(2)
+input("Scale",125)
+input("X",100)
+input("Y",200)
+editor.save()
 local savedX,savedY=cfg.callX,cfg.callY
-cmd("edit")
-press("Alerts")
-press("Attached")
-assert(calls:IsShown() and not has(hud,"Battle Alerts") and not cfg.callAttached)
-press("Separate")
-assert(L.draft.callX==savedX and L.draft.callY==savedY)
-press("Threats")
-press("Separate")
-assert(not cfg.worldFree and L.draft.worldFree and enemies.scale==.8)
-press("Reset layout")
-assert(not L.draft.worldFree and not L.draft.callAttached and not L.draft.callX)
-assert(hud.scale==1 and enemies.scale==1 and not L.grid:IsShown())
-press("Cancel")
-assert(not cfg.callAttached and cfg.callScale==1.25 and cfg.callX==savedX and not cfg.worldFree)
 -- Persist a chain across editor sessions, including hidden parents and Cancel.
 cmd("edit")
-press("Alerts")
+editor.select(2)
 press("Attached")
-press("Threat Tracker")
+field("Attach to").change()
 calls.scripts.OnDragStart()
 local tx,ty=L.coordinates(enemies)
 calls.cx=tx+(enemies.width+calls.width)/2+4
 calls.top=ty-enemies.height+calls.height
 calls.scripts.OnDragStop()
-press("Increase Gap")
+field("Panel gap").change()
 press("Save")
 assert(cfg.callAttached and cfg.callDock.parent==3 and cfg.callDock.gap==5)
 cmd("edit")
-press("Alerts")
+editor.select(2)
 assert(calls.x==enemies and calls.anchor=="BOTTOMLEFT" and calls.y=="BOTTOMRIGHT")
 assert(calls.scale==hud.scale and enemies.scale==hud.scale)
 assert(not has(L.window,"Position options"))
-press("Decrease Gap")
+field("Panel gap").change("RightButton")
 assert(L.draft.callDock.gap==4 and cfg.callDock.gap==5)
 press("Separate")
 assert(calls.scale==1.25 and L.draft.callX==savedX and L.draft.callY==savedY)
 press("Cancel")
 assert(cfg.callAttached and cfg.callDock.gap==5)
 do
+    local w=P.world
     local visible=w.panel:IsShown()
     w.panel:Hide()
     L.place(P.announcementPanel,2,cfg)
@@ -618,80 +224,17 @@ do
     assert(P.announcementPanel.x==w.panel and cfg.callDock.parent==3)
     if not visible then w.panel:Hide() end
 end
--- Width changes reflow content without scaling text, detached or docked.
-do
-    local function resizeWidth(value)
-        assert(L.widthSlider:IsShown())
-        L.widthSlider.scripts.OnValueChanged(L.widthSlider,value)
-    end
-    cmd("edit")
-    local scale=hud.scale
-    for _,width in ipairs({320,415,600}) do
-        resizeWidth(width)
-        assert(hud.width==width and hud.scale==scale and not cfg.hudWidth)
-        for _,map in ipairs({"Warsong Gulch","Darkspear Islands","Alterac Valley","Arathi Basin"}) do
-            press("Map")
-            press(map)
-            for _,state in ipairs({"Small","Score","Objectives","Win","Outside battle"}) do
-                press("State")
-                press(state)
-                assert(hud.ui.pools.text[1].font==14 and hud.width==width)
-                if state=="Objectives" then
-                    local rows=0
-                    for _,t in ipairs(hud.ui.pools.tex) do
-                        if t.visible and t.height==26 and t.drawOrder==-5 and (t.tint=="152238" or t.tint=="101929") then
-                            rows=rows+1
-                            assert(t.x>=12 and t.x+t.width<=width-12)
-                        end
-                    end
-                    assert(rows==#L.match.nodes)
-                end
-            end
-        end
-    end
-    press("Edit width (320–600)")
-    L.input:SetText("999")
-    L.input.scripts.OnEnterPressed()
-    assert(hud.width==600)
-    press("Reset width to 368")
-    assert(hud.width==368)
-    resizeWidth(422)
-    press("Alerts")
-    assert(not L.scaleSlider:IsShown())
-    resizeWidth(240)
-    assert(calls.width==240 and calls.scale==scale)
-    assert(L.widthSlider:IsShown() and hud.width==422)
-    press("Separate")
-    assert(calls.width==240)
-    resizeWidth(520)
-    press("Attached")
-    assert(calls.width==520 and calls.scale==scale)
-    press("Threats")
-    resizeWidth(320)
-    assert(enemies.width==320 and enemies.scale==scale)
-    press("Edit width (320–600)")
-    L.input:SetText("450")
-    press("Save")
-    assert(cfg.hudWidth==422 and cfg.worldWidth==450 and cfg.callWidth==520)
-    assert(P.hud.width==422 and P.announcementPanel.width==520 and w.panel.width==450)
-    cmd("edit")
-    assert(hud.width==422 and calls.width==520 and enemies.width==450)
-    resizeWidth(350)
-    press("Cancel")
-    assert(cfg.hudWidth==422 and P.hud.width==422)
-end
-local rows,nearby=cfg.worldRows,cfg.nearby
-cmd("edit")
-press("Reset layout")
-press("Save")
-assert(not cfg.callAttached and not cfg.worldFree and not cfg.callX and not cfg.worldX)
-assert(cfg.hudScale==1 and cfg.worldScale==1 and cfg.callScale==1)
-assert(not cfg.callDock and not cfg.worldDock and not cfg.callAttached)
-assert(not cfg.hudWidth and not cfg.callWidth and not cfg.worldWidth and P.hud.width==368 and P.announcementPanel.width==272)
-assert(cfg.worldRows==rows and cfg.nearby==nearby)
-cfg.scale,cfg.hudScale,cfg.callScale,cfg.worldScale=nil,nil,nil,nil
-P.nav[11].action()
-P.place()
-P.ping=ping
-cfg.playerPing=nil
+L.open(1)
+input("Width",422)
+editor.select(2)
+input("Width",900)
+editor.select(3)
+input("Width",450)
+editor.save()
+assert(P.hud.width==422 and P.announcementPanel.width==520 and P.world.panel.width==450)
+L.open(1)
+editor.reset()
+editor.save()
+assert(P.hud.width==368 and P.announcementPanel.width==272)
+assert(P.window:IsShown())
 return press

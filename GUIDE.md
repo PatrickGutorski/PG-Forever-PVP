@@ -2,7 +2,7 @@
 
 For World of Warcraft Forever 1.60.1. Copy the ForeverPvP folder into the Forever client's Interface/AddOns folder and enable it at character select. Restart the client if the addon isn't listed.
 
-Use /reload after updating from 0.3.49. Restart WoW when updating from older versions. Existing saved records remain compatible.
+When upgrading from a standalone Studio installation, move the old standalone folders out of AddOns and restart the client. Keep your saved data in the WTF folder.
 
 ## Installation
 
@@ -18,23 +18,17 @@ To update, close the client and replace the installed `ForeverPvP` folder with t
 
 This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTALL.md) for troubleshooting and [CHANGELOG.md](CHANGELOG.md) for changes.
 
-## Interface designs
+## Studio
 
-Studio Dark opens by default on a fresh install. Both [interfaces](INSTALL.md#interface-designs) are included in the ForeverPvP folder. Type `/fpvp ui` to list the available commands. Switch outside combat with one of the commands below. Changes apply immediately and the addon remembers your choice.
+Forever PvP includes one interface, Studio Dark. Open it with the minimap helmet or `/fpvp`. To preview the HUD outside a battle, type `/fpvp edit`.
 
-| Command | What to try |
-|---|---|
-| `/fpvp ui original` | Return to the original overview. |
-| `/fpvp ui studiodark` | On **Now**, select a battleground to feature its artwork, stats and recent matches. Browse the match list in **Library** or open **Bookmarks** for saved reports. |
-All designs read the same characters, sessions, rewards and scoreboards. Changes to favorites, marked enemies, tracked areas and panel positions carry across designs. A single core handles tracking, calculations, secure targeting, the callout wheel and text export. Open `/fpvp edit` to preview all four battlegrounds without joining a queue. Type a precise value by clicking a numeric field, or hold Shift while adjusting it to move in steps of ten. **Cancel** discards your layout edits.
-
-**Studio Dark** uses Original’s fonts, battle HUD, alerts and threat tracker. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Outside a capital, **Field report** summarizes up to five recent matches in the selected period. Once you play this session, **Session recap** uses all matches in the session. Select a highlight to open its battle report.
+**Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Outside a capital, **Field report** summarizes up to five recent matches in the selected period. Once you play this session, **Session recap** uses all matches in the session. Select a highlight to open its battle report.
 
 In a capital, **Plan your loadout** shows wishlist costs, currency shortages and unmet rank or reputation requirements. Hover over the totals for the breakdown by battleground. **Ready to buy** prioritizes known item-level upgrades among affordable, unlocked rank rewards you do not own.
 
 Open **Progress** for your rank goal, estimated battle time, personal records and reputation. Select a reputation row to open its battleground, or select **Activity** to review recorded totals. Changing activity leaves an open report or search in place.
 
-During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, the three latest announcements appear under the two factions. Hover over a row for the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Use the battle HUD to inspect the full roster or send objective calls.
+During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, recent battle events appear under the two factions. Hover over a row for the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Use the battle HUD to inspect the full roster or send objective calls.
 
 On **Now**, battleground cards show games, wins, win rate, honor and RP per hour of battle time, and reputation progress. **Compare maps** also shows queue times and marks. Toggle **Including queues** there to change the comparison rates.
 
@@ -46,25 +40,25 @@ The purple reputation bar shows points and percentage toward the next standing. 
 
 In **World PvP**, search for players beside the tabs. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from the sort dropdown. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
-See the [comparison previews](README.md#interface-designs). The walkthrough below describes the original interface.
+See the [Studio previews](README.md#studio).
 
 ## First battle
 
-Use the character selector under the Forever PvP logo to browse profiles by faction. The header shows the selected character’s rank progress, honor, rank points, PvP quest progress and marks for all four battlegrounds. Hover over the rank bar for points remaining and estimated battle time based on all recorded matches with known rank gains. The estimate excludes queue time and requires a positive rate. Offline profiles show the last saved session and logout snapshot. Log in and out once on each character to populate missing race, faction, reputation, marks and lifetime statistics. Exports and live tracking always use the logged-in character.
+Select your character at the bottom of the sidebar to browse profiles. Hover over the rank bar for points remaining and the estimated battle time. The estimate uses recorded matches with known rank gains and excludes queues. Offline profiles use the last logout snapshot. Log in and out once on each character to populate missing data. Exports and live tracking always use the logged-in character.
 
-**PvP Quests** in the header shows the latest Field of Honor week in your quest log and its progress. Ready means the quest can be turned in. A dash means no quest is in your log. Hover to see all active weeks and the completion total, or click to open the full quest list. Quest progress is available for the logged-in character.
+Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Hover to see the active week and completion total. Quest progress is available for the logged-in character.
 
-The cards on **Overview** open the relevant reports. Honor and rank points per hour follow the selected period. Header mark counts use your bags, excluding bank storage. Hover over the icon for the item tooltip. Choose **Edit HUD** in the sidebar to arrange the gameplay panels. Under **Settings**, choose **Battle HUD**, **Battle Alerts** or **Threat Tracker** to configure a panel.
+Header mark counts use your bags and exclude bank storage. Open **Settings** to configure the gameplay panels. Choose **Edit HUD** to arrange them.
 
-**Overview** shows your last three battles and four battleground cards. For **All time**, the battle count and win/loss records on Overview, Battlegrounds comparison and individual maps use WoW Statistics when available, including battles played before installation. Losses are games played minus wins. Shorter periods and maps without lifetime counters use saved matches. Games, wins and win rates follow the selected time range on the summary, map cards and map details. Saved win rates exclude undecided matches. Rank and reputation standing show current progress. The selected time range controls hourly rates, recent battles and the time estimate for the next rank. Honor per hour and battles per hour use matches with readable honor and positive duration. Rank points per hour includes completed matches with known rank gains, including zero. All three exclude queue time.
+**Now** shows your last three battles and four battleground cards. For **All time**, the battle count and win/loss records on Now, Battlegrounds comparison and individual maps use WoW Statistics when available, including battles played before installation. Losses are games played minus wins. Shorter periods and maps without lifetime counters use saved matches. Games, wins and win rates follow the selected time range on the summary, map cards and map details. Saved win rates exclude undecided matches. Rank and reputation standing show current progress. The selected time range controls hourly rates, recent battles and the time estimate for the next rank. Honor per hour and battles per hour use matches with readable honor and positive duration. Rank points per hour includes completed matches with known rank gains, including zero. All three exclude queue time.
 
-**Battlegrounds → Statistics** shows the best battleground to farm for honor and for rank points separately. **With queue** is the default. Each rate divides the rewards by the combined queue and personal battle time of completed matches where both the wait and that reward are known. **Battle only** uses the Overview rates. Each rate shows its own sample size. A single game can lead the table. Check the sample sizes before deciding where to queue. A tie means the displayed hourly rates are equal.
+In **Battlegrounds**, switch between **Including queues** and **Battle time only** to compare hourly rewards. Queue-inclusive rates use completed matches where both the wait and the relevant reward are known.
 
-**My objectives** shows personal scoreboard statistics for each map and time range. Open a match and hover over the objective row for the full list. Only readable stats with names supplied by WoW are included. Older records with unnamed columns stay unavailable. Select **Timeline** to see up to 40 saved battleground announcements in order. **Close timeline** restores the roster.
+Select a match in **Library** or **Bookmarks** to open its battle report. Choose **Timeline** to see saved announcements and **Equipment** to inspect gear recorded for that match.
 
 **Late joins** show both the full duration and the time you played in match details. Personal rates use the shorter of the full duration and the time from entry to the end of the match. Late joins without reliable timing are excluded from hourly rates.
 
-Once you have results, choose a map or personal best to open the corresponding history or scoreboard. Filter the scoreboard by team and use Back to return to the same list. Hover over players for damage and healing per minute of the full match. A dash means information is unavailable.
+Select a personal best in **Progress** to open its battle report. Use the team filter to inspect the scoreboard. A dash means information is unavailable.
 
 Hover over item icons for game tooltips. Older match snapshots may show the base item without enchants.
 
@@ -74,7 +68,7 @@ Hover over item icons for game tooltips. Older match snapshots may show the base
 
 **World PvP → Encounters** shows the last 500 identifiable outdoor encounters for the selected character. An encounter can be inferred when an attackable opponent targets you while both of you are in combat. This can miss attacks or include an unrelated opponent. Victory requires a readable personal or pet killing blow against an identified enemy. Death requires a hostile player with a fatal hit in the death recap. Other hostile players in the recap appear as encounters. Duels and instances are excluded. Sightings alone do not create encounters.
 
-Right-click an identified enemy in **Threat Tracker** to choose a Kill on Sight reason directly, view encounters or remove a saved player. In **World PvP → Encounters**, open **+ KoS** on a player’s row to select one of eight reasons. In either **Encounters** or **Kill on Sight**, open the saved reason to change it, or click the red **×** beside it to remove the player from Kill on Sight. Encounter history is preserved. The list is local to your account and shared by characters of the same faction on the same realm. Entries use player GUIDs and retain the last observed name, class, level, zone and time.
+Right-click an identified enemy in **Threat Tracker** to choose a Kill on Sight reason, view encounters or remove a mark. In **World PvP**, select a player, then choose a reason or **Remove mark** in the side panel. Encounter history is preserved. The list is local to your account and shared by characters of the same faction on the same realm.
 
 Hover an encounter for its subzone, coordinates and fatal spell when available. The addon checks a delayed death recap twice if needed and rejects duplicate hits from an earlier death. A readable killing blow can identify an unseen opponent by GUID when the client supplies a name and a known opposing race.
 
@@ -84,7 +78,7 @@ Hover an encounter for its subzone, coordinates and fatal spell when available. 
 
 **Left-click an identified enemy row** to target that player with a built-in `/targetexact` macro. The row and macro use the first name and surname when available. Outside combat, left-click the selected enemy again to send an information ping. In combat, Shift+left-click a bound row to send an Attack ping on your **current target**. Both use the game’s ping system. Right-click a row to manage KoS or view encounters. No action bar slot is needed. Combat locks previously assigned names and positions. Those rows can remain as last seen until combat ends. New contacts can appear during combat and become clickable after combat if still visible. A name match cannot reveal a hidden player or guarantee range.
 
-**Settings → Threat Tracker → Tracking** controls encounter logging and click targeting. When enemy nameplates are off, choose Enable outside combat for broader coverage. **Enemy alerts** controls warnings and three independent sounds. Choose **Panel** under Threat Tracker to set visibility, filters and the row limit. Choose **Edit HUD** to arrange a sample. The sample stays visible until you finish editing, even when no enemies are nearby. Sample names cannot target anyone. A faded entry during play normally lasts up to 15 seconds after contact.
+**Settings → Tracking** controls encounter logging and click targeting. When enemy nameplates are off, choose Enable outside combat for broader coverage. **Enemy alerts** controls warnings and three independent sounds. Choose **Threat Tracker** in Settings to set visibility, filters and the row limit. Choose **Edit HUD** to arrange a sample. The sample stays visible until you finish editing, even when no enemies are nearby. Sample names cannot target anyone. A faded entry during play normally lasts up to 15 seconds after contact.
 
 A purple ability icon and countdown show stealth warnings for 15 seconds. A question mark before the countdown means the tracker inferred a possible disappearance. Hover for the ability name. The countdown measures warning time. It does not reveal invisible players or tell you whether stealth is still active. **Possible stealth** is opt-in under **Enemy alerts** and requires a recent close-range check on a rogue or druid. Confirmed stealth warnings remain enabled by default. Stealth warnings also appear in KoS-only mode. Sounds default to off.
 
@@ -94,11 +88,11 @@ Gold shows honor gained and mint shows rank points gained. Each hourly rate uses
 
 ## Controls
 
-Click the helmet on the minimap to open or close the journal. Right-click to hide or restore the addon panels without changing saved settings. The minimap icon stays visible. Panels with active secure buttons may stay visible until combat ends. Use `/fpvp settings` or choose a group under **Settings** in the main sidebar. Only the selected category expands in the sidebar. Battle Alerts and Threat Tracker remember the last section you opened until you reload the UI. **Tools** puts match export, session reset and diagnostics on one page. Drag the icon around the rim to save its position. Use `/fpvp minimap` to show it and restore its default position at the lower left.
+Click the helmet on the minimap to open or close the journal. Right-click to hide or restore the addon panels without changing saved settings. The minimap icon stays visible. Panels with active secure buttons may stay visible until combat ends. Use `/fpvp settings` or choose a group under **Settings** in the main sidebar. **Tools** puts match export, session reset and diagnostics on one page. Drag the icon around the rim to save its position. Use `/fpvp minimap` to show it and restore its default position at the lower left.
 
 ### Panel visibility
 
-Under **Settings**, choose **Battle HUD**, **Battle Alerts → Panel** or **Threat Tracker → Panel**. Each page has an enable switch and five area switches. The current area is marked. Changes apply immediately across characters. Disabling a panel preserves its area choices.
+Under **Settings**, choose **Battle HUD**, **Battle Alerts** or **Threat Tracker**. Each page has an enable switch and five area switches. The current area is marked. Changes apply immediately across characters. Disabling a panel preserves its area choices.
 
 | Area | Battle HUD | Battle Alerts | Threat Tracker |
 |---|---|---|---|
@@ -110,11 +104,11 @@ Under **Settings**, choose **Battle HUD**, **Battle Alerts → Panel** or **Thre
 
 To show a panel everywhere, enable it and turn on all five areas on its settings page. The minimap shortcut still hides the entire addon temporarily.
 
-Threat Tracker stays visible in enabled areas and shows a header count only when it detects matching enemies. Turn on **Settings → Threat Tracker → Panel → Hide when empty** to show it only when there are matching enemies. Instance contacts stay out of World PvP encounter history. When the HUD is hidden, attached panels use their separate positions. In combat, secure buttons may delay hiding a panel until combat ends. Edit HUD still displays samples.
+Threat Tracker stays visible in enabled areas and shows a header count only when it detects matching enemies. Turn on **Settings → Threat Tracker → Hide when empty** to show it only when there are matching enemies. Instance contacts stay out of World PvP encounter history. When the HUD is hidden, attached panels use their separate positions. In combat, secure buttons may delay hiding a panel until combat ends. Edit HUD still displays samples.
 
 ### Missing buff reminders
 
-Enable **Settings → Battle Alerts → Panel → Announce missing buffs** to post one summary in instance chat at 10 seconds on a confirmed battleground countdown. The switch defaults to off and works independently of panel visibility. Counts show how many players need each buff. A complete group, an estimated countdown or a late join produces no message.
+Enable **Settings → Battle Alerts → Announce missing buffs** to post one summary in instance chat at 10 seconds on a confirmed battleground countdown. The switch defaults to off and works independently of panel visibility. Counts show how many players need each buff. A complete group, an estimated countdown or a late join produces no message.
 
 Players with this version and reminders enabled use private addon messages to choose one sender per team. Enable the setting before the countdown reaches 15 seconds to participate. Clients that cannot coordinate skip the reminder. Older versions can still post independently.
 
@@ -122,21 +116,21 @@ The check covers visible, connected, living players with readable buffs. It chec
 
 ### Edit HUD
 
-Choose **Edit HUD** in the journal sidebar or type `/fpvp edit` outside combat. The dashboard hides while you work. The editor opens in the center each time. Drag its title to move it aside. Choose a preview map and state in the banner, then select Battle, Alerts or Threats. All three previews stay visible as you switch panels. Click a sample or choose a tab, then adjust the selected panel under **Size & Position**.
+Choose **Settings → Edit HUD** or type `/fpvp edit` outside combat. Drag the title to move the editor. Choose a preview map and state, then select the panel to adjust. Left-click to cycle forward and right-click to go back.
 
-- **Battle** shows the main panel. Drag the bottom-right corner of a sample to scale the entire panel. The slider and percentage update as you drag. You can also drag **Panel scale** or click the percentage and type a value from 50 to 200. Enter previews the size, including any panels attached to it. Save keeps it.
+- **Battle HUD** shows the main panel. Drag the bottom-right corner of a separate sample to scale it or click **Scale** and type a percentage from 50 to 200.
 - **Alerts** always use their own panel. Choose **Separate** for independent position and scale or **Attached** to follow the outside edge of another panel. If you previously showed alerts inside Battle, they now use their last separate position or the top center of the screen.
 - **Threats** can be **Attached** or **Separate**. By default it follows the bottom of Battle.
 
-Drag **Panel width** to change the available space without resizing text or icons. Click the number to type an exact width, then press Enter. Battle and Threats accept 320–600 UI units (default 368). Attached or separate Alerts accept 240–520 (default 272). Attached panels keep their own width. Click the **Panel width** label to restore the selected panel’s default.
+Use the controls beside **Width** to change the available space without resizing text or icons. Click the value to enter an exact width. Battle HUD and Threat Tracker accept 320–600 UI units (default 368). Battle Alerts accepts 240–520 (default 272). Attached panels keep their own width.
 
 Choose **Attached** and pick the panel to follow under **Attach to**. Drag the parent to move the group. Drag a linked panel along the edge to slide it or around a corner to change sides. The dashed preview shows the drop location. Pull away until you see **Release to detach** or Shift-drag to detach immediately. Choose **Attached** again to restore the previous link. Attached panels inherit their parent’s scale and follow changes in height. A hidden parent keeps its saved links.
 
 Use **Panel gap** to change the space between attached panels. Shift-click adjusts the gap by ten. Occupied edges and circular links are unavailable.
 
-Panels stay fixed during play. Drag their samples in Edit HUD to reposition them. Use the X and Y minus and plus buttons to nudge the panel one unit at a time. Shift-click moves it ten units. Click an X or Y value to type a signed coordinate. Enter applies it to the draft, Tab moves to the other axis and Escape cancels the entry. X and Y measure the panel’s top center relative to the center of the screen. Switching back to **Separate** restores the last independent position. **Reset X/Y** restores the selected panel’s position and keeps its scale. Hidden panels appear dimmed so you can still arrange them.
+Panels stay fixed during play. Drag their samples in Edit HUD to reposition them. Use the X and Y minus and plus buttons to nudge the panel one unit at a time. Shift-click moves it ten units. Click an X or Y value to type a signed coordinate. Enter or Tab applies it to the draft. Escape cancels the entry. X and Y measure the panel’s top center relative to the center of the screen. Switching back to **Separate** restores the last independent position. Hidden panels appear dimmed so you can still arrange them.
 
-**Snap to** applies across Battle, Alerts and Threats. **Off** hides the grid and lets you drag freely. **Grid** shows the grid and aligns the panel’s top-left corner to the nearest grid intersection that keeps it on screen. Shift-drag to bypass snapping. Saved attachments work in both modes. A mint outline shows where the panel will land. Typed coordinates and the minus and plus buttons bypass snapping for fine adjustments.
+Use **Grid** to toggle snapping for all three panels. Shift-drag to bypass snapping. Typed coordinates and the minus and plus buttons allow fine adjustments.
 
 **Reset layout** previews default placement, positions, widths, scales, grid and snapping for all three panels. **Save** applies the layout to all characters. **Cancel**, Escape or a second `/fpvp edit` discards the draft. The journal returns to the page you were on if it was open. Combat or a change of battleground closes the editor and discards unsaved changes. Live tracking continues while you edit.
 
@@ -148,7 +142,7 @@ Right-click the HUD background for settings. In a battleground, the view button 
 - **Score** adds faction scores, progress bars and score icons. In Arathi Basin and Darkspear Islands, the forecast and base target appear below the faction scores.
 - **Objectives** adds objective rows and timers below the score section.
 
-Use the map and state dropdowns at the top of **Edit HUD → Battle** to try all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. For example, select **Alterac Valley** and **Score** to preview a compact scoreboard. Choose **Warsong Gulch** or **Darkspear Islands**, then **Preview state → Flag carried** to see the animated bars. Warsong shows both flags in motion and Darkspear shows the center flag. Previewing a state leaves your last battleground view unchanged. The Alerts tab offers Objectives and Battle Alerts samples. Threats always uses the open world. The editor cannot send calls, play sample audio or add match records.
+Cycle through the map and state buttons in **Edit HUD** to preview all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. Previewing a state leaves your battleground view unchanged.
 
 After a match, the scoreboard shows the result and duration below the rewards. Expand it to see final blows, honorable kills, deaths, damage and healing for 35 seconds. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/fpvp live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
 
@@ -160,9 +154,9 @@ Objective timers appear in gold beside the name, with a thin progress bar undern
 
 In Objectives, Arathi Basin and Darkspear Islands show live points above the icons of bases each faction holds. Hover over an icon to see its name. Both battlegrounds keep the last valid score and pause estimates when score updates are missing or move backward. In Warsong Gulch and Darkspear Islands, a white highlight sweeps across the flag bar while a player carries the flag. On late entry the addon checks live flag markers, visible carrier buffs and objective tooltips. With a loaded score and five seconds of readable map updates without a matching carrier, it assumes the flag is home. Hidden carriers or dropped flags can make this inference inaccurate. Battleground announcements take priority.
 
-**Settings → Battle Alerts → Ping sounds** lets you enable a short ping for player calls, game objective updates or both. Both switches default to off. Adjust **Ping volume** in 25% steps and select **Play ping** to check the sound. Pings use the Sound Effects channel.
+**Settings → Ping sounds** lets you enable a short ping for player calls, game objective updates or both. Both switches default to off. Adjust **Ping volume** in 25% steps and select **Play ping** to check the sound. Pings use the Sound Effects channel.
 
-**Battle Alerts** combines player calls with battleground countdowns, captures, assaults, flag changes and Alterac Valley Herald reports. Click the announcement icon to mute or unmute audio without hiding calls. A red X marks muted audio. Unmuting with both categories off enables pings for both. If volume is zero, unmuting restores it to 100%. Alerts appear newest first. The alert panel stays separate in every HUD view. The panel shows up to **5 alerts** by default. Choose **Visible alerts** in Battle Alerts settings to show between 1 and 10 at a time. Identical player calls share one row and play one ping. Each alert lasts **10 seconds** by default. Choose 5, 10, 15, 20 or 30 seconds under **Settings → Battle Alerts → Alert duration** (under **Panel** in the original interface). Every repeat moves the alert to the top and restarts its timer. The number in “3 Incoming” is the enemy count. Rows and tooltips show the alert without sender names, addon labels or source tags. A new enemy count or Clear replaces the previous call for that objective. Enable **Battle Alerts → Panel → Hide when empty** to hide the header and mute button between calls. Otherwise, the header and mute button remain visible between calls. Use **Settings → Battle Alerts → Panel** to disable the feed. Change placement in **Edit HUD → Alerts**. Calls stay in memory and never change ownership or capture times.
+**Battle Alerts** combines player calls with battleground countdowns, captures, assaults, flag changes and Alterac Valley Herald reports. Click the announcement icon to mute or unmute audio without hiding calls. A red X marks muted audio. Unmuting with both categories off enables pings for both. If volume is zero, unmuting restores it to 100%. Alerts appear newest first. The alert panel stays separate in every HUD view. The panel shows up to **5 alerts** by default. Choose **Visible alerts** in Battle Alerts settings to show between 1 and 10 at a time. Identical player calls share one row and play one ping. Each alert lasts **10 seconds** by default. Choose 5, 10, 15, 20 or 30 seconds under **Settings → Battle Alerts → Alert duration**. Every repeat moves the alert to the top and restarts its timer. The number in “3 Incoming” is the enemy count. Rows and tooltips show the alert without sender names, addon labels or source tags. A new enemy count or Clear replaces the previous call for that objective. Enable **Battle Alerts → Hide when empty** to hide the header and mute button between calls. Otherwise, the header and mute button remain visible between calls. Use **Settings → Battle Alerts** to disable the feed. Change placement in **Edit HUD → Battle alerts**. Calls stay in memory and never change ownership or capture times.
 
 **Testing Battle Alerts** — Type `/fpvp testalert` to show a local sample for the selected duration without sending chat. Your calls use the same format as everyone else’s. An alert can appear before the message returns from chat, so the alert alone cannot confirm delivery.
 
@@ -176,7 +170,7 @@ In Objectives, Arathi Basin and Darkspear Islands show live points above the ico
 
 **Objective timers** — A chat bubble marks timed assaults, flag drops and flag resets. It briefly becomes a green check when your message appears in instance chat. Left-click the chat bubble to share the objective, attacking faction when known, and time remaining in instance chat. Outside combat, these reports use the same instance chat macro as the callout wheel. During combat, WoW locks macro updates. Use the callout wheel until combat ends and live timer, score and estimate reports become available again.
 
-**Callout wheel** — Each objective has its own shaded row. Hover to highlight the row, then click the name, countdown, progress bar or action icon to open the wheel. The wheel opens with **Cancel** under your cursor. Near an edge or corner, it shifts just enough to stay fully on screen. It stays in place as you move to a segment. Right-click for the alternate wheel. Gold crossed swords indicate attack. A mint shield indicates defense. Hover opening is off by default. Enable **Settings → Battle Alerts → Panel → Open announcement ring on hover** to use it. Outside combat, hover over one action icon for 0.5 seconds to open the wheel. In combat, hover opens it immediately. Moving away cancels the wait. Click a segment or press 1 through 5 for counts (5 means 5+), or C for Clear or Attack. These shortcuts temporarily replace existing bindings while the wheel is visible, including the 0.4-second closing delay. Turn on **Battle Alerts → Panel → Mouse-only callout wheel** to keep your usual key bindings. Changes to protected buttons take effect outside combat. Move outside for 0.4 seconds to dismiss it. Enemy-held objectives offer Attack or a count of defenders. Other objectives offer incoming counts or Clear. Right-click the center to switch wheels. If ownership changes during combat, an R on the icon indicates you should switch wheels. Left-click **Cancel** in the center of any wheel, including both Warsong Gulch directions, to close it without sending a message.
+**Callout wheel** — Each objective has its own shaded row. Hover to highlight the row, then click the name, countdown, progress bar or action icon to open the wheel. The wheel opens with **Cancel** under your cursor. Near an edge or corner, it shifts just enough to stay fully on screen. It stays in place as you move to a segment. Right-click for the alternate wheel. Gold crossed swords indicate attack. A mint shield indicates defense. Hover opening is off by default. Enable **Settings → Battle Alerts → Open wheel on hover** to use it. Outside combat, hover over one action icon for 0.5 seconds to open the wheel. In combat, hover opens it immediately. Moving away cancels the wait. Click a segment or press 1 through 5 for counts (5 means 5+), or C for Clear or Attack. These shortcuts temporarily replace existing bindings while the wheel is visible, including the 0.4-second closing delay. Turn on **Battle Alerts → Mouse-only wheel** to keep your usual key bindings. Changes to protected buttons take effect outside combat. Move outside for 0.4 seconds to dismiss it. Enemy-held objectives offer Attack or a count of defenders. Other objectives offer incoming counts or Clear. Right-click the center to switch wheels. If ownership changes during combat, an R on the icon indicates you should switch wheels. Left-click **Cancel** in the center of any wheel, including both Warsong Gulch directions, to close it without sending a message.
 
 WoW locks secure buttons during combat. If ownership changes during combat, the icon changes and a small R appears in the corner. Right-click for the current mode until combat ends. If a button has not yet been configured, the ordinary HUD control prepares a draft. Check the draft and press Enter to send it.
 
@@ -202,10 +196,10 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /fpvp gear | Open the gear catalog |
 | /fpvp export | Select match CSV for copying |
 | /fpvp threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
-| /fpvp ui | List interface commands |
+| /fpvp testalert | Preview a local battle alert without sending chat |
 | /fpvp debug | Open Settings → Tools for diagnostics |
 
-In **Battlegrounds → Match history**, choose All battlegrounds or a map, then click a match to see its roster. Open the time range dropdown and select Session, Today, 7 days, 30 days or All time. The checkmark shows the active period. Today uses the client clock. Session resets on login or UI reload and includes idle time. Queue duration is associated only when the invitation and map names match.
+In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. Session resets on login or UI reload and includes idle time.
 
 ## Coverage
 
@@ -218,7 +212,7 @@ The client controls access to scores, player names, widgets, currencies and syst
 1. Check the loading message and all four maps in Edit HUD. Try changing scale and moving panels. Check both Save and Cancel.
 2. Queue, accept, check expansion, and compare the objective feed with the default UI.
 3. At match end stay on the scoreboard for six seconds. Compare winner, duration, personal numbers, currency changes and rank against Blizzard's panels.
-4. Leave, then /reload and confirm one entry in Battlegrounds → Match history. Review **Settings → Tools → Open report** for unsupported events.
+4. Leave, then /reload and confirm one entry in Library. Review **Settings → Tools → Diagnostics** for unsupported events.
 
 Run luajit test.lua from the project root for the simulated checks. They don't validate the live API.
 
@@ -226,7 +220,7 @@ Run luajit test.lua from the project root for the simulated checks. They don't v
 
 During a battle all three sizes show the clock on the left and honor gained with the hourly rate on the right. Rank points return after the match. Live honor uses increases since entering the match when the currency is available. Final results, history, CSV and analytics prefer the same scoreboard honor, including zero. If no score is available, a positive observed gain can serve as an estimate. A tilde marks estimates in history and on the result HUD. Hover the result honor or match totals to compare sources. Observed gains can include other rewards earned inside the battleground.
 
-Studio Dark’s live **Now** view shows honor and rank points gained since joining the battle. WoW can allow a combat number to appear on screen while restricting its use in calculations. These display-only numbers are never saved. A dash means no value is available to display. The final report uses the readable scoreboard after the battle.
+Studio Dark’s live **Now** view shows honor gained since joining the battle. WoW can allow a combat number to appear on screen while restricting its use in calculations. These display-only numbers are never saved. A dash means no value is available to display. The final report uses the readable scoreboard after the battle.
 
 HUD objectives use Blizzard’s map icons when available and fall back to the addon’s symbols. The callout buttons and their positions stay the same.
 
@@ -240,7 +234,6 @@ Hover over the bar for your standing and points remaining, or over the gain for 
 
 The account-wide setting defaults to off and controls visibility. Tracking starts with the first readable faction standing in each battle, even if you enable the bar later. The bar stays hidden when faction data is unavailable. Totals skip battles without a recorded gain.
 
-
 ### Dashboard performance
 
 Match history is the source for dashboard statistics. The addon builds totals, map records and personal bests together on first use for each time range. It reuses these summaries until a match finishes, a late score changes a result, or the time range changes. Caches are kept in memory and rebuilt after a reload.
@@ -249,7 +242,7 @@ The HUD continues to update the clock, objectives and honor live. Combat statist
 
 ### Troubleshooting slowdowns
 
-Open **Settings → Tools → Open report** after a warning and copy the newest rows. The addon keeps up to 60 one-minute summaries per character, saved with the normal addon data. The newest minute may be incomplete. The report contains timestamps, counts and any unavailable game event names.
+Open **Settings → Tools → Diagnostics** after a warning and copy the newest rows. The addon keeps up to 60 one-minute summaries per character, saved with the normal addon data. The newest minute may be incomplete. The report contains timestamps, counts and any unavailable game event names.
 
 The first columns count received events, including live widget and map notifications and scoreboard updates. Compare these with the number of batches processed, map scans, roster reads, HUD draws and score requests. The regular one-second refresh also contributes to the totals. A high event count with few scans means batching is working. Related updates within 200 ms share a batch.
 
@@ -259,38 +252,36 @@ In the debug report, summaries counts historical summary builds and pages counts
 
 ## Team composition
 
-Click the crossed swords in the battleground HUD to compare Alliance and Horde. All class bars use the same scale. Each faction’s bar shows its class count difference. For example, a blue **+2** over Alliance and a red **−2** over Horde mean Alliance has two more players of that class. Ties and missing roster or class data hide the difference. A dash means the scoreboard hasn't reported a faction or enough class information yet. A zero means no players of that class appear in the current roster. The faction headers show player counts, team capacity when known and the average of reported ranks across the whole faction. The full roster shows each available rank beside the player’s name.
+Click the crossed swords in the battleground HUD to compare Alliance and Horde. The center shows player counts, average ranks and class totals. A dash marks unavailable data. The full roster shows each reported rank beside the player’s name.
 
-Click a class in the center to show only that class on both sides. The addon remembers your selection across matches and UI reloads. Click the selected class again or choose **Show all classes** to clear the saved filter. Click a roster heading to fold or unfold that class on both sides, or use **Expand all** and **Collapse all**. Filtering and folding leave the totals and bars unchanged. Scroll over either roster or drag its scrollbar to move it independently.
+Select a class in the center to filter both teams. Select it again to clear the filter. Click a roster heading to fold or unfold a class on both sides, or use **Expand all** and **Collapse all**. Use the page arrows above each roster to browse it independently.
 
-Choose **Overview** for a compact comparison and drag the banner to move the window. Choose **Full roster** to return, or click a class in the overview to open its player lists. The window remembers the last view you used across matches and UI reloads.
+Choose **Summary** for a compact comparison and drag the banner to move the window. Choose **Full roster** to return, or click a class in the overview to open its player lists. The window remembers the last view you used across matches and UI reloads.
 
 ## Battleground gear
 
-Select a battleground card on Overview or a battleground in Battlegrounds to open Statistics and Match history. In Gear, Battlegrounds only list reputation and quest rewards. Open Gear → Honor & Ranks → Honor gear for purchases with no rank requirement, or All ranks for rank-gated purchases. Mark costs remain visible in both lists. Alterac Valley also has a Quests section.
+Open **Rewards → Faction** and choose a battleground to browse reputation and quest rewards. **Honor** lists purchases without a rank requirement.
 
-In Studio Dark, open **Rewards** or **Wishlist** from the sidebar. In **Class & specialization**, choose a class on the left for all its specializations or a class and specialization on the right. **All classes** clears the restriction. Each page has its own filters and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus to add an item to your wishlist and the red minus to remove it. Wishlist totals include saved items hidden by filters.
+Open **Rewards** or **Wishlist** from the sidebar. In **Class & specialization**, choose a class on the left for all its specializations or a class and specialization on the right. **All classes** clears the restriction. Each page has its own filters and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus to add an item to your wishlist and the red minus to remove it. Wishlist totals include saved items hidden by filters.
 
-The **Marks** column pairs each battleground’s in-game icon with the required quantity. A red number beneath it shows how many more you need. Hover over the row to see the battleground name and exact amounts. Disable **Currency shortages** in Equipment settings to hide the shortfalls.
+The **Marks** column pairs each battleground’s in-game icon with the required quantity. A red number beneath it shows how many more you need. Hover over the row to see the battleground name and exact amounts. Disable **Missing requirements** in Equipment settings to hide the shortfalls.
 
 On **Rewards → Rank**, open **Ranks** to select one or more ranks. The list updates with each click. Click outside the menu to close it. Choose **All ranks** or deselect the last rank to show the full list. Rank selections apply only to this tab.
 
 The **Rewards** header also offers Honor, Epic sets and Faction. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.
 
-In Original, open **Gear** and expand **Honor & Ranks** or **Battlegrounds**. **All ranks** groups rewards by rank. **Epic sets** groups only rank-required epic pieces for the selected class by specialization. Rare prerequisites are listed in **Honor gear**. Classes with a shared set have one group. Honor gear and battleground rewards are grouped by equipment slot. Items without a known slot appear under Other. Click a rank, specialization or slot header to collapse or expand its items. Each character remembers these choices separately for each gear source.
-
-Filter by equipment slot. Reset clears the slot, restores the character’s class and clears availability filters. Choosing a class or specialization automatically filters for compatible items. In Original, hover over a class with an arrow to open its specialization menu. Click the class itself for all its specializations, or select **All classes** to clear the class restriction. **Affordable** requires known prices and sufficient balances. **Unlocked** checks known rank, level and reputation requirements. Neither filter assumes quest completion. Missing currencies appear beneath prices. Positive item-level differences are comparisons with equipped items, not recommendations. Offline profiles use equipment saved on logout. Settings → Equipment controls filter memory and item comparisons.
+Filter by equipment slot and class or specialization. **Affordable** requires known prices and sufficient balances. **Unlocked** checks known rank, level and reputation requirements. Neither filter assumes quest completion. Offline profiles use equipment saved on logout. **Settings → Equipment** controls filter memory and item comparisons.
 
 Item IDs, reputation requirements, seal upgrades and honor costs were checked against [DungeonJournal 3.0.14](https://www.curseforge.com/wow/addons/dungeonjournal/files/10479924). No other addon is required. The client supplies localized item names, icons and tooltips. DungeonJournal does not list prices for all reputation items. Opening a merchant records readable prices for catalog items locally per character. Unknown prices appear blank. Recorded prices can vary with discounts and override the built-in reference values.
 
 ## Rank gear
 
-Open **PvP → Gear** to browse all fourteen ranks in one scrolling list. The selected character sets the faction and default class. Use the class dropdown to preview another class or All classes. Upgrade prices include only missing components. A green check on the rare item or seal means you already own it. The price and Affordable filter exclude its honor, marks and coin cost. The active character includes equipped items, bags and bank. For offline characters, only saved equipment is available.
+Open **Rewards → Rank** to browse all fourteen ranks. The selected character sets the faction and default class. Use the class dropdown to preview another class or All classes. Upgrade prices include only missing components. A green check on the rare item or seal means you already own it. The price and Affordable filter exclude its honor, marks and coin cost. The active character includes equipped items, bags and bank. For offline characters, only saved equipment is available.
 
-## Favorites
+## Wishlist
 
 **Settings → Equipment → PvP item indicators** is on by default. In Blizzard bags and vendor lists, a gold star at the top left marks a favorite and an icon at the top right identifies a specialization. Shared items have no specialization badge. Hover over a PvP reward to see the set specialization, required rank when applicable and favorite status. These indicators always use the logged-in character’s favorites.
 
-Star items in Gear. Select **Favorites** above Reset to see the selected character’s full list. Selecting a filled star removes that item.
+Click the plus beside an item in **Rewards** to add it. Use the red minus beside a wishlisted item to remove it.
 
-The summary includes all starred items, even when filters hide some. Total excludes owned upgrade components. Each copy of a shared seal covers one starred upgrade. Individual rows show what each upgrade would cost on its own. Unpriced items are flagged and excluded. Missing compares those costs with your honor and marks. Each battleground’s marks are counted separately before adding up the shortages. Gold numbers show what you still need. A green check means you have enough, a dash means none are needed, and a question mark means the balance is unavailable.
+The wishlist summary includes all wishlisted items, even when filters hide some. The total excludes owned upgrade components. Each copy of a shared seal covers one upgrade. Individual rows show what each upgrade would cost on its own. Unpriced items are flagged and excluded.

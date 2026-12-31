@@ -3,8 +3,7 @@ local I={}
 P.interface=I
 local W,A,L=P.world,P.analytics,P.layout
 local read,fmt=P.read,string.format
--- One session owns the navigation state, independent of any renderer. The
--- back stack keeps filters, selection and scroll offsets, never drawn regions.
+-- The back stack stores filters, selection and scroll offsets for each page.
 local stack,screen,wheel={}, {page="home",pages={}}
 local function resetControls()
     if P.window.filterMenu then P.window.filterMenu:Hide() end
@@ -14,7 +13,6 @@ local function resetControls()
     box:SetText(screen.query or "")
 end
 function I.reset()
-    W.selectSearch()
     stack,screen,wheel={},{page="home",pages={}},nil
     resetControls()
 end
@@ -29,10 +27,9 @@ local function route(page,data)
     resetControls()
 end
 function I.external(page,tab,guid)
-    if page==6 then route("world",{tab=tab,guid=guid})
-    elseif page==8 then route("gear")
-    elseif page==11 then route("settings",{group=tab})
-    elseif page==0 then route("home") end
+    if page=="world" then route(page,{tab=tab,guid=guid})
+    elseif page=="settings" then route(page,{group=tab})
+    else route(page) end
 end
 local function go(page,data)
     route(page,data)
@@ -72,25 +69,23 @@ function I.searchChanged()
     redraw()
 end
 local searchVisible
-local prompts={}
+local prompt
 local function search(x,y,w,h,hint)
     local box=W.search
     searchVisible=true
     box:ClearAllPoints()
-    box:SetPoint("TOPLEFT",P.window.body,"TOPLEFT",x+5,-y)
+    box:SetPoint("TOPLEFT",P.window,"TOPLEFT",x+5,-y)
     box:SetSize(w-10,h)
-    local prompt=prompts[box]
     if not prompt then
         prompt=box:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-        prompts[box]=prompt
         prompt:SetPoint("LEFT",6,0)
-        local font=P.UI.font or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+        local font=STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
         box:SetFont(font,15,"")
         prompt:SetFont(font,14,"")
         prompt:SetTextColor(.75,.78,.79)
         box:SetScript("OnEditFocusGained",function() prompt:Hide() end)
         box:SetScript("OnEditFocusLost",function()
-            if P.design and box:GetText()=="" then prompt:Show() end
+            if box:GetText()=="" then prompt:Show() end
         end)
     end
     prompt:SetText(hint or "Search by player")
@@ -617,7 +612,7 @@ local function context(v)
         ctx.scores,ctx.nodes,ctx.estimate=h.scores,h.nodes,h.estimate
         for _,node in ipairs(ctx.nodes) do node.bind=nil end
     end
-    if kind=="city" and P.design.cityShopping and screen.page=="home" then
+    if kind=="city" and screen.page=="home" then
         gearView(v,{scope="ranks",tier=0,transient=true,afford=true,unlocked=true})
         -- Sort only the temporary capital preview. Saved filters and catalog order stay intact.
         for i,item in ipairs(v.items) do item.order=i end
@@ -629,23 +624,6 @@ local function context(v)
     end
 end
 
-local function size(f,width,height,header)
-    if f.canvasWidth==width and f.canvasHeight==height and f.canvasTop==header then return end
-    f.canvasWidth,f.canvasHeight,f.canvasTop=width,height,header
-    f:SetSize(width,height)
-    f.body:ClearAllPoints()
-    f.body:SetPoint("TOPLEFT",0,-header)
-    f.body:SetSize(width,height-header)
-    f:SetScale(math.min(1,(UIParent:GetWidth()-20)/width,(UIParent:GetHeight()-20)/height))
-end
-function I.restore(f,width,height,header)
-    if f.canvasTop==0 then
-        size(f,width,height,header)
-        W.search:SetSize(180,30)
-        if prompts[W.search] then prompts[W.search]:Hide() end
-        f.navFill:Show()
-    end
-end
 function I.characterChanged()
     local current=screen.page
     I.reset()
@@ -653,9 +631,9 @@ function I.characterChanged()
     P.refresh()
 end
 function I.draw(f,v)
-    local D=P.design
+    local D=P.studio
     wheel,searchVisible=nil,false
-    -- A renderer can keep local choices on a back-stack entry without saving them to disk.
+    -- Keep view-specific choices on the back stack for this session.
     screen.view=screen.view or {}
     v.view=screen.view
     v.page,v.query=screen.page,screen.query or ""
@@ -672,7 +650,7 @@ function I.draw(f,v)
     v.worldTabs={"Encounters","Kill on Sight","Rivals"}
     v.world=function(i) go("world",{tab=i}) end
     maps(v)
-    if D.contextual then context(v) end
+    context(v)
     if screen.page=="match" then match(v)
     elseif screen.page=="gear" then gearView(v)
     elseif screen.page=="world" then world(v)
@@ -680,13 +658,6 @@ function I.draw(f,v)
     v.matchCount=#v.d.matches
     v.d=nil
     v.w,v.h=D.width,D.height
-    if D.size then v.w,v.h=D.size(v) end
-    size(f,v.w,v.h,0)
-    f.navFill:Hide()
-    f.sourceRail:Hide()
-    if f.rowSlider then f.rowSlider:Hide() end
-    f.profileUI:begin()
-    f.profileUI:finish()
     f.ui:begin()
     D.draw(f.ui,v)
     f.ui:finish()

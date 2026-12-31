@@ -20,11 +20,7 @@ local specific=...
 assert(not specific or specific=="StudioDark")
 local model,editor,teams
 do
-    -- The core manifest alone must load Studio. Old folders cannot replace it.
-    local design=P.studio
-    ForeverPvP_RegisterDesign("ForeverPvP_Studio",{})
-    ForeverPvP_RegisterDesign("ForeverPvP_StudioDark",{})
-    assert(#P.designs==2 and P.designs[2]==design and design.title=="StudioDark")
+    local design=assert(P.studio)
     local draw,roster,placement=design.draw,design.teams,design.editor
     function design.teams(c,v) teams=v; roster(c,v) end
     function design.editor(c,v) editor=v; placement(c,v) end
@@ -32,12 +28,11 @@ do
 end
 local character={matches={},favorites={}}
 local alt={displayName="Offline",team=0,matches={},favorites={},rank=14}
-ForeverPvPDB=specific and {version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design="studio"}} or nil
+ForeverPvPDB=specific and {version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design="original"}} or nil
 local tickers=0
 C_Timer.NewTicker=function(delay,fn) if fn==P.tick then tickers=tickers+1 end end
 event("PLAYER_LOGIN")
 if not specific then
-    assert(P.design==P.studio and P.cfg.design=="studiodark")
     character=P.d
     P.db.characters.Alt=alt
 end
@@ -46,13 +41,7 @@ for _,f in ipairs(P.layout.frames) do
     function f:GetWidth() return self.width end
     function f:GetHeight() return self.height end
 end
-assert(P.design.title=="StudioDark" and P.cfg.design=="studiodark")
-P.cfg.design="retired"
-P.initDesign()
-assert(not P.design and P.d==character)
-P.cfg.design=nil
-P.initDesign()
-assert(P.design.title=="StudioDark")
+assert(P.cfg.design==nil and not P.selectDesign and not P.designs)
 local function home()
     P.openHome()
     assert(model.page=="home" and P.window:IsShown())
@@ -772,30 +761,15 @@ local function checkStudio()
     home()
     assert(model.s==s and model.context.kind=="field")
 end
--- Compare the editor's actual HUD text and geometry with Original, allowing
--- the artwork and palette to differ. Read-only canvases never bind secure slots.
-local function checkOriginalHUD(m,mode)
+-- Verify the editor HUD still renders at live width without secure controls.
+local function checkHUD(m,mode)
     local c=P.layout.frames[1].ui
     c.panelWidth=P.hud.ui.panelWidth
-    local function snapshot()
-        c:begin()
-        local height=P.layout.drawHUD(c,m,mode,P.cfg)
-        c.frame:SetSize(c.panelWidth,height)
-        c:finish()
-        local parts={height}
-        local labels=c.pools.text
-        for i=1,labels.used do
-            local t=labels[i]
-            parts[#parts+1]=table.concat({t.text,t.x,t.y,t.width,t.height,t.font},",")
-        end
-        return table.concat(parts,"/")
-    end
-    local design=P.design
-    assert(design.hudBackdrop)
-    local dark=snapshot()
-    P.design=nil
-    assert(dark==snapshot(),"Studio Dark changed the original HUD layout")
-    P.design=design
+    c:begin()
+    local height=P.layout.drawHUD(c,m,mode,P.cfg)
+    c.frame:SetSize(c.panelWidth,height)
+    c:finish()
+    assert(height>0 and c.pools.text.used>0 and not c.pools.hits)
 end
 local function hudTool(tip)
     local hits=P.hud.ui.pools.hits
@@ -1137,7 +1111,6 @@ local function checkHeader()
     clickNav("Battlegrounds")
     verify()
     model.settings(8)
-    cmd("ui")
     assert(model.page=="settings")
     verify()
     click(75,44)
@@ -1154,10 +1127,9 @@ local function checkHeader()
     home()
 end
 
-local function checkDesign(title)
-    cmd("ui "..title)
-    assert(P.design.title==title and P.cfg.design==title:lower() and model.page=="home")
-    assert(P.UI.font==nil)
+local function checkStudioUI()
+    home()
+    assert(P.window.width==P.studio.width and P.window.height==P.studio.height)
     assert(P.window.ui.pools.text[1].fontPath==(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"))
     assert(P.UI.palette.shade)
     checkHeader()
@@ -1330,7 +1302,7 @@ local function checkDesign(title)
             for _,label in ipairs(P.hud.ui.pools.text) do
                 assert(not label.visible or label.text~="Battle Alerts")
             end
-            checkOriginalHUD(live,mode)
+            checkHUD(live,mode)
             local nextMode=P.layout.nextView(mode)
             hudTool("Show "..P.layout.views[nextMode])()
             assert(P.view==nextMode)
@@ -1342,7 +1314,7 @@ local function checkDesign(title)
         end
         live.bars=nil
         P.render()
-        checkOriginalHUD(live,2)
+        checkHUD(live,2)
         P.teamMatch,P.teamRows=live,{}
         for j=1,80 do
             P.teamRows[j]={side=j%2,name="Player"..j,class=j%3==0 and "MAGE" or "ROGUE",rank=j%14}
@@ -1356,7 +1328,7 @@ local function checkDesign(title)
         assert(#teams.sides[1].rows==2)
         teams.foldAll(false)
         teams.toggle()
-        assert(teams.compact and P.teams.width==P.design.compactWidth)
+        assert(teams.compact and P.teams.width==P.studio.compactWidth)
         teams.classes[3].choose()
         assert(not teams.compact and teams.classes[3].selected and #teams.sides[1].rows<42)
         teams.classes[3].choose()
@@ -1369,48 +1341,26 @@ local function checkDesign(title)
     P.summary=s.matches[1]
     P.view=3
     P.render()
-    checkOriginalHUD(P.summary,3)
+    checkHUD(P.summary,3)
     P.summary=nil
     P.render()
-    checkOriginalHUD(nil,1)
+    checkHUD(nil,1)
     assert(P.d==character and P.analytics.summary(5)==s and #character.matches==23)
-    cmd("ui original")
-    assert(not P.UI.font and not P.design and P.window.width==1196)
-    cmd("gear")
-    cmd("settings")
-    cmd("edit")
-    assert(P.layout.draft and P.layout.window.width==390)
-    P.layout.close(false)
-    print(title.." passed")
 end
 
-cmd("ui studiodark")
+home()
 explore()
 assert(model.s.n==0)
 checkCards(false)
-cmd("ui original")
 fixture()
-checkDesign("StudioDark")
-if not specific then
-    local native=P.world.search
-    cmd("ui")
-    assert(not P.design)
-    cmd("ui studiodark")
-    assert(P.design.key=="studiodark" and P.world.search~=native)
-    IsShiftKeyDown=function() return true end
-    P.minimap.scripts.OnClick(P.minimap,"LeftButton")
-    assert(P.design.key=="studiodark" and model.page=="home")
-    IsShiftKeyDown=nil
-    cmd("ui original")
-    assert(not P.design and P.cfg.design=="original" and P.world.search==native)
-    cmd("ui studio")
-    assert(not P.design)
-    InCombatLockdown=function() return true end
-    cmd("ui studiodark")
-    assert(not P.design)
-    InCombatLockdown=nil
-    cmd("ui studiodark")
-    cmd("ui retired")
-    assert(P.design.key=="studiodark" and P.cfg.design=="studiodark")
-end
+checkStudioUI()
+cmd("gear")
+cmd("settings")
+cmd("edit")
+assert(P.layout.draft and P.layout.window.width==P.studio.editorWidth)
+P.layout.close(false)
+P.window:Hide()
+P.minimap.scripts.OnClick(P.minimap,"LeftButton")
+assert(P.window:IsShown() and P.window.width==P.studio.width)
 assert(tickers==1)
+print("Studio passed")

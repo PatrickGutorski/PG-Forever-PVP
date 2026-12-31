@@ -40,7 +40,7 @@ for (i,title) in ["Overview","Maps","History","Scoreboard","Ledger","Ranks","Gea
 let y=CGFloat(78+i*36+(i>3 ? 21:0))
 let on=b ? i==1:i==6
 if on {box(8,y-16,128,32,0x163e44,4)}
-icon(title,17,y-8,16,on ? mint:sub)
+icon(title=="History" ? "Ledger":title,17,y-8,16,on ? mint:sub)
 label(title,43,y,13,on ? mint:sub,on)
 }
 label(b ? "Maps   /   Arathi Basin":"Gear",167,31,21,white,true)

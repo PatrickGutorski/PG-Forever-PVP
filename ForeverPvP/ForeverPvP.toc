@@ -13,7 +13,6 @@ StudioDark\Now.lua
 StudioDark\Library.lua
 StudioDark\Tools.lua
 StudioDark\Panels.lua
-Designs.lua
 ItemIndicators.lua
 Pings.lua
 Objectives.lua

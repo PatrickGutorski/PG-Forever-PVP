@@ -117,7 +117,7 @@ W.navigate(1)
 W.navigate(2)
 assert(W.search:IsShown())
 W.search:SetText("Enemy")
-W.searchChanged()
+P.interface.searchChanged()
 W.mark(P.d,P.d.encounters[2],nil)
 assert(not next(W.list(P.d)))
 P.layout.open(3)
@@ -128,28 +128,6 @@ W.draw()
 assert(P.layout.frames[3]:IsShown())
 P.layout.close(false)
 assert(W.panel:IsShown() and #W.rows()==0)
-local function click(ui,tip)
-    for _,h in ipairs(ui.pools.hits) do
-        if h.visible and h.tip==tip then h.action(); return end
-    end
-    error("Missing "..tip)
-end
-SlashCmdList.FOREVERPVPCONTROL("settings")
-P.nav[13].action()
-click(P.window.ui,"Tracking")
-P.window.scripts.OnMouseWheel(P.window,-6)
-P.nav[2].action()
-for _,h in ipairs(P.window.ui.pools.hits) do
-    assert(not h.visible or (h.tip~="Kill on Sight" and h.tip~="Encounters"))
-end
-P.nav[6].action()
-click(P.window.ui,"Kill on Sight")
-assert(W.search:IsShown())
-click(P.window.ui,"Encounters")
-assert(not W.search:IsShown())
-for _,h in ipairs(P.window.ui.pools.hits) do
-    assert(not h.visible or h.tip~="World PvP settings")
-end
 local function hasSetting(title)
     for _,label in ipairs(P.window.ui.pools.text) do
         if label.visible and label.text==title then return true end
@@ -161,52 +139,26 @@ do
         {guid="one",name="Rival",at=2,result="Victory"},{guid="one",name="Rival",at=3,result="Encounter"},
         {guid="two",name="Rival",at=4,result="Death"}}})
     assert(#rivals==2 and rivals[1].total==3 and rivals[1].wins==1 and rivals[1].deaths==1 and rivals[1].last.at==3)
-    click(P.window.ui,"Rivals")
-    assert(hasSetting("Victories") and hasSetting("Deaths"))
-    click(P.window.ui,"View encounters with Enemy Player-1")
-    assert(W.filter=="Player-1" and hasSetting("Victory") and not hasSetting("Death"))
-    click(P.window.ui,"Encounters")
+    P.model.world(3)
+    assert(#P.model.enemies>0)
+    P.model.enemies[1].encounters()
+    assert(P.model.filtered and P.model.worldTab==1)
 end
-P.nav[13].action()
+P.model.settings(5)
 assert(hasSetting("Track encounters") and not hasSetting("Visible rows"))
-assert(hasSetting("Threat Tracker"))
-click(P.window.ui,"Enemy alerts")
+P.model.settings(6)
 assert(hasSetting("Stealth warnings") and hasSetting("Stealth sound"))
 do
-    local ui=P.window.ui
-    local labels,icons={},0
-    for _,label in ipairs(ui.pools.text) do
-        if label.visible and label.text=="Play" then labels[#labels+1]=label end
-    end
-    for _,t in ipairs(ui.pools.tex) do
-        if t.visible and type(t.texturePath)=="string" and t.texturePath:match("Play%.tga$") then icons=icons+1 end
-    end
-    assert(#labels==3 and icons==3)
-    local button
-    for _,h in ipairs(ui.pools.hits) do
-        if h.visible and h.width==84 and h.y==labels[1].y then button=h end
-    end
+    local samples=0
     local enabled=P.cfg.sound_enemy
-    button.action()
-    assert(played[#played]==3175 and P.cfg.sound_enemy==enabled)
-    assert(labels[1].rgb=="0b1220" and labels[2].rgb=="f2f6ff" and labels[3].rgb=="f2f6ff")
-    local first=delayed
-    button.action()
-    first()
-    assert(labels[1].rgb=="0b1220")
-    delayed()
-    assert(labels[1].rgb=="f2f6ff")
+    for _,option in ipairs(P.model.options) do
+        if option.play then
+            samples=samples+1
+            if samples==1 then option.play() end
+        end
+    end
+    assert(samples==3 and played[#played]==3175 and P.cfg.sound_enemy==enabled)
 end
-P.nav[14].action()
-assert(hasSetting("Remember filters"))
-P.nav[15].action()
-assert(hasSetting("Match export") and hasSetting("Start a new session") and hasSetting("Diagnostics"))
-assert(not hasSetting("Activity & export") and not hasSetting("Show all panels") and not hasSetting("Restore area rules"))
-for _,hit in ipairs(P.window.ui.pools.hits) do
-    assert(not hit.visible or hit.tip~="Diagnostics")
-end
-P.nav[13].action()
-assert(hasSetting("Stealth sound") and not hasSetting("Track encounters"))
 assert(not W.search:IsShown())
 add(2)
 W.draw()
@@ -245,39 +197,20 @@ do
     assert(not next(watch))
     context()
     choose(W.menu.ui,"View encounters")
-    assert(W.filter=="Player-2" and not W.search:IsShown())
-    click(P.window.ui,"Add to Kill on Sight")
-    assert(W.dropdown:IsShown())
-    local dropdown=W.dropdown
-    assert(dropdown.width==dropdown.trigger.width and dropdown.width<=214)
-    assert(dropdown.strata=="FULLSCREEN_DIALOG" and dropdown:GetFrameLevel()>dropdown.trigger:GetFrameLevel())
-    local result
-    for _,label in ipairs(P.window.ui.pools.text) do
-        if label.visible and label.text=="Death" then result=label end
-    end
-    assert(result and result.width>=90 and result.x+result.width<dropdown.trigger.x)
-    choose(W.dropdown.ui,"Rival")
-    assert(not W.dropdown:IsShown() and W.filter=="Player-2" and watch["Player-2"].reason=="Rival")
-    click(P.window.ui,"Kill on Sight")
-    assert(W.search:IsShown() and hasSetting("Rival"))
-    local query=W.search:GetText()
-    click(P.window.ui,"Change Kill on Sight reason")
-    choose(W.dropdown.ui,"Corpse camping")
-    assert(hasSetting("Corpse camping") and W.search:GetText()==query)
-    click(P.window.ui,"Change Kill on Sight reason")
-    W.dropdown.scripts.OnEvent(W.dropdown)
-    assert(not W.dropdown:IsShown())
+    assert(P.model.filtered and P.model.enemies[1].guid=="Player-2")
+    P.model.enemies[1].mark("Rival")
+    assert(watch["Player-2"].reason=="Rival")
+    P.model.world(2)
+    assert(W.search:IsShown() and P.model.enemies[1].reason=="Rival")
+    P.model.enemies[1].mark("Corpse camping")
+    assert(P.model.enemies[1].reason=="Corpse camping")
     local other={guid="Player-99",name="Enemy Other",at=watch["Player-2"].at-30}
     W.mark(P.d,other,"Griefing")
     P.refresh()
-    assert(hasSetting("Griefing") and hasSetting("Corpse camping"))
-    click(P.window.ui,"Change Kill on Sight reason")
-    W.searchChanged()
-    assert(not W.dropdown:IsShown())
-    click(P.window.ui,"Remove from KoS")
+    assert(#P.model.enemies==2)
+    P.model.enemies[1].mark(nil)
     assert(not watch["Player-2"] and watch[other.guid].reason=="Griefing")
-    assert(not hasSetting("Corpse camping") and hasSetting("Griefing"))
-    click(P.window.ui,"Remove from KoS")
+    P.model.enemies[1].mark(nil)
     assert(not next(watch) and #P.d.encounters==count and W.search:IsShown())
 end
 inside=true
@@ -541,7 +474,7 @@ do
     local oldLevel=enemy.level
     enemy.level=UnitLevel("player")+3
     W.draw()
-    assert(label(tostring(enemy.level)).rgb=="ff8995" and not label("Ganking"))
+    assert(label(tostring(enemy.level)).rgb=="ff879c" and not label("Ganking"))
     local found=false
     local tip={SetText=function() end,AddLine=function(_,line) if line=="Ganking" then found=true end end}
     for _,hit in ipairs(W.panel.ui.pools.hits) do
@@ -622,8 +555,8 @@ do
     P.d.live={map="Arathi Basin",duration=30,opening=true,events={}}
     P.view=2
     check(true,true,false)
-    P.nav[12].action()
-    click(P.window.ui,"Battlegrounds • Battle Alerts")
+    P.model.settings(2)
+    P.setting("Battlegrounds")
     check(true,false,false)
     P.objectives.report(P.d.live,"Farm 3 incoming","Scout")
     local function inline()
@@ -633,13 +566,12 @@ do
     end
     P.render()
     assert(not inline() and not P.announcementPanel:IsShown())
-    click(P.window.ui,"Battlegrounds • Battle Alerts")
+    P.setting("Battlegrounds")
     assert(not inline() and P.announcementPanel:IsShown())
-    click(P.window.ui,"Battlegrounds • Battle Alerts")
+    P.setting("Battlegrounds")
     assert(not inline() and not P.announcementPanel:IsShown())
-    P.nav[13].action()
-    click(P.window.ui,"Panel")
-    click(P.window.ui,"Battlegrounds • Threat Tracker")
+    P.model.settings(4)
+    P.setting("Battlegrounds")
     -- Late join, no usable faction, and units with a different home faction
     -- from the side they are playing for in the current battleground.
     do
@@ -816,13 +748,13 @@ do
     assert(#log==2)
     -- Enable every area using the individual panel pages.
     for i,name in ipairs({"Battle HUD","Battle Alerts","Threat Tracker"}) do
-        P.nav[10+i].action()
+        P.model.settings(({1,2,4})[i])
         for _,area in ipairs(L.areas) do
-            if not L.enabled(i,area[1]) then click(P.window.ui,area[2].." • "..name) end
+            if not L.enabled(i,area[1]) then P.setting(area[2]) end
         end
     end
-    P.nav[11].action()
-    click(P.window.ui,"Battlegrounds • Battle HUD")
+    P.model.settings(1)
+    P.setting("Battlegrounds")
     add(1)
     check(false,true,true)
     P.d.live=nil

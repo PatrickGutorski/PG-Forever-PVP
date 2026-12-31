@@ -19,11 +19,8 @@ UI.panelIcons={"BattleHUD","BattleAlerts","ThreatTracker"}
 local media="Interface\\AddOns\\"..name.."\\Media\\"
 local read=P.read
 local items=C_Item or {}
-local palette={
-    bg="0b1220",nav="101929",card="152238",raised="1c2d45",hover="263e59",track="2a405a",
-    text="f2f6ff",sub="a9bcd4",dim="839bb9",mint="60e8c1",gold="ffd080",timerGold="e6c58e",red="ff8995",
-    blue="83bfff",violet="b8a6ff",active="163e44",dark="101c2e",white="ffffff"
-}
+-- Keep the established stat colors independent of the window palette.
+local palette={mint="60e8c1",gold="ffd080",red="ff8995",blue="83bfff"}
 -- Use scoreboard field names for both standalone values and inline WoW color codes.
 UI.statColors={
     killingBlows="ff994d", honorableKills=palette.mint, deaths=palette.red,
@@ -37,7 +34,7 @@ UI.statIcons={
 }
 local colors={}
 local function rgb(key)
-    local hex=UI.palette and UI.palette[key] or palette[key] or key
+    local hex=UI.palette[key] or key
     if not colors[hex] then
         colors[hex]={tonumber(hex:sub(1,2),16)/255,tonumber(hex:sub(3,4),16)/255,tonumber(hex:sub(5,6),16)/255}
     end
@@ -147,7 +144,7 @@ function UI:label(x,y,w,h,value,size,color,align,shadow)
     place(l,x,y,w,h)
     -- Use Arial Narrow for the tilde and Cyrillic glyphs on Latin clients.
     local fallback=type(value)=="string" and (value:find("~",1,true) or value:find("[\208-\211][\128-\191]"))
-    local font=fallback and "Fonts\\ARIALN.TTF" or UI.font or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+    local font=fallback and "Fonts\\ARIALN.TTF" or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
     l:SetFont(font,size or 13,"")
     l:SetJustifyV("MIDDLE"); l:SetWordWrap(false)
     l:SetJustifyH(align or "LEFT")
@@ -187,7 +184,7 @@ function UI:scoreLabel(x,y,w,h,value,size,color,paint)
     end
     local label=nextRegion(self,"liveScores",text)
     place(label,x,y,w,h)
-    label:SetFont(UI.font or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size,"")
+    label:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size,"")
     label:SetJustifyV("MIDDLE")
     label:SetJustifyH("CENTER")
     label:SetWordWrap(false)
@@ -231,12 +228,6 @@ function UI:hit(x,y,w,h,fn,tip)
     end
     return b
 end
-function UI:button(x,y,w,h,title,fn,primary)
-    self:card(x,y,w,h,primary and "mint" or "raised",-3)
-    self:label(x,y,w,h,title,13,primary and "bg" or "text","CENTER")
-    return self:hit(x,y,w,h,fn)
-end
--- Prefer Blizzard's atlas, then the exact cell used on the zone map.
 function UI.mapIcon(atlas,index,object)
     if type(atlas)=="string" and atlas~="" and read(C_Texture and C_Texture.GetAtlasInfo,atlas) then
         return {atlas=atlas}
@@ -285,18 +276,6 @@ function UI:panelHeader(y,w,icon,title,count,muted)
     self:label(w-60,y,42,h,count,style.value,"text","RIGHT")
     return y+h+style.gap
 end
-function UI:badge(name,x,y,size,color)
-    self:art("Tile",x,y,size,size,color,-2,.14)
-    self:icon(name,x+size*.2,y+size*.2,size*.60,color)
-end
-function UI:metric(x,y,w,h,icon,title,value,foot,color,valueColor)
-    self:card(x,y,w,h)
-    local top=y+(foot and 10 or 7)
-    self:icon(icon,x+10,top+3,16,color)
-    self:label(x+31,top,w-37,21,title,12,"sub")
-    self:label(x+10,top+21,w-20,30,value,22,valueColor)
-    if foot then self:label(x+10,y+h-25,w-20,18,foot,12,color) end
-end
 local function itemData(key)
     local n,link,q=read(items.GetItemInfo or GetItemInfo,key)
     return n,link,q
@@ -335,13 +314,6 @@ function UI:inventoryIcon(x,y,size,icon,border)
     t:SetDesaturated(false)
     return t
 end
-function UI:favorite(x,y,saved,click)
-    local star=self:inventoryIcon(x,y,24,"Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
-    star:SetDesaturated(not saved)
-    star:SetAlpha(saved and 1 or .42)
-    self:hit(x,y,24,24,click,saved and "Remove from Favorites" or "Add to Favorites")
-end
--- Icon-only tiles leave clicks to the surrounding item selector.
 function UI:thumbnail(x,y,size,id)
     local n,_,q=itemData(id)
     if not n then UI.requestItem(id) end
@@ -387,22 +359,6 @@ function UI:item(x,y,size,key,slot,live,borderless)
     end)
     return n,border,hover.tip,click
 end
-function UI:equipment(x,y,w,gear,live,links)
-    local n=0
-    local slots={1,2,3,15,5,9,10,6,7,8,11,12,13,14,16,17,18,4,19}
-    for _,slot in ipairs(slots) do
-        local id
-        if live then id=read(GetInventoryItemID,"player",slot)
-        elseif gear then id=gear[slot] end
-        if id then
-            local step=math.floor(w/19)
-            self:item(x+n*step,y,step-4,links and links[slot] or id,slot,live)
-            n=n+1
-        end
-    end
-    if n==0 then self:label(x,y,w,30,"No equipment recorded",13,"sub") end
-end
-
 -- A solid fill with no implicit rounding, insets or inherited layout.
 function UI:rect(x,y,w,h,tint,layer,opacity)
     local t=self:art("Strip",x,y,w,h,tint or "white",layer or -5,opacity)

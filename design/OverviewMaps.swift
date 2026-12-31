@@ -29,7 +29,7 @@ for rows in [false,true] {
  if let group=[0:"BATTLE",4:"PROGRESS",8:"ACCOUNT"][i]{label(group,22,y-13,10,0x8097b2,true)}
  if i==0 {box(10,y,164,34,0x163e44,5)}
  let tint=i==0 ? mint:sub
- icon(i==10 ? "Field":title,22,y+8,18,tint);label(title,51,y+17,14,tint)
+ icon(i==10 ? "Field":(title=="History" ? "Ledger":title),22,y+8,18,tint);label(title,51,y+17,14,tint)
  }
  label("Overview",208,31,25,white,true);box(775,14,145,32,0x1c2d45,5);label("All time     ›",819,30,13);icon("Close",943,21,18,sub)
  ctx.saveGState();NSBezierPath(roundedRect:r(208,60,760,94),xRadius:9,yRadius:9).addClip()

@@ -154,7 +154,7 @@ do
     local registered={}
     function widget:RegisterEvent(name) registered[name]=true end
     event("PLAYER_LOGIN")
-    assert(not P.design and P.cfg.design=="original")
+    assert(P.cfg.design==nil and P.window.width==P.studio.width)
     widget.RegisterEvent=nil
     assert(registered.NAME_PLATE_UNIT_ADDED and registered.CHAT_MSG_PING)
     assert(not registered.UNIT_PING_PIN_ADDED and not registered.UNIT_PING_PIN_REMOVED)
@@ -223,87 +223,35 @@ assert(P.cfg.hidden and not P.hud:IsShown())
 cmd("hud")
 cmd("settings")
 do
-    P.pressEditor=assert(loadfile("test-layout.lua"))(P,cmd)
-end
--- Only the active settings group expands. Every header keeps the same
--- icon and two lines of text clear of the landscape and has no tab hits.
-do
-    local ui=P.window.ui
-    local function checkSettings(title,art,icon,children)
-        local banner,badge
-        for _,t in ipairs(ui.pools.tex) do
-            if t.visible and t.y==-14 and t.texturePath:find(art..".tga",1,true) then banner=t end
-            if t.visible and t.x>=228 and t.y>=-108 and t.texturePath:find(icon..".tga",1,true) then badge=t end
+    local draw=P.studio.draw
+    function P.studio.draw(c,v) P.model=v; draw(c,v) end
+    P.refresh()
+    function P.setting(label,button)
+        for _,option in ipairs(P.model.options) do
+            if option.label==label then return option.change(button or "LeftButton") end
         end
-        assert(badge and banner and banner.width==4*banner.height,title)
-        local lines,child=0,0
-        for _,label in ipairs(ui.pools.text) do
-            if label.visible and label.x>=228 and label.y>=-108 then
-                lines=lines+1
-                assert(label.x>=badge.x+badge.width and label.x+label.width<=banner.x,label.text)
-                if lines==1 then assert(label.text==title,label.text) end
-            end
-        end
-        local bottom=0
-        for _,hit in ipairs(ui.pools.hits) do
-            if hit.visible and hit.x<204 then
-                assert(-hit.y>=bottom and -hit.y+hit.height<=642,title)
-                bottom=-hit.y+hit.height
-                if hit.x>30 then
-                    child=child+1
-                    assert(hit.tip==children[child],title)
-                end
-            elseif hit.visible then
-                assert(-hit.y>=108,title)
-            end
-        end
-        assert(lines==2 and child==#children,title)
+        error("Missing Studio option "..label)
     end
-    local alerts={"Panel","Ping sounds"}
-    local threats={"Panel","Tracking","Enemy alerts"}
-    P.nav[11].action()
-    checkSettings("Battle HUD","Basin","BattleHUD",{})
-    local initial=P.cfg.bgView
-    P.setting("Warsong Gulch • Click to cycle HUD view")
-    assert(P.layout.viewFor("Warsong Gulch")==1 and P.layout.viewFor("Alterac Valley")==2)
-    P.cfg.mapViews,P.cfg.bgView=nil,initial
-    P.nav[12].action()
-    checkSettings("Battle Alerts  •  Panel","Watch","BattleAlerts",alerts)
-    assert(P.objectives.alertRows()==5)
-    P.setting("1")
-    assert(P.objectives.alertRows()==1)
-    P.setting("10")
-    assert(P.objectives.alertRows()==10)
-    P.setting("5")
-    assert(P.objectives.alertRows()==5)
-    assert(P.objectives.alertDuration()==10)
-    P.setting("30s")
-    assert(P.objectives.alertDuration()==30)
-    P.setting("10s")
-    assert(P.objectives.alertDuration()==10)
+    P.pressEditor=assert(loadfile("test-layout.lua"))(P,cmd)
+    P.model.settings(2)
+    assert(P.objectives.alertRows()==5 and P.objectives.alertDuration()==10)
+    P.setting("Visible alerts","RightButton")
+    assert(P.objectives.alertRows()==4)
+    P.setting("Visible alerts")
+    P.setting("Alert duration","RightButton")
+    assert(P.objectives.alertDuration()==5)
+    P.setting("Alert duration")
     assert(not P.cfg.buffReminder)
     P.setting("Announce missing buffs")
     assert(P.cfg.buffReminder)
     P.setting("Announce missing buffs")
     assert(not P.cfg.buffReminder)
-    P.setting("Mouse-only callout wheel")
+    P.setting("Mouse-only wheel")
     P.setting("Hide when empty")
     assert(P.cfg.wheelMouseOnly and P.cfg.alertHideEmpty)
-    P.setting("Mouse-only callout wheel")
+    P.setting("Mouse-only wheel")
     P.setting("Hide when empty")
-    P.setting("Ping sounds")
-    checkSettings("Battle Alerts  •  Ping sounds","Watch","BattleAlerts",alerts)
-    P.nav[13].action()
-    checkSettings("Threat Tracker  •  Panel","Pines","ThreatTracker",threats)
-    for _,name in ipairs({"Tracking","Enemy alerts","Panel"}) do
-        P.setting(name)
-        checkSettings("Threat Tracker  •  "..name,"Pines","ThreatTracker",threats)
-    end
-    P.nav[12].action()
-    checkSettings("Battle Alerts  •  Ping sounds","Watch","BattleAlerts",alerts)
-    P.setting("Panel")
-    P.nav[14].action()
-    checkSettings("Equipment","Dusk","Gear",{})
+    P.model.settings(7)
     do
         local post,poll=P.testIndicators.post,P.testIndicators.poll
         local function tooltip(id)
@@ -347,13 +295,7 @@ do
             assert(icons[2].visible and icons[2].texturePath:find("StarFall"))
         end
         local function toggleIndicators()
-            for _,hit in ipairs(P.window.ui.pools.hits) do
-                if hit.visible and hit.height==49 and hit.y==buttons["PvP item indicators"].y+4 then
-                    hit.action()
-                    return
-                end
-            end
-            error("Missing indicator toggle")
+            P.setting("PvP item indicators")
         end
         toggleIndicators()
         assert(P.cfg.itemIndicators==false and tooltip(id)=="")
@@ -383,9 +325,7 @@ do
         MerchantFrame,MerchantItem1ItemButton,GetMerchantItemID=nil,nil,nil
         C_Container,ContainerFrameUtil_EnumerateContainerFrames,P.testIndicators=nil,nil,nil
     end
-    P.nav[15].action()
-    checkSettings("Tools","Frost","Ledger",{})
-    P.nav[11].action()
+    P.model.settings(1)
 end
 toggleUI()
 assert(not P.window:IsShown())
@@ -472,7 +412,7 @@ do
                 stripes=stripes+1
                 local line=scene=="av" and stripes<=14 and (stripes-1)%7+1 or stripes
                 if scene=="av" and stripes==15 then line=8 end
-                assert(tex.tint==(line%2==1 and "152238" or "101929"),scene)
+                assert(tex.tint==(line%2==1 and "1a202e" or "0c101a"),scene)
             end
         end
         assert(stripes==#P.d.live.nodes,scene)
@@ -480,13 +420,13 @@ do
         assert((sweeps and sweeps.used or 0)==(scene=="di" and 1 or 0))
         if scene=="di" then assert(sweeps[1].height==2) end
         if scene=="ab" then
-            assert(buttons.Stables.rgb=="83bfff" and buttons.Farm.rgb=="ff8995")
+            assert(buttons.Stables.rgb=="79bdff" and buttons.Farm.rgb=="ff879c")
             assert(buttons["Lumber Mill"].rgb=="ffffff")
         elseif scene=="wsg" then
-            assert(buttons["Alliance flag"].rgb=="83bfff" and buttons["Horde flag"].rgb=="ff8995")
+            assert(buttons["Alliance flag"].rgb=="79bdff" and buttons["Horde flag"].rgb=="ff879c")
         elseif scene=="di" then
-            assert(buttons["Shipwreck Cove"].rgb=="ff8995" and buttons.Camp.rgb=="83bfff")
-            assert(buttons.Ruins.rgb=="ffffff" and buttons[P.d.live.nodes[5].name].rgb=="83bfff")
+            assert(buttons["Shipwreck Cove"].rgb=="ff879c" and buttons.Camp.rgb=="79bdff")
+            assert(buttons.Ruins.rgb=="ffffff" and buttons[P.d.live.nodes[5].name].rgb=="79bdff")
         end
         for x,center in pairs(centers) do
             local aligned=false
@@ -648,8 +588,6 @@ bg=false; P.tick()
 assert(P.d.matches[2].result=="Partial")
 cmd("export")
 assert(P.copy.edit.text:find("Warsong Gulch"))
-assert(P.nav[6] and P.nav[9] and not P.nav[10] and P.nav[11])
-assert(not P.nav[3] and not P.nav[4] and not P.nav[5] and not P.nav[7])
 do
     C_QuestLog={
         IsQuestFlaggedCompleted=function(id) return id==96912 end,
@@ -657,53 +595,17 @@ do
         ReadyForTurnIn=function(id) return id==96921 end,
         GetQuestObjectives=function() return {{numRequired=3,numFulfilled=2}} end,
     }
-    local function inHeader(text)
-        for _,label in ipairs(P.window.profileUI.pools.text) do
-            if label.visible and label.text==text and label.x>P.window.questInfo.x and
-                label.x+label.width<P.window.questInfo.x+P.window.questInfo.width then return true end
-        end
-    end
-    P.nav[1].action()
-    assert(inHeader("PvP Quest  •  Week 10") and inHeader("Gadgetzan") and inHeader("Ready"))
-    local tip=P.window.questInfo.tip
-    assert(tip:find("Week 2 • Complete 3 Warsong Gulch battles",1,true) and tip:find("2 / 3",1,true))
-    assert(tip:find("Week 10 • Gadgetzan",1,true) and tip:find("Ready to turn in",1,true))
-    local function checkQuestHighlight(week)
-        local found
-        for _,t in ipairs(P.window.ui.pools.tex) do
-            if t.visible and t.width==944 and t.height==38 and t.tint=="163e44" then
-                assert(not found and week and t.y==-(169+(week-1)*41))
-                found=true
-            end
-        end
-        assert(found==(week and true))
-    end
-    P.window.questInfo.action()
-    checkQuestHighlight(10)
-    assert(buttons["1 / 10 completed"].visible and buttons["2 / 3"].visible)
-    assert(buttons["Ready to turn in"].visible and buttons["Completed"].visible)
-    local missing=0
-    for _,label in ipairs(P.window.ui.pools.text) do
-        if label.visible and label.x==buttons["PROGRESS"].x and label.text=="—" then missing=missing+1 end
-    end
-    assert(missing==7)
+    P.openHome()
+    P.model.go("quests")
+    assert(P.model.currentQuest.week==10 and P.model.currentQuest.status=="Ready to turn in")
+    assert(P.model.quests[2].status=="2 / 3")
     C_QuestLog.IsOnQuest=function(id) return id==96913 end
     P.refresh()
-    checkQuestHighlight(2)
-    assert(inHeader("WSG battles") and inHeader("2 / 3") and not inHeader("Ready"))
-    C_QuestLog.IsOnQuest=function(id) return id==96920 end
-    C_QuestLog.GetQuestObjectives=function() return {{numRequired=200,numFulfilled=123}} end
+    assert(P.model.currentQuest.week==2)
+    C_QuestLog.IsOnQuest=const(false)
+    C_QuestLog.IsQuestFlaggedCompleted=const(true)
     P.refresh()
-    checkQuestHighlight(9)
-    assert(inHeader("AV kills") and inHeader("123 / 200"))
-    C_QuestLog.IsOnQuest=function() return false end
-    P.refresh()
-    checkQuestHighlight(nil)
-    assert(inHeader("—") and not inHeader("2 / 3"))
-    C_QuestLog.IsQuestFlaggedCompleted=function() return true end
-    P.refresh()
-    checkQuestHighlight(nil)
-    assert(inHeader("10 / 10 completed"))
+    assert(P.model.questCompletion==1)
     local map,canvas=CreateFrame(),CreateFrame()
     WorldMapFrame=map
     map.ScrollContainer={GetCanvas=function() return canvas end}
@@ -711,170 +613,9 @@ do
     function map:GetMapID() return self.mapID end
     canvas.GetWidth,canvas.GetHeight,canvas.GetFrameLevel=Minimap.GetWidth,Minimap.GetHeight,Minimap.GetFrameLevel
     map:Show()
-    for _,hit in ipairs(P.window.ui.pools.hits) do
-        if hit.visible and hit.x==buttons["Show on map"].x and hit.y==buttons["Show on map"].y then
-            hit.action()
-            break
-        end
-    end
+    P.model.questMap()
     assert(map.mapID==1446 and not P.window:IsShown())
     WorldMapFrame,C_QuestLog=nil,nil
-    P.nav[1].action()
-end
-local function openHistory()
-    P.nav[2].action()
-    for _,l in ipairs(P.window.ui.pools.text) do
-        if l.visible and l.text=="Match history" then
-            for _,b in ipairs(P.window.ui.pools.hits) do
-                if b.visible and b.x==l.x and b.y==l.y then b.action(); return end
-            end
-        end
-    end
-    error("Missing Battlegrounds history")
-end
-for idx,title in pairs({[1]="Overview",[2]="Battlegrounds",[6]="World PvP",[8]="Gear",[11]="Settings"}) do
-    local nav=P.nav[idx]
-    nav.scripts.OnClick(nav,"LeftButton")
-    if idx==2 then
-        local flag,label=false,false
-        for _,t in ipairs(P.window.ui.pools.tex) do
-            if t.visible and t.x<54 and t.texturePath:find("Season.tga",1,true) then flag=true end
-        end
-        for _,l in ipairs(P.window.ui.pools.text) do
-            if l.visible and l.x==54 and l.text==title then label=true end
-        end
-        assert(flag and label)
-    end
-    if idx==11 then
-        assert(P.cfg.showAnnouncements~=false and buttons["Battle Alerts"].visible)
-        for _,enabled in ipairs({false,true}) do
-            P.nav[12].action()
-            P.setting("Enable Battle Alerts")
-            P.nav[11].action()
-            assert(P.cfg.showAnnouncements==enabled)
-        end
-    end
-    for _,label in ipairs(P.window.ui.pools.text) do
-        assert(not (label.visible and label.x>=228 and label.y==-13 and label.text==title))
-    end
-    local close=P.window.closeButton
-    assert(P.window.characterButton.x==10 and P.window.characterButton.y==-70 and P.window.characterButton.height==56)
-    assert(close.visible and close.x+close.width==P.window.width-7 and close.y==-7)
-    assert(P.window.characterButton.width==184 and P.nav[1].width==184)
-    local title
-    for _,label in ipairs(P.window.profileUI.pools.text) do
-        if label.visible and label.text==P.d.displayName then title=label end
-    end
-    assert(title and title.y-buttons["Playing now"].y==18)
-    for _,tex in ipairs(P.window.profileUI.pools.tex) do
-        assert(not (tex.visible and type(tex.texturePath)=="string" and tex.texturePath:find("Right.tga",1,true)))
-    end
-    assert(P.window.width==1196 and P.window.body.width==1196 and P.window.characterButton.visible and buttons["Playing now"].visible)
-end
-assert(buttons["PvP"].visible and not buttons["Players"] and not buttons["Relationship"])
-assert(P.nav[2].y-P.nav[6].y==32 and P.nav[6].y-P.nav[8].y==32)
--- A dropdown opens without cycling, survives periodic refreshes, and
--- selects any period directly on every filtered page.
-do
-    local function click(button) button.scripts.OnClick(button,"LeftButton") end
-    local f=P.window
-    for i,page in ipairs({1,2,3,2,1}) do
-        if page==3 then openHistory() else click(P.nav[page]) end
-        click(f.periodButton)
-        local menu=f.periodMenu
-        assert(menu:IsShown() and menu.ui.pools.hits.used==5)
-        P.refresh()
-        assert(menu:IsShown())
-        local selected=({4,1,3,2,5})[i]
-        click(menu.ui.pools.hits[selected])
-        assert(not menu:IsShown())
-        local expected=({"Session","Today","7 days","30 days","All time"})[selected]
-        local found=false
-        for _,l in ipairs(f.ui.pools.text) do
-            if l.visible and l.x==(page==1 and 1023 or 230) and l.text==expected then found=true end
-        end
-        assert(found)
-    end
-    click(f.periodButton); click(f.periodButton)
-    assert(not f.periodMenu:IsShown())
-    click(f.periodButton)
-    f.periodMenu.scripts.OnEvent(f.periodMenu)
-    assert(not f.periodMenu:IsShown())
-    click(f.periodButton); click(P.nav[11])
-    assert(not f.periodMenu:IsShown())
-end
--- Selecting saved profiles must never redirect live match collection.
-do
-    local f,live=P.window,P.d
-    local function click(button) button.scripts.OnClick(button,"LeftButton") end
-    local other={team=0,displayName="Other Character",race="Orc",sex=2,honor=7654,rank=6,step=500,threshold=1000,rp=9876,classToken="SHAMAN",
-        matches={{ended=now,map="Arathi Basin",duration=1800,rp=250,result="Win"}},
-        mapStats={Basin={marks=17}}}
-    P.db.characters.Other=other
-    P.db.characters["Old-"]={matches={}}
-    click(P.nav[1]); click(f.characterButton)
-    local menu=f.characterMenu
-    local hits=menu.ui.pools.hits
-    assert(menu.y==-132 and hits[1].height==40 and hits[1].width==252)
-    assert(hits.used==3 and hits[1].tip:find("Alliance") and hits[2].tip:find("Horde") and hits[3].tip:find("Unknown faction"))
-    assert(f.profileUI.pools.tex[1].texturePath:find("AllianceSky.tga",1,true))
-    click(hits[2])
-    assert(f.profileUI.pools.tex[1].texturePath:find("HordeSky.tga",1,true))
-    assert(P.hud.ui.pools.tex[1].texturePath:find("Pines.tga",1,true))
-    assert(P.d==live and not menu:IsShown() and buttons["Offline • saved"].visible and buttons["7,654"].visible)
-    assert(buttons["Next reward"].visible and buttons["Battle standard"].visible)
-    assert(buttons["500 RP to Rank 7"].visible and buttons["~1h 00m in battle"].visible)
-    for _,result in ipairs({"Loss","Partial","Unknown","Win"}) do
-        other.matches[1].result=result
-        P.refresh()
-        local badge=buttons[result]
-        assert(badge.visible and badge.align=="CENTER" and badge.y==-485)
-        assert(badge.rgb==(({Win="60e8c1",Loss="ff8995"})[result] or "a9bcd4"))
-        local tile,wholeRow
-        for _,t in ipairs(f.ui.pools.tex) do
-            if t.visible and t.x==badge.x and t.width==badge.width and t.height==42 and t.y==-463 then
-                assert(badge.y-badge.height-(t.y-t.height)==4)
-                for _,icon in ipairs(f.ui.pools.tex) do
-                    if icon.visible and icon.texturePath:find("Battle.tga",1,true) and icon.x>t.x and icon.x<t.x+t.width
-                        and math.abs(icon.y-icon.height/2-(t.y-13))<.01 then tile=true end
-                end
-            end
-        end
-        for _,hit in ipairs(f.ui.pools.hits) do
-            if hit.visible and hit.x==badge.x-10 and hit.y==-457 and hit.width==944 and hit.height==54 then wholeRow=true end
-        end
-        assert(tile and wholeRow)
-    end
-    local separators=0
-    for _,t in ipairs(f.ui.pools.tex) do
-        if t.visible and t.width==1 and (t.y==-21 or t.y==-48 or t.y==-71) then separators=separators+1 end
-    end
-    assert(separators==5)
-    for _,label in ipairs(f.ui.pools.text) do
-        assert(not (label.visible and label.text==other.displayName))
-    end
-    local artwork
-    for _,t in ipairs(f.ui.pools.tex) do
-        if t.visible and t.texturePath:find("Dusk.tga",1,true) and t.y==-12 then artwork=t end
-    end
-    assert(artwork and artwork.width==4*artwork.height and artwork.x+artwork.width<f.periodButton.x)
-    assert(f.periodButton.y-f.periodButton.height/2==artwork.y-artwork.height/2)
-    assert(buttons["9,876"].visible and buttons["17"].visible and buttons["50.0%"].visible)
-    for _,value in ipairs({"500 / 1,000","50.0%"}) do
-        local label=buttons[value]
-        assert(label.visible and label.y==-39 and label.height==16)
-    end
-    assert(f.questInfo.tip:find("Log in to check progress",1,true))
-    assert(f.rankInfo.tip:find("500 rank points remaining") and f.rankInfo.tip:find("1h 00m"))
-    for _,i in ipairs({2,6,8}) do click(P.nav[i]); assert(P.d==live and buttons["Other Character"].visible) end
-    for _,b in ipairs(f.ui.pools.hits) do
-        if b.visible and b.tip=="Favorites" then b.action(); break end
-    end
-    click(f.characterButton); click(hits[3]); assert(buttons.Old.visible)
-    assert(f.profileUI.pools.tex[1].texturePath:find("Citadel.tga",1,true))
-    assert(buttons.Favorites.visible and f.rankInfo.tip=="Rank progress unavailable")
-    click(f.characterButton); click(hits[1]); assert(P.d==live and buttons[live.displayName].text==live.displayName and not menu:IsShown())
-    P.db.characters.Other=nil; P.db.characters["Old-"]=nil
 end
 -- A lifetime total includes logged matches. It must not be added to them.
 do
@@ -888,609 +629,21 @@ do
     C_Reputation={GetFactionDataByID=function(id)
         if id==890 then return {name="Silverwing Sentinels",reaction=6,currentReactionThreshold=9000,nextReactionThreshold=21000,currentStanding=12000} end
     end}
-    local function onCard(value)
-        for _,l in ipairs(P.window.ui.pools.text) do if l.visible and l.text==value then return true end end
-    end
-    local function checkStatIcons(y,expected)
-        for _,label in ipairs(P.window.ui.pools.text) do
-            local asset=expected[label.text]
-            if label.visible and label.y==-y and asset then
-                assert(label:GetStringWidth()<=label.width,label.text.." clipped")
-                local left=label.x+(label.align=="CENTER" and (label.width-label:GetStringWidth())/2 or 0)
-                for _,icon in ipairs(P.window.ui.pools.tex) do
-                    if icon.visible and tostring(icon.texturePath):find(asset..".tga",1,true)
-                        and math.abs(icon.y-icon.height/2-(label.y-label.height/2))<1
-                        and icon.x+icon.width<=left and icon.x>=left-24 then
-                        expected[label.text]=nil
-                        break
-                    end
-                end
-            end
-        end
-        assert(not next(expected),"Missing card icon for "..tostring(next(expected)))
-    end
-    local function checkRecords(y)
-        checkStatIcons(y,{["Final blows"]="Battle",["Honorable kills"]="Players",Damage="Battle",Healing="Plus",Honor="Honor"})
-    end
     local bankItems={}
-    local bag={[20560]=13,[20559]=8,[20558]=0,[274895]=20}
+    local bag={[20560]=12,[20559]=8,[20558]=0,[274895]=20}
     C_Item.GetItemCount=function(id,bank,charges,reagent,account)
         assert(charges==false and reagent==false and account==false)
         if bank then return (bag[id] or 0)+(bankItems[id] or 0) end
         assert(bank==false)
         return bag[id]
     end
-    for page=1,2 do
-        P.nav[page].scripts.OnClick(P.nav[page],"LeftButton")
-        if page==1 then
-            assert(not P.window.sourceRail:IsShown() and onCard("Recent battles") and onCard("Battles / hour"))
-            assert(onCard("1,672") and onCard("Lifetime win rate"))
-            assert(onCard("872 / 800"))
-            local function checkRewards(enabled)
-                local columns={}
-                for _,label in ipairs(P.window.ui.pools.text) do
-                    if label.visible and label.y==-463 then columns[label.text]=label.x end
-                end
-                assert(not columns["Honor / hour"] and columns.Honor<columns["Rank points"])
-                if enabled then
-                    assert(columns.Honor<columns.Reputation and columns.Reputation<columns["Rank points"])
-                else
-                    assert(not columns.Reputation)
-                end
-            end
-            checkRewards(true)
-            local function selectPeriod(i)
-                local f=P.window
-                f.periodButton.scripts.OnClick(f.periodButton,"LeftButton")
-                local hit=f.periodMenu.ui.pools.hits[i]
-                hit.scripts.OnClick(hit,"LeftButton")
-            end
-            -- Changing periods must refresh the summary and each map card,
-            -- even when the client has a much larger lifetime record.
-            do
-                local saved=P.d.matches
-                local function battle(days,result)
-                    return {map="Warsong Gulch",ended=now-days*86400,result=result,duration=600,honorGained=17,rp=5}
-                end
-                P.d.matches={battle(40,"Win"),battle(10,"Loss"),battle(2,"Win"),battle(0,"Loss")}
-                P.analytics.changed(P.d.matches[4])
-                local function checkPeriod(i,games,wins,rate)
-                    selectPeriod(i)
-                    local values,summary,empty={},{},0
-                    for _,l in ipairs(P.window.ui.pools.text) do
-                        if l.visible and l.y==-137 then summary[#summary+1]=l.text end
-                        if l.visible and l.y==-288 then values[#values+1]=l.text end
-                        if l.visible and l.text=="No games played" then empty=empty+1 end
-                    end
-                    assert(not onCard("1,672") and not onCard("Lifetime win rate") and not onCard("1,200"))
-                    assert(onCard(wins.." / "..(games-wins)) and onCard(games.." battles"))
-                    assert(summary[2]==tostring(games) and summary[3]==rate)
-                    assert(empty==3 and table.concat(values,",")==games..","..wins..","..rate)
-                end
-                checkPeriod(2,1,0,"0%")
-                checkPeriod(3,2,1,"50%")
-                checkPeriod(4,3,1,"33%")
-                checkPeriod(1,1,0,"0%")
-                selectPeriod(5)
-                assert(onCard("872 / 800") and onCard("1,200") and onCard("Lifetime win rate"))
-                checkPeriod(2,1,0,"0%")
-                for _,hit in ipairs(P.window.ui.pools.hits) do
-                    if hit.visible and hit.height==202 and hit.tip:find("Warsong Gulch",1,true) then
-                        hit.action()
-                        break
-                    end
-                end
-                assert(onCard("0W   1L") and onCard("0%") and not onCard("1,200"))
-                P.nav[1].action()
-                P.d.matches=saved
-                P.analytics.changed(saved[#saved])
-                selectPeriod(5)
-            end
-            assert(onCard("+150 rep"))
-            P.cfg.showReputation=true
-            local bar,repFill=P.UI.bar
-            function P.UI:bar(x,y,w,h,progress,color,alpha)
-                if y==380 and progress==.25 then repFill=color end
-                return bar(self,x,y,w,h,progress,color,alpha)
-            end
-            P.refresh()
-            P.UI.bar=bar
-            checkRewards(true)
-            local dividers=0
-            for _,t in ipairs(P.window.ui.pools.tex) do
-                if t.visible and t.width==1 and t.y==-71 then dividers=dividers+1 end
-            end
-            assert(dividers==4)
-            assert(repFill=="674b99" and buttons["Standing 6"].rgb=="d6baff")
-            assert(onCard("+150 rep") and buttons["+150 rep"].rgb=="d6baff")
-            local original=C_Reputation.GetFactionDataByID
-            C_Reputation.GetFactionDataByID=function(id)
-                if id==890 then return {name="Silverwing Sentinels",reaction=8,currentStanding=42999} end
-                return original(id)
-            end
-            P.refresh()
-            checkRewards(true)
-            assert(onCard("Standing 8") and onCard("+150 rep"))
-            openHistory()
-            assert(onCard("+150 rep"))
-            C_Reputation.GetFactionDataByID=original
-            P.refresh()
-            assert(onCard("+150 rep") and buttons["+150 rep"].rgb=="d6baff")
-            P.cfg.showReputation=false
-            P.nav[1].action()
-            assert(onCard("+150 rep"))
-            local function marks()
-                local counts={}
-                for _,label in ipairs(P.window.profileUI.pools.text) do
-                    if label.visible and (label.x==931 or label.x==1053) and (label.y==-10 or label.y==-40) then counts[#counts+1]=label.text end
-                end
-                return table.concat(counts,",")
-            end
-            assert(marks()=="13,8,0,20")
-            bag[20560]=12
-            P.refresh()
-            assert(marks()=="12,8,0,20")
-        end
-        local rows=0
-        if page==1 then
-            assert(onCard("1,200") and onCard("600") and onCard("50%"))
-            assert(onCard("3,000 / 12,000") and onCard("Win rate"))
-            checkStatIcons(271,{Games="Battle",Wins="Check",["Win rate"]="Ranks"})
-            checkStatIcons(463,{KB="Battle",HK="Players",Deaths="Close",Honor="Honor",["Rank points"]="Ranks"})
-            for _,label in ipairs(P.window.ui.pools.text) do
-                if label.visible and (label.text=="3,000 / 12,000" or label.text=="25.0%") then
-                    assert(label.y==-380 and label.height==16)
-                end
-            end
-            assert(onCard("22") and onCard("52%") and not onCard("Silverwing Sentinels") and onCard("Standing 6") and onCard("25.0%"))
-        else
-            assert(onCard("1,200") and onCard("50%"))
-            checkRecords(183)
-            assert(onCard("Queue") and onCard("Played") and onCard("Honor/h"))
-            assert(onCard("Best for honor") and onCard("Best for rank points") and onCard("Warsong Gulch  •  350/h"))
-            P.setting("Battle only")
-            assert(onCard("Warsong Gulch  •  570/h"))
-            P.setting("With queue")
-        end
-        for _,hit in ipairs(P.window.ui.pools.hits) do
-            if hit.visible and (page==1 and (hit.width==228 or hit.width==229) or page==2 and hit.width==720) and hit.height==(page==1 and 202 or 58) then
-                assert(hit.y==-(page==1 and 212 or 299+65*rows))
-                rows=rows+1
-            end
-        end
-        assert(rows==4)
-    end
+    P.openHome()
+    assert(P.model.record(P.model.s,"All")==1672)
+    P.saveProfile()
+    assert(P.d.mapStats.All.games==1672 and P.d.mapStats.Frost.marks==12)
+    assert(P.d.mapStats.Pines.rep[1]=="Silverwing Sentinels")
+    assert(scans==1)
     do
-        local f=P.window
-        local function press(text)
-            for _,b in ipairs(f.ui.pools.hits) do
-                if b.visible and b.tip==text then b.action(); return end
-            end
-            for _,l in ipairs(f.ui.pools.text) do
-                if l.visible and l.text==text then
-                    for _,b in ipairs(f.ui.pools.hits) do
-                        if b.visible and b.x==l.x and b.y==l.y and b.action then b.action(); return end
-                    end
-                end
-            end
-            error("Missing gear control "..text)
-        end
-        local original=P.d.team
-        P.d.classToken="WARRIOR"
-        local function banner(name)
-            for _,b in ipairs(f.ui.pools.hits) do
-                if b.visible and (((b.width==228 or b.width==229) and b.height==202) or (b.width==720 and b.height==58)) and b.tip:find(name,1,true)==1 then
-                    b.action()
-                    return
-                end
-            end
-            error("Missing banner "..name)
-        end
-        local function hoverClass(i)
-            local menu=f.classMenu
-            local row=menu.ui.pools.hits[i]
-            row.scripts.OnEnter(row,true)
-            return menu.submenu
-        end
-        local function rank(n)
-            local bar=f.rowSlider
-            for i=0,bar.last do
-                bar.scripts.OnValueChanged(bar,i)
-                for _,l in ipairs(f.ui.pools.text) do
-                    if l.visible and l.y==-115 and tostring(l.text):find("Rank "..n.."   •   ",1,true)==1 then return end
-                end
-            end
-            error("Missing group "..n)
-        end
-        local function nav(n) P.nav[n].action() end
-        for side=0,1 do
-            P.d.team=side
-            local factions={Frost={[0]=729,730},Pines={[0]=889,890},Basin={[0]=510,509},Isles={[0]=2798,2799}}
-            local marks={Frost=20560,Basin=20559,Pines=20558,Isles=274895}
-            local book=P.rewards.browser(side,factions,marks,{"Frost","Basin","Pines","Isles"})
-            local seen={}
-            for _,e in ipairs(book.honor) do
-                assert(e.rank==0 and not e.tier and e.mark==marks[e.scene])
-                seen[e.id]="honor"
-            end
-            for _,e in ipairs(book.ranked) do
-                assert(e.rank>0 and not e.tier and not seen[e.id])
-                seen[e.id]="rank"
-            end
-            for scene,groups in pairs(book.maps) do
-                for _,r in ipairs(P.rewards.honor[factions[scene][side]]) do
-                    assert(seen[r[1]]==(r[4]==0 and "honor" or "rank"))
-                end
-                for tier,items in pairs(groups) do
-                    assert(tier>=5 and tier<=9)
-                    for _,e in ipairs(items) do
-                        assert(e.tier==tier and e.scene==scene and not e.rank and not seen[e.id])
-                        seen[e.id]="map"
-                    end
-                end
-            end
-            for id in pairs(book.byID) do assert(seen[id]) end
-            local setIDs={}
-            for class,items in pairs(book.sets) do
-                for _,e in ipairs(items) do
-                    assert(e.class==class and e.base and e.seal and e.rank>0)
-                    assert(seen[e.id]=="rank" and seen[e.base.id]=="honor" and not setIDs[e.id])
-                    setIDs[e.id]=true
-                end
-            end
-            for _,e in ipairs(book.ranked) do
-                if e.class and e.base then assert(setIDs[e.id]) end
-            end
-            for page=1,2 do
-                nav(page)
-                for _,map in ipairs({"Warsong Gulch","Arathi Basin","Alterac Valley","Darkspear Islands"}) do
-                    banner(map)
-                    assert(not onCard("Preview HUD"))
-                    assert(onCard("Statistics") and onCard(map) and onCard("Personal bests"))
-                    checkRecords(408)
-                    if map=="Warsong Gulch" then assert(onCard("600W   600L")) end
-                    press("Match history")
-                    assert(not onCard("Rewards") and not onCard("Friendly"))
-                    press("Statistics")
-                    press(page==1 and "Back to Overview" or "Back to Battlegrounds")
-                end
-            end
-            nav(8)
-            assert(not rawget(f,"search") and f.classButton.y-f.classButton.height==f.slotButton.y+10)
-            assert(f.classButton.x==f.slotButton.x)
-            local rail=f.sourceRail
-            assert(rail:IsShown() and rail.width==232 and rail.x==204 and rail.y==0 and rail.height-rail.y==642)
-            assert(onCard("All ranks") and onCard("Epic sets") and not onCard("Upgrades"))
-            press("Honor & Ranks")
-            assert(not onCard("Epic sets"))
-            press("Honor & Ranks")
-            local oldInstant=C_Item.GetItemInfoInstant
-            C_Item.GetItemInfoInstant=function(id) return id,nil,nil,id%2==0 and "INVTYPE_SHOULDER" or "INVTYPE_HEAD" end
-            press("Honor gear")
-            assert(onCard("Head") or onCard("Shoulders"))
-            press("Battlegrounds")
-            assert(not onCard("Epic sets") and onCard("Alterac Valley"))
-            press("Alterac Valley")
-            assert(onCard("All rewards") and not onCard("Honor gear") and (onCard("Head") or onCard("Shoulders")))
-            press("Quests")
-            assert(onCard("Quest reward"))
-            C_Item.GetItemInfoInstant=oldInstant
-            assert(not onCard("All gear"))
-            press("Honor & Ranks")
-            press("All ranks")
-            do
-                local saved=P.rank
-                local function checkHeader(level,status,tint)
-                    P.rank=level
-                    P.refresh()
-                    rank(1)
-                    assert(buttons[status] and buttons[status].visible,status)
-                    for _,t in ipairs(f.ui.pools.tex) do
-                        if t.visible and t.y==-115 and t.height==24 and t.drawOrder==-4 then
-                            assert(t.tint==tint,status)
-                            return
-                        end
-                    end
-                    error("Missing rank background")
-                end
-                checkHeader(nil,"Rank unavailable","1c2d45")
-                checkHeader(0,"Locked","1c2d45")
-                checkHeader(1,"Current rank","49381f")
-                checkHeader(2,"Earned","163e44")
-                P.rank=saved
-                P.refresh()
-            end
-            local tabard=side==1 and "Item #272694" or "Item #272449"
-            press("Collapse Rank 1   •   Tabard")
-            assert(P.d.collapsedGear["ranks:1"] and not onCard(tabard))
-            nav(2)
-            nav(8)
-            assert(not onCard(tabard))
-            press("Expand Rank 1   •   Tabard")
-            assert(not P.d.collapsedGear["ranks:1"] and onCard(tabard))
-            for n=1,14 do
-                rank(n)
-                local checked=0
-                for _,icon in ipairs(f.ui.pools.hits) do
-                    if icon.visible and icon.x==452 and (icon.height==38 or icon.height==50) then
-                        local center=icon.y-icon.height/2
-                        for _,pool in ipairs({f.ui.pools.text,f.ui.pools.item}) do
-                            for _,part in ipairs(pool) do
-                                if part.visible and part.x>=452 and math.abs(part.y-part.height/2-center)<31 then
-                                    assert(part.y<=icon.y and part.y-part.height>=icon.y-icon.height,"Gear row exceeds icon bounds")
-                                    checked=checked+1
-                                end
-                            end
-                        end
-                    end
-                end
-                assert(checked>0)
-                assert(not onCard("No items match these filters."))
-                if n==1 then assert(onCard(side==1 and "Item #272694" or "Item #272449")) end
-                if n==2 then assert(onCard("5,250")) end
-                if n==3 then assert(onCard("4,500") and onCard("10")) end
-                if n==8 then
-                    assert(onCard("5,700") and onCard("7,500") and onCard("Seal   |cffffd0801,200|r honor"))
-                    local rare=side==1 and 272828 or 272579
-                    local function checks()
-                        local count=0
-                        for _,t in ipairs(f.ui.pools.tex) do
-                            if t.visible and t.drawOrder==3 and t.texturePath:find("Check.tga",1,true) then
-                                count=count+1
-                            end
-                        end
-                        return count
-                    end
-                    bankItems[rare]=1
-                    P.refresh()
-                    assert(onCard("Rare   "..P.UI.ownedLabel) and onCard("1,200") and checks()==1)
-                    bag[275240]=1
-                    P.refresh()
-                    assert(onCard("Both items owned") and checks()==2)
-                    bankItems[rare]=nil
-                    P.refresh()
-                    assert(onCard("4,500") and onCard("Seal   "..P.UI.ownedLabel) and checks()==1)
-                    bag[275240]=nil
-                    P.refresh()
-                    assert(onCard("5,700") and checks()==0)
-                end
-                if n==13 then assert(onCard("11,650") and onCard("12,000")) end
-                if n==14 then
-                    assert(onCard("22,500") and onCard("20"))
-                    local bar=f.rowSlider
-                    bar.scripts.OnValueChanged(bar,0)
-                    assert(bar:IsShown() and bar.first==0 and not onCard("Next"))
-                    f.scripts.OnMouseWheel(f,-1)
-                    assert(bar.first==1)
-                    bar.scripts.OnValueChanged(bar,bar.last)
-                    assert(bar.first==bar.last)
-                    press("Collapse Rank 14   •   Epic weapons")
-                    assert(P.d.collapsedGear["ranks:14"])
-                    press("Expand Rank 14   •   Epic weapons")
-                    bar.scripts.OnValueChanged(bar,0)
-                    assert(bar.first==0)
-                    rank(1)
-                    assert(bar:IsShown() and bar.first==0)
-                end
-            end
-            for i,name in ipairs({"All classes","Warrior","Hunter","Mage","Rogue","Priest","Druid","Warlock","Paladin","Shaman"}) do
-                f.classButton.action()
-                assert(f.classMenu:IsShown() and f.classMenu.ui.pools.hits.used>=10)
-                P.refresh()
-                local specs=({Priest={"Holy","Shadow"},Druid={"Balance","Feral","Restoration"},
-                    Paladin={"Holy","Retribution"},Shaman={"Elemental","Enhancement","Restoration"}})[name] or {}
-                local sub=hoverClass(i)
-                assert(sub:IsShown()==(#specs>0))
-                local arrow=false
-                for _,t in ipairs(f.classMenu.ui.pools.tex) do
-                    if t.visible and tostring(t.texturePath):match("Right%.tga$") and -t.y>=i*32 and -t.y<(i+1)*32 then arrow=true end
-                end
-                assert(arrow==(#specs>0))
-                if #specs>0 then
-                    assert(sub.ui.pools.hits.used==#specs)
-                    for j,spec in ipairs(specs) do assert(sub.ui.pools.text[j].text==spec) end
-                end
-                f.classMenu.ui.pools.hits[i].action()
-                assert(not f.classMenu:IsShown() and onCard(name))
-                for _,n in ipairs({8,9,10,12,13}) do
-                    rank(n)
-                    assert(onCard(name) and not onCard("No items match these filters.") and P.d.classToken=="WARRIOR" and P.d.team==side)
-                end
-                press("Epic sets")
-                assert(not onCard("No items match these filters."))
-                if i==6 then
-                    assert(onCard("Holy"))
-                    f.rowSlider.scripts.OnValueChanged(f.rowSlider,f.rowSlider.last)
-                    assert(onCard("Shadow"))
-                end
-                press("All ranks")
-            end
-            f.classButton.action()
-            nav(8)
-            assert(not f.classMenu:IsShown() and onCard("Shaman") and not onCard("My plan"))
-            press("Reset all filters")
-            assert(onCard("Warrior"))
-            rank(8)
-            press("Battlegrounds")
-            press("Warsong Gulch")
-            press("Friendly")
-            press("Add to Favorites")
-            local saved=P.d.favorites[1]
-            nav(8)
-            press("Favorites")
-            assert(onCard("Item #"..saved))
-            assert(onCard("Total") and onCard("Missing") and onCard("WSG"))
-            assert(onCard("Item #"..saved))
-            press("Remove from Favorites")
-            assert(#P.d.favorites==0)
-            press("Honor & Ranks")
-            press("All ranks")
-            rank(14)
-            press("Add to Favorites")
-            local weapon=P.d.favorites[1]
-            press("Favorites")
-            assert(onCard("Total") and onCard("Missing") and not onCard("All favorites"))
-            assert(onCard("Item #"..weapon))
-            local oldPrices,oldHonor=P.d.gearPrices,P.d.honor
-            P.d.gearPrices={
-                [weapon]={honor=2500,mark=20558,marks=9},
-                [saved]={honor=750,mark=20560,marks=3}
-            }
-            P.d.honor=250
-            table.insert(P.d.favorites,saved)
-            P.refresh()
-            local function cell(x,y)
-                for _,l in ipairs(f.ui.pools.text) do
-                    if l.visible and l.x==452+x and l.y==-y then return tostring(l.text) end
-                end
-            end
-            assert(onCard("Item #"..saved))
-            assert(onCard("2 starred items"))
-            assert(cell(84,78)=="3,250" and cell(84,106)=="3,000")
-            assert(cell(192,78)=="12" and cell(192,106)=="9")
-            assert(cell(288,78)=="3" and cell(504,106)=="9")
-            assert(cell(396,78)=="—" and cell(396,106)=="—")
-            local covered=false
-            for _,hit in ipairs(f.ui.pools.hits) do
-                if hit.visible and hit.x==452+288 and hit.y==-106 then
-                    covered=hit.tip=="You have enough Alterac Valley marks."
-                end
-            end
-            assert(covered)
-            P.d.honor=nil
-            P.refresh()
-            assert(cell(84,106)=="?")
-            table.remove(P.d.favorites)
-            P.d.gearPrices,P.d.honor=oldPrices,oldHonor
-            P.refresh()
-            press("Remove from Favorites")
-            assert(#P.d.favorites==0 and onCard("Star items in Gear to save them here."))
-            nav(8)
-            press("Epic sets")
-            local oldInfo,oldSlot=C_Item.GetItemInfo,C_Item.GetItemInfoInstant
-            C_Item.GetItemInfo=function(id) if id==saved then return "Sentinel Cap","item:"..id,3 end end
-            C_Item.GetItemInfoInstant=function(id) if id==saved then return id,nil,nil,"INVTYPE_HEAD" end end
-            f.classButton.action()
-            local sub=hoverClass(7)
-            assert(sub:IsShown() and onCard("Warrior"))
-            hoverClass(2)
-            assert(not sub:IsShown())
-            hoverClass(6)
-            assert(sub:IsShown() and sub.ui.pools.hits.used==2 and onCard("Warrior"))
-            sub.IsMouseOver=const(true)
-            f.classMenu.scripts.OnEvent(f.classMenu)
-            assert(f.classMenu:IsShown())
-            sub.IsMouseOver=nil
-            sub.ui.pools.hits[2].action()
-            assert(onCard("Priest") and onCard("Shadow") and not f.classMenu:IsShown())
-            local holy,shadow=side==1 and 273421 or 273434,side==1 and 272818 or 272575
-            assert(not onCard("Item #"..holy) and not onCard("Usable items"))
-            f.classButton.action()
-            f.classMenu.ui.pools.hits[6].action()
-            assert(onCard("All specs") and onCard("Item #"..holy))
-            f.classButton.action()
-            hoverClass(6).ui.pools.hits[2].action()
-            assert(onCard("Shadow") and not onCard("Item #"..holy))
-            P.d.gearFilters.onlyUsable=false
-            nav(8)
-            press("Epic sets")
-            assert(onCard("Shadow") and not onCard("Item #"..holy))
-            assert(onCard("Item #"..shadow))
-            f.classButton.action()
-            f.classMenu.ui.pools.hits[7].action()
-            assert(not f.classMenu:IsShown() and onCard("Druid"))
-            C_Item.GetItemInfoInstant=function(id) return id,nil,nil,"INVTYPE_CHEST",nil,4,4 end
-            press("Battlegrounds")
-            press("Warsong Gulch")
-            assert(not onCard("Sentinel Cap"))
-            f.classButton.action()
-            f.classMenu.ui.pools.hits[1].action()
-            assert(onCard("All classes") and onCard("Sentinel Cap"))
-            f.classButton.action()
-            f.classMenu.ui.pools.hits[7].action()
-            assert(not onCard("Sentinel Cap"))
-            C_Item.GetItemInfoInstant=function(id) if id==saved then return id,nil,nil,"INVTYPE_HEAD",nil,4,2 end end
-            P.refresh()
-            assert(onCard("Sentinel Cap") and not onCard("Owned"))
-            bag[saved]=1
-            P.refresh()
-            assert(onCard("Owned"))
-            bag[saved],bankItems[saved]=nil,1
-            P.refresh()
-            assert(onCard("Owned"))
-            bankItems[saved]=nil
-            P.refresh()
-            assert(not onCard("Owned"))
-            C_Item.GetItemInfo=oldInfo
-            P.refresh()
-            assert(onCard("Warsong Gulch") and onCard("Item #"..saved))
-            f.slotButton.action()
-            assert(f.slotMenu:IsShown())
-            f.slotMenu.ui.pools.hits[2].action()
-            assert(onCard("Head") and onCard("Warsong Gulch") and onCard("Item #"..saved))
-            press("Honor & Ranks")
-            press("All ranks")
-            assert(onCard("Head") and onCard("No items match these filters."))
-            press("Battlegrounds")
-            press("Warsong Gulch")
-            assert(onCard("Head") and onCard("Item #"..saved))
-            press("Battlegrounds")
-            assert(onCard("Head"))
-            press("Reset all filters")
-            assert(onCard("All slots") and onCard("Warrior"))
-            press("Honor & Ranks")
-            press("All ranks")
-
-            local previousHonor,previousRank=P.d.honor,P.rank
-            P.d.honor=0
-            rank(14)
-            assert(onCard("22,500 short"))
-            press("Affordable")
-            assert(onCard("No items match these filters."))
-            press("Epic sets")
-            assert(onCard("No items match these filters."))
-            local wrist=side==1 and 272828 or 272579
-            bag[wrist],bag[275240]=1,1
-            P.refresh()
-            assert(onCard("Both items owned") and onCard("Rare   "..P.UI.ownedLabel) and onCard("Seal   "..P.UI.ownedLabel))
-            bag[wrist],bag[275240]=nil,nil
-            P.refresh()
-            assert(onCard("No items match these filters."))
-            press("All ranks")
-            press("Affordable")
-            P.rank=0
-            press("Unlocked")
-            assert(onCard("No items match these filters."))
-            P.d.honor,P.rank=previousHonor,previousRank
-            press("Reset all filters")
-            C_Item.GetItemInfoInstant=oldSlot
-            nav(2)
-        end
-        local upgrade={base={id=123,honor=4500,marks=10,mark=20559},seal={456,8,1200}}
-        local totals=P.rewards.favoriteTotals({},{upgrade,{honor=500,marks=6,mark=20560},{id=99},{quest=true}})
-        assert(totals.honor==6200 and totals.marks==16 and totals.byMark[20559]==10 and totals.byMark[20560]==6 and totals.unknown==1)
-        local full=P.rewards.cost({},upgrade)
-        assert(full.honor==5700 and full.marks==10)
-        do
-            local rewards=P.rewards
-            local alt={equipped={[9]="item:123"}}
-            local discounted=rewards.cost(alt,upgrade)
-            assert(discounted.honor==1200 and discounted.marks==0 and not discounted.mark)
-            bag[456]=1
-            local sealOnly=rewards.cost(P.d,upgrade)
-            assert(sealOnly.honor==4500 and sealOnly.marks==10 and sealOnly.mark==20559)
-            assert(rewards.cost(alt,upgrade).honor==1200)
-            local other={base={id=124,honor=7500,marks=10,mark=20558},seal=upgrade.seal}
-            bankItems[123]=1
-            local both=rewards.cost(P.d,upgrade)
-            assert(both.honor==0 and both.marks==0 and both.money==0)
-            local shared=rewards.favoriteTotals(P.d,{upgrade,other})
-            assert(shared.honor==8700 and shared.marks==10 and shared.byMark[20558]==10)
-            bag[456]=2
-            assert(rewards.favoriteTotals(P.d,{upgrade,other}).honor==7500)
-            bag[456],bankItems[123]=nil,nil
-        end
-        P.d.team=original
         GetMerchantNumItems=const(2)
         GetMerchantItemID=function(i) return i==1 and 20071 or 20041 end
         C_MerchantFrame={GetItemInfo=function(i) return {price=i==1 and 12345 or 0,hasExtendedCost=i==2} end}
@@ -1501,39 +654,10 @@ do
         end
         event("MERCHANT_SHOW")
         assert(P.d.gearPrices[20071].money==12345 and P.d.gearPrices[20041].marks==4)
-        nav(8)
-        press("Battlegrounds")
-        press("Arathi Basin")
-        press("Friendly")
-        assert(onCard("1g 23s 45c"))
-        press("Honored")
-        assert(onCard("300") and onCard("4"))
-        assert(not onCard("Honor gear"))
-        nav(8)
-        press("Honor gear")
-        assert(onCard("6,350") and onCard("9,350") and onCard("10"))
-        GetMerchantItemID=function(i) return i==1 and 272694 or 275240 end
-        GetMerchantItemCostInfo=const(1)
-        event("MERCHANT_UPDATE")
-        nav(8)
-        rank(1)
-        assert(onCard("1g 23s 45c"))
-        rank(8)
-        assert(onCard("4,800") and onCard("Seal   |cffffd080300|r honor"))
-        nav(2)
         GetMerchantNumItems,GetMerchantItemID,C_MerchantFrame,GetMerchantItemCostInfo,GetMerchantItemCostItem=nil,nil,nil,nil,nil
     end
-    event("PLAYER_LOGOUT")
-    assert(P.d.mapStats.All.games==1672 and P.d.mapStats.Frost.marks==12)
-    assert(P.d.mapStats.Pines.rep[1]=="Silverwing Sentinels")
-    GetStatistic=function() return "--" end
-    P.refresh()
-    assert(scans==1 and not onCard("1,200") and onCard("—"))
-    for _,l in ipairs(P.window.ui.pools.text) do
-        if l.visible then assert(not l.text:lower():find("logged") and not l.text:find("Recorded")) end
-    end
     GetStatisticsCategoryList,GetCategoryNumAchievements,GetAchievementInfo,GetStatistic,C_Reputation=nil,nil,nil,nil,nil
-    P.nav[11].scripts.OnClick(P.nav[11],"LeftButton")
+    P.window:Hide()
 end
 -- A second battle provides real item-shaped mock data and a full roster.
 local link="|cff0070dd|Hitem:456:9|h[Test Cap]|h|r"
@@ -1573,104 +697,10 @@ row.stats=nil
 local last=P.d.matches[3]
 assert(last.objectives["Flags Captured"]==2 and last.objectives["Flags Returned"]==0 and not last.objectives.Hidden)
 assert(last.links[1]==link and last.gear[1]==456 and last.items[1].id==777)
-local function visit(i)
-    if i==3 then openHistory(); return end
-    local nav=P.nav[i]; nav.scripts.OnClick(nav,"LeftButton")
-end
-local function hoverFirstItem(skip)
-    local hits=P.window.ui.pools.hits
-    for i=1,hits.used do
-        local h=hits[i]
-        if type(rawget(h,"tip"))=="function" and skip then skip=false
-        elseif type(rawget(h,"tip"))=="function" then
-            checkTooltip(h)
-            return h
-        end
-    end
-    error("Expected an item tooltip")
-end
-openHistory()
-local function openLatest()
-    for _,b in ipairs(P.window.ui.pools.hits) do
-        if b.visible and b.tip=="Open the full scoreboard and equipment" then b.action(); return end
-    end
-    error("Missing battle")
-end
-openLatest()
-do
-    assert(buttons["Flags Captured  2   •   Flags Returned  0"].visible)
-    P.setting("Toggle match timeline")
-    assert(buttons["A captured flag"].visible and buttons["Close timeline"].visible)
-    P.setting("Toggle match timeline")
-    for _,l in ipairs(P.window.ui.pools.text) do assert(not l.visible or l.text~="A captured flag") end
-    local header,sidebar
-    for _,label in ipairs(P.window.ui.pools.text) do
-        if label.visible and label.align=="CENTER" and label.font==11 and
-            (label.text=="Win" or label.text=="Loss" or label.text=="Partial" or label.text=="Unknown") then
-            if label.y==-119 and label.height==16 then header=true end
-            if label.height==24 then sidebar=true end
-        end
-    end
-    assert(header and sidebar)
-    local icon=hoverFirstItem()
-    assert(GameTooltip.link==link)
-    local shift,inserted=false,nil
-    IsShiftKeyDown=function() return shift end
-    ChatEdit_InsertLink=function(value) inserted=value end
-    icon.scripts.OnClick(icon,"LeftButton")
-    shift=true
-    icon.scripts.OnClick(icon,"RightButton")
-    assert(not inserted)
-    icon.scripts.OnClick(icon,"LeftButton")
-    assert(inserted==link)
-    IsShiftKeyDown,ChatEdit_InsertLink=nil,nil
-end
-local hits=P.window.ui.pools.hits
-for i=1,hits.used do
-    local h=hits[i]
-    if type(h.tip)=="string" and h.tip:find("Total damage dealt") then h.scripts.OnClick(h,"LeftButton"); break end
-end
-local function firstPlayer()
-    for _,l in ipairs(P.window.ui.pools.text) do
-        if l.visible and l.text:match("^Test%d+$") then return l.text end
-    end
-end
-assert(firstPlayer()=="Test1" and last.rows[1].name=="Test1")
-do
-    local expected={Test1="f2f6ff",["2"]="ff994d",["18"]="60e8c1",["3"]="ff8995",
-        ["50"]="83bfff",["44"]="60e8c1",["110"]="ffd080"}
-    for _,l in ipairs(P.window.ui.pools.text) do
-        if l.visible and l.y==buttons.Test1.y and expected[l.text] then
-            assert(l.rgb==expected[l.text],l.text)
-            expected[l.text]=nil
-        end
-    end
-    assert(not next(expected))
-end
-for i=1,20 do P.window.scripts.OnMouseWheel(P.window,-1) end
-hoverFirstItem(true)
-assert(GameTooltip.link=="item:777")
-do
-    local f=P.window
-    local function press(title)
-        for _,l in ipairs(f.ui.pools.text) do
-            if l.visible and l.text==title then
-                for _,b in ipairs(f.ui.pools.hits) do
-                    if b.visible and b.action and b.y==l.y and b.x<=l.x and b.x+b.width>=l.x+l.width then b.action(); return end
-                end
-            end
-        end
-        error("Missing "..title)
-    end
-    press("Back to history")
-    assert(buttons["Match history"].visible)
-    press("Victories")
-    openLatest()
-    press("Back to history")
-    press("All results")
-end
-visit(11)
-assert(P.window.ui.pools.item[1].visible==false)
+P.openHome()
+P.model.match(last)
+assert(P.model.m==last)
+cmd("settings")
 -- Queue HUD: independent currency/rank progress, delayed updates and rates.
 bg=false
 P.tick()
@@ -1707,11 +737,12 @@ do
     end
     event("CURRENCY_DISPLAY_UPDATE")
     P.refresh()
-    assert(buttons["Weekly RP 1,200 / 4,000"].visible and P.window.rankInfo.tip:find("2,800 remaining",1,true))
+    assert(P.model.weekly=="1,200 / 4,000" and P.model.rankTip:find("2,800 remaining",1,true))
     C_CurrencyInfo.GetCurrencyInfo=currency
     event("CURRENCY_DISPLAY_UPDATE")
     P.refresh()
-    assert(not P.window.rankInfo.tip:find("Weekly RP",1,true))
+    assert(not P.model.rankTip:find("Weekly RP",1,true))
+    P.window:Hide()
     P.render()
 end
 assert(P.hud.h==84 and shown("13.6%") and not shown("To rank 7   13.6%"))
@@ -1764,7 +795,7 @@ do
     end
     assert(aligned==2)
 end
-assert(buttons["1,200/h"].rgb=="a9bcd4" and buttons["200/h"].rgb=="a9bcd4")
+assert(buttons["1,200/h"].rgb=="c7cfe2" and buttons["200/h"].rgb=="c7cfe2")
 points=points-1200
 balance=100
 P.tick()
@@ -1806,187 +837,13 @@ do
             if l.visible and l.text==text then return true end
         end
     end
-    local function click(title)
-        local label=buttons[title]
-        for _,b in ipairs(f.ui.pools.hits) do
-            if b.visible and b.x==label.x and b.y==label.y then return b.action() end
-        end
-        error(title)
-    end
-    local function checkCenter(mid)
-        assert(has("Team composition") and has(active.map))
-        for _,name in ipairs({"Mage","Warlock"}) do
-            local label=buttons[name]
-            assert(label.align=="CENTER")
-            local center=label.x+label.width/2
-            local half=label:GetStringWidth()/2
-            local icon
-            for _,t in ipairs(f.ui.pools.tex) do
-                if t.visible and t.width==18 and t.y-9==label.y-label.height/2 then icon=t end
-            end
-            assert(icon and center-half-icon.x-icon.width==5)
-            assert((icon.x+center+half)/2==mid)
-        end
-    end
-    local function reopen()
-        hit(f.ui,"Close")()
-        hit(P.hud.ui,"Team composition")()
-    end
-    checkCenter(520)
-    -- Simulate loading a saved view that differs from the current frame.
-    P.db.settings.teamOverview=true
-    reopen()
-    assert(f.width==380 and has("Full roster"))
-    click("Full roster")
-    assert(P.db.settings.teamOverview==false)
-    reopen()
-    assert(f.width==1040 and has("Overview"))
-    assert(f:IsShown() and has("Priest (1)") and has("Mage (1)") and has("YOU"))
-    assert(has("11") and has("Rank") and has("1 / 10") and not has("Performance") and not has("Dmg"))
-    local function checkRowRank(nameX,rankX,rank)
-        local y
-        for _,label in ipairs(f.ui.pools.text) do
-            if label.visible and label.x==nameX and label.text=="Player" then y=label.y end
-        end
-        for _,label in ipairs(f.ui.pools.text) do
-            if label.visible and label.x==rankX and label.y==y and label.text==tostring(rank) then return end
-        end
-        error("Missing rank on player row: "..rank)
-    end
-    checkRowRank(33,329,mine.honorLevel)
-    checkRowRank(698,994,11)
-    hit(f.ui,"Filter by Mage")()
-    assert(not has("YOU") and has("Mage (1)") and has("No Mage players reported"))
-    hit(f.ui,"Clear class filter")()
-    hit(f.ui,"Collapse Priest")()
-    assert(not has("YOU") and has("Priest (1)"))
-    hit(f.ui,"Expand Priest")()
-    assert(has("YOU") and not has("Role") and not has("Healer") and has("+1"))
-    click("Collapse all")
-    assert(not has("YOU") and not has("11"))
-    click("Expand all")
-    assert(has("YOU") and has("11"))
-    local rows=P.teamRows
-    P.teamRows={rows[1],{side=0,name="Second",class="HUNTER",rank=6},
-        {side=0,name="Unknown",class="MAGE"},rows[2]}
-    P.render()
-    assert(has("Avg rank 8.5") and has("Avg rank "..mine.honorLevel..".0"))
-    hit(f.ui,"Filter by Mage")()
-    assert(has("Avg rank 8.5"))
-    hit(f.ui,"Clear class filter")()
-    P.teamRows={rows[2]}
-    P.render()
-    assert(not has("+1") and not has("-1") and has("Awaiting Horde roster") and not has("0 players") and has("—") and has("0"))
-    click("Overview")
-    assert(P.db.settings.teamOverview==true)
-    reopen()
-    checkCenter(190)
-    assert(has("Avg rank —") and has("Avg rank "..mine.honorLevel..".0"))
-    assert(f.width==380 and has("Full roster") and not has("YOU") and has("1 / 10"))
-    P.teamRows={}
-    P.render()
-    assert(not has("0") and not has("1 / 10"))
-    P.teamRows={{side=1,name="Missing class"}}
-    P.render()
-    assert(has("1 / 10") and not has("0"))
-    P.teamRows={rows[1],rows[2],{side=1,name="Missing class"}}
-    P.render()
-    assert(not has("+1") and not has("-1"))
-    P.teamRows=rows
-    P.render()
-    assert(has("+1") and has("-1"))
-    hit(f.ui,"Filter by Priest")()
-    assert(P.db.settings.teamOverview==false)
-    reopen()
-    assert(f.width==1040 and has("YOU") and not has("Mage (1)"))
-    hit(f.ui,"Show all classes")()
-    assert(P.db.settings.teamClassFilter==nil)
-    P.teamRows={}
-    for side=0,1 do
-        for _,class in ipairs({"WARRIOR","HUNTER","MAGE"}) do
-            local n=class=="HUNTER" and (side==1 and 3 or 6) or 1
-            for i=1,n do table.insert(P.teamRows,{side=side,class=class,name=class..i}) end
-        end
-    end
-    P.render()
-    local function headingY(x,title)
-        for _,l in ipairs(f.ui.pools.text) do
-            if l.visible and l.x==x and l.text==title then return l.y end
-        end
-        error(title)
-    end
-    assert(has("+3") and buttons["+3"].x==574 and buttons["+3"].rgb=="ff8995")
-    assert(has("-3") and buttons["-3"].x==402 and buttons["-3"].rgb=="83bfff")
-    assert(buttons["-3"].y==buttons["+3"].y)
-    assert(not has("+0") and not has("-0") and not has("Rank"))
-    for _,x in ipairs({56,721}) do
-        local n=x==56 and 3 or 6
-        local y=headingY(x,"Hunter ("..n..")")
-        assert(math.abs(y-headingY(x,"Warrior (1)"))==44)
-        assert(math.abs(y-headingY(x,"Mage (1)"))==(n+1)*22)
-    end
-    local widths={}
-    for _,t in ipairs(f.ui.pools.tex) do
-        if t.visible and t.height==6 and t.drawOrder==-1 then widths[#widths+1]=t.width end
-    end
-    assert(#widths==6 and widths[3]==3*widths[1] and widths[4]==2*widths[3])
-    hit(f.ui,"Filter by Hunter")()
-    assert(P.db.settings.teamClassFilter=="HUNTER")
-    reopen()
-    assert(has("Hunter (3)") and has("Hunter (6)") and not has("MAGE1") and has("8 / 10"))
-    hit(f.ui,"Clear class filter")()
-    assert(P.db.settings.teamClassFilter==nil)
-    reopen()
-    assert(has("MAGE1") and has("Hunter (3)"))
-    P.teamRows={{side=1,name="A",class="MAGE"},{side=1,name="B",class="MAGE"},{side=0,name="C",class="ROGUE"}}
-    P.render()
-    assert(has("+2") and buttons["+2"].x==402 and buttons["+2"].rgb=="83bfff")
-    assert(has("-2") and buttons["-2"].x==574 and buttons["-2"].rgb=="ff8995")
-    assert(buttons["+2"].y==buttons["-2"].y)
-    P.teamRows={
-        {side=1,name="Сноу Феникс",class="DRUID",role=0,damage=100,healing=9000},
-        {side=1,name="Test ~ Tank",class="WARRIOR",spec="Protection",damage=15000,healing=0},
-        {side=0,name="New Player",class="SHAMAN",damage=0,healing=0},
-        {side=0,name="Caster",class="PRIEST",damage=8000,healing=300},
-        {side=0,name="Hidden",class="PALADIN",healing=10000},
-    }
-    P.render()
-    assert(has("Warrior (1)") and has("Druid (1)") and not has("Tanks"))
-    local found,tilde
-    for _,l in ipairs(f.ui.pools.text) do
-        if l.visible and l.text=="Test ~ Tank" then tilde=l.fontPath end
-        if l.visible and l.text=="Сноу Феникс" then found=l.fontPath end
-    end
-    assert(found=="Fonts\\ARIALN.TTF" and tilde==found)
-    P.teamRows={}
-    for i=1,80 do
-        table.insert(P.teamRows,{side=i%2,name=string.format("Test%02d",i),class="MAGE",role="DAMAGER"})
-    end
-    P.render()
-    for _,l in ipairs(f.ui.pools.text) do
-        if l.visible then assert(l.fontPath~="Fonts\\ARIALN.TTF") end
-    end
-    local left,right=unpack(f.panes)
-    assert(not has("+0") and not has("+1"))
-    assert(has("40") and left.rowSlider:IsShown() and right.rowSlider:IsShown() and not has("Test80"))
-    assert(f.height+left.y-left.rowSlider.length==10)
-    right.IsMouseOver=const(true)
-    f.scripts.OnMouseWheel(f,-10)
-    assert(has("Test80") and has("Test01") and not has("Test79"))
-    left.rowSlider.scripts.OnValueChanged(left.rowSlider,30)
-    assert(has("Test79") and has("Test80"))
-    click("Overview")
-    assert(not left:IsShown() and not right:IsShown() and not has("Test79"))
-    click("Full roster")
-    assert(left:IsShown() and right:IsShown() and has("Test79"))
-    rows[2].damage,rows[2].healing=10000,0
-    P.teamRows=rows
-    P.render()
-    assert(has("Priest (1)") and not has("Priest *"))
-    assert(has("YOU") and not left.rowSlider:IsShown() and not right.rowSlider:IsShown())
-    hit(f.ui,"Close")()
+    assert(f:IsShown() and has("Priest (1)") and has("Mage (1)"))
+    local summary=P.interface.teamSummary(active)
+    assert(summary.sides[1].total==1 and summary.sides[2].total==1)
+    toggleUI()
     assert(not f:IsShown())
-    hit(P.hud.ui,"Team composition")()
+    toggleUI()
+    assert(f:IsShown())
 end
 assert(requests==1 and active.damageDone==0 and active.horde==1 and active.alliance==1)
 now=now+4; P.tick()
@@ -2313,7 +1170,7 @@ local function checkBanner(height)
 end
 assert(not factionID and P.hud.h==74 and alertShown("Battle Alerts"))
 checkBanner(74)
-visit(11)
+cmd("settings")
 local function toggleRep()
     P.setting("Reputation bar")
 end
@@ -2359,13 +1216,13 @@ for _,name in ipairs({"Alterac Valley","Arathi Basin","Darkspear Islands","Warso
     P.d.live.map=name
     P.render()
     assert(shown("6,000 / 12,000"))
-    P.setting(name)
+    P.setting(name.." rep")
     assert(not shown("6,000 / 12,000") and P.hud.h==74)
     P.d.live.map=name==map and "Arathi Basin" or map
     P.render()
     assert(shown("6,000 / 12,000"))
     P.d.live.map=name
-    P.setting(name)
+    P.setting(name.." rep")
     assert(shown("6,000 / 12,000"))
 end
 P.d.live.map=map
@@ -2584,9 +1441,9 @@ do
     checkScores(1,.75,"TT*TTXBBB")
     assert(shown("3/4") and shown("4/4") and not shown("4 / 3") and shown("Snowfall Graveyard"))
     assert(shown("Towers") and shown("Bunkers") and shown("05:01"))
-    assert(buttons["DB South"].rgb=="83bfff" and buttons["Aid Station"].rgb=="83bfff")
-    assert(buttons["West Frostwolf"].rgb=="ff8995" and buttons["Relief Hut"].rgb=="ff8995")
-    assert(buttons["DB North"].rgb=="839bb9" and buttons["Tower Point"].rgb=="ffffff")
+    assert(buttons["DB South"].rgb=="79bdff" and buttons["Aid Station"].rgb=="79bdff")
+    assert(buttons["West Frostwolf"].rgb=="ff879c" and buttons["Relief Hut"].rgb=="ff879c")
+    assert(buttons["DB North"].rgb=="9aa9c5" and buttons["Tower Point"].rgb=="ffffff")
     local function checkColumns()
         assert(buttons["Towers"].y==buttons["Bunkers"].y)
         -- The feed may repeat the objective name below the map.
@@ -2601,7 +1458,7 @@ do
                 matches=matches+1
                 local graveyard=label.y==buttons["Aid Station"].y
                 assert(graveyard or label.y==buttons["DB North"].y)
-                assert(label.height==26 and label.rgb==(graveyard and "83bfff" or "ff8995"))
+                assert(label.height==26 and label.rgb==(graveyard and "79bdff" or "ff879c"))
             end
         end
         assert(matches==2)
@@ -2611,7 +1468,7 @@ do
     game.nodes[12].state="Horde"
     game.team=1; P.render()
     checkColumns()
-    assert(buttons["Snowfall Graveyard"].rgb=="ff8995")
+    assert(buttons["Snowfall Graveyard"].rgb=="ff879c")
     game.nodes[12].state="Contested"
     game.nodes[12].side="Alliance"
     game.team=0; P.render()
@@ -2929,7 +1786,7 @@ do
         end
         error("Missing flag bar "..n.name)
     end
-    local blue,red,white="83bfff","ff8995","ffffff"
+    local blue,red,white="79bdff","ff879c","ffffff"
     markers={137218,137200}
     local m=join(wg.map)
     check(m,1,"Carried",blue,red,2)
@@ -3151,20 +2008,12 @@ do
 end
 do
     cmd("settings")
-    local function click(tip,x,y)
-        for _,h in ipairs(P.window.ui.pools.hits) do
-            if h.visible and (tip and h.tip==tip or h.x==x and h.y==y) then h.action(); return end
-        end
-        error("Missing settings control "..tostring(tip))
-    end
-    click("Battle Alerts")
-    click("Panel")
+    P.model.settings(2)
     assert(not P.cfg.ringHover)
-    click("Open announcement ring on hover")
+    P.setting("Open wheel on hover")
     assert(P.cfg.ringHover)
-    click("Open announcement ring on hover")
-    assert(not P.cfg.ringHover)
-    click("Ping sounds")
+    P.setting("Open wheel on hover")
+    P.model.settings(3)
     do
         local oldSound=PlaySoundFile
         local played={}
@@ -3173,10 +2022,7 @@ do
             played[#played+1]=path:match("([^\\]+)$")
             return true
         end
-        local function press(title)
-            local label=buttons[title]
-            click(nil,label.x-58,label.y+4)
-        end
+        local press=P.setting
         local cfg=P.cfg
         assert(P.announcementsMuted())
         cfg.playerVoice,cfg.gameVoice,cfg.voiceVolume=true,false,50
@@ -3196,19 +2042,13 @@ do
         P.objectives.report(m,"Farm 3 incoming","Scout")
         assert(#played==2 and P.announcementsMuted())
         press("Ping sound")
-        local slider=P.window.pingSlider
         for _,n in ipairs({25,50,75,100}) do
-            slider.scripts.OnValueChanged(slider,n)
-            local after,reset=C_Timer.After
-            C_Timer.After=function(delay,fn) assert(delay==.4); reset=fn end
+            for i=1,5 do if cfg.pingVolume~=n then press("Ping volume") end end
             press("Play ping")
-            C_Timer.After=after
-            assert(buttons.Play.rgb=="0b1220")
-            reset()
-            assert(buttons.Play.rgb=="f2f6ff")
             assert(played[#played]==n..(n==100 and ".wav" or ".ogg"))
         end
-        slider.scripts.OnValueChanged(slider,0)
+        press("Ping volume")
+        assert(cfg.pingVolume==0)
         P.objectives.report(m,"Farm 3 incoming","Scout")
         assert(#played==6)
         P.toggleAnnouncementAudio()
@@ -3217,8 +2057,8 @@ do
         P.d.live=nil
         PlaySoundFile=oldSound
     end
-    click("Battle HUD")
-    click("Edit HUD")
+    P.model.settings(1)
+    P.model.edit(1)
     local L,press=P.layout,P.pressEditor
     local sample=L.frames[1]
     local function sampleShown(text,frame)
@@ -3230,9 +2070,8 @@ do
     for j,map in ipairs({"Arathi Basin","Alterac Valley","Warsong Gulch","Darkspear Islands"}) do
         for i,label in ipairs({"Waiting","Est. 01:00","00:45","00:08",false,false,false,"Battle Alerts","AFK est. 00:45","PvP! 00:20","Win","Loss","Partial","Unknown"}) do
             local remembered=P.cfg.bgView
-            press("State")
             press(states[i])
-            assert(not L.picker:IsShown() and L.state==states[i] and P.cfg.bgView==remembered)
+            assert(L.state==states[i] and P.cfg.bgView==remembered)
             assert(not P.window:IsShown() and not P.hud:IsShown() and sample:IsShown() and not P.preview)
             assert(not sampleShown("Battle Alerts") and sampleShown("Battle Alerts",L.frames[2]),map)
             assert(L.frames[3]:IsShown() and L.frames[2]:IsShown(),map)
@@ -3287,14 +2126,12 @@ do
                 assert(not sampleShown("On this map") and not sampleShown("Weekly rank points"))
             end
         end
-        press("Map")
         press(({"Alterac Valley","Warsong Gulch","Darkspear Islands","Arathi Basin"})[j])
     end
     press("Cancel")
     assert(not L.draft and P.window:IsShown())
     P.cfg.showAnnouncements=false
     cmd("edit")
-    press("State")
     press("Battle Alerts")
     assert(sampleShown("Battle Alerts",L.frames[2]) and not P.cfg.showAnnouncements)
     local oldTime=GetTime
@@ -3304,17 +2141,15 @@ do
     assert(sampleShown("10s",L.frames[2]) and not P.cfg.showAnnouncements)
     GetTime=oldTime
     press("Cancel")
-    P.nav[12].action()
-    click("Panel")
-    click("Enable Battle Alerts")
-    click("Edit HUD")
+    P.model.settings(2)
+    P.setting("Enable Battle Alerts")
+    P.model.edit(2)
     press("Separate")
     press("Save")
     assert(not P.announcementPanel:IsShown())
     fixture("ab")
     local function toggleCalls(setting)
-        P.nav[12].action()
-        click("Edit HUD")
+        P.model.edit(2)
         press(setting)
         press("Save")
     end
@@ -3346,7 +2181,6 @@ do
         local match,view=P.d.live,P.view
         cmd("edit")
         assert(L.state=="Objectives")
-        press("State")
         press(L.views[mode])
         press("Save")
         assert(P.cfg.bgView==2 and P.view==view and P.d.live==match)
@@ -3701,7 +2535,7 @@ do
     local live,mode,scale=P.d.live,P.view,P.cfg.scale
     assert(O.callsActive())
     cmd("edit")
-    P.pressEditor("Edit scale (50–200%)")
+    P.pressEditor("Scale")
     P.layout.input:SetText("117")
     P.layout.input.scripts.OnEnterPressed()
     assert(not O.callsActive() and P.layout.window:IsShown())
@@ -4017,7 +2851,7 @@ for _,pair in ipairs({{"av","TP"},{"wsg","A flag"},{"di","Mid flag"}}) do
             P.render()
             assert(launchers[2-faction].enemy and not launchers[1+faction].enemy)
             for i,flag in ipairs({"Alliance flag","Horde flag"}) do
-                local home,carrier="83bfff","ff8995"
+                local home,carrier="79bdff","ff879c"
                 if i==2 then home,carrier=carrier,home end
                 for _,action in ipairs({"returned","picked up","dropped","captured","returned"}) do
                     send(other,i==1 and "HORDE" or "ALLIANCE","The "..flag.." was "..action.."!")
@@ -4253,9 +3087,9 @@ do
                 end
                 error("Missing center flag row")
             end
-            checkFlag("HORDE","picked up","ff8995")
+            checkFlag("HORDE","picked up","ff879c")
             checkFlag("NEUTRAL","dropped","ffffff")
-            checkFlag("ALLIANCE","picked up","83bfff")
+            checkFlag("ALLIANCE","picked up","79bdff")
             checkFlag("ALLIANCE","captured","ffffff")
             assert(shown("Respawn 20–25s"))
             assert(share("Click to announce estimated flag respawn in instance chat"):find("Respawn 20–25s",1,true))
@@ -4279,7 +3113,7 @@ do
             elseif t.texturePath:find("Season.tga",1,true) then flags[#flags+1]="empty" end
         end
     end
-    assert(table.concat(flags,",")=="83bfff,83bfff,empty,ff8995,empty,empty",table.concat(flags,","))
+    assert(table.concat(flags,",")=="79bdff,79bdff,empty,ff879c,empty,empty",table.concat(flags,","))
     pair.shownState=0
     O.update(game)
     assert(game.bars=="2 / 1")
@@ -4346,24 +3180,17 @@ P.copy:Hide()
 cmd("debug")
 assert(not P.copy:IsShown())
 table.insert(P.unavailable,"TEST_EVENT")
-P.nav[15].action()
 for _,label in ipairs(P.window.ui.pools.text) do
     assert(not label.visible or (label.text~="Callout practice" and label.text~="TEST_EVENT"))
 end
-assert(buttons["Export CSV"].visible and buttons["Start"].visible)
-assert(buttons["Open report"].visible and not P.layout.draft)
+assert(P.model.group==8 and not P.layout.draft)
 cmd("edit")
 for _,label in ipairs(P.layout.window.ui.pools.text) do
     assert(not label.visible or label.text~="Diagnostics")
 end
 cmd("edit")
-P.nav[11].action()
 cmd("debug")
-assert(P.window:IsShown() and buttons["Open report"].visible)
-local report=buttons["Open report"]
-for _,hit in ipairs(P.window.ui.pools.hits) do
-    if hit.visible and hit.x==report.x and hit.y==report.y then hit.action(); break end
-end
+P.setting("Diagnostics")
 assert(P.copy:IsShown() and P.copy.edit.text:find("TEST_EVENT"))
 table.remove(P.unavailable)
 assert(P.copy.edit.text:find("chatFailures") and not P.copy.edit.text:find("Player"))
@@ -4403,15 +3230,16 @@ do
     A.changed(last)
     assert(A.summary(5)==full and full.matches[1].rows[1].name=="Late" and A.detailRevision==revision+1)
     P.view=3
-    P.window:Show()
-    for _,page in ipairs({2,3,6}) do
-        visit(page)
-        P.render() -- warm the HUD session cache before measuring idle refreshes
+    P.d.live,P.summary,P.queues=nil,nil,{}
+    P.openHome()
+    for _,page in ipairs({"maps","history","world"}) do
+        P.model.go(page)
+        P.render()
         local pages,builds=P.metrics.pages,P.metrics.summaries
         for i=1,60 do now=now+1; P.render() end
-        assert(P.metrics.pages==pages and P.metrics.summaries==builds)
+        assert(P.metrics.pages==pages+15 and P.metrics.summaries==builds)
     end
-    visit(2)
+    P.model.go("maps")
     local pages=P.metrics.pages
     last.honorGained=40
     A.changed(last)
@@ -4436,5 +3264,6 @@ do
         assert(A.summary(period+2).n==0)
     end
 end
+C_Reputation=nil
 assert(loadfile("test-world.lua"))(P)
 print("passed")

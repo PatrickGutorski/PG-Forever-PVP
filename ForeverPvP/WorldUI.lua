@@ -12,19 +12,13 @@ local function identity(e)
     return e.name.."   •   "..level(e).." "..(e.class or "")
 end
 W.identity,W.color,W.level=identity,color,level
-local function details(tip,e,showLocation)
+local function details(tip,e)
     tip:SetText(identity(e))
     if e.guild then tip:AddLine(e.guild) end
-    if showLocation then
-        local zone=e.zone or ""
-        if e.subzone and e.subzone~="" and e.subzone~=zone then zone=zone.." • "..e.subzone end
-        if e.x and e.y then zone=zone..string.format(" (%.1f, %.1f)",100*e.x,100*e.y) end
-        tip:AddLine(zone)
-    end
     if e.spell then tip:AddLine("Killing spell • "..e.spell) end
     if e.reason then tip:AddLine(e.reason) end
 end
-local contextWidth,dropdownWidth,itemHeight=268,214,30
+local contextWidth,itemHeight=268,30
 local function setupMenu(f)
     f.ui=P.UI.canvas(f,true)
     f:EnableMouse(true)
@@ -33,38 +27,23 @@ local function setupMenu(f)
     f:SetScript("OnShow",function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
     f:SetScript("OnHide",function(self)
         self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
-        self.trigger=false
     end)
     f:SetScript("OnEvent",function(self)
-        if self:IsMouseOver() or self.trigger and self.trigger:IsMouseOver() then return end
+        if self:IsMouseOver() then return end
         self:Hide()
     end)
 end
 
 local function mark(d,e,reason)
     W.menu:Hide()
-    W.dropdown:Hide()
     W.mark(d,e,reason)
     P.render()
 end
 
 -- Keep the selected player in the menu's callbacks even if nearby rows reorder.
-local function reasons(f,d,e,trigger,up)
-    if f:IsShown() then
-        local close=trigger and f.trigger==trigger
-        f:Hide()
-        if close then return end
-    end
-    local menuWidth=trigger and dropdownWidth or contextWidth
-    if trigger then
-        W.menu:Hide()
-        -- The dashboard can change strata after setup. Lift the entire menu
-        -- above the row buttons before creating its option buttons.
-        f:SetFrameStrata("FULLSCREEN_DIALOG")
-        f:SetFrameLevel(math.max(P.window.body:GetFrameLevel(),trigger:GetFrameLevel())+10)
-    else
-        W.dropdown:Hide()
-    end
+local function menu(e)
+    local f,d,menuWidth=W.menu,P.d,contextWidth
+    f:Hide()
     local saved=W.list(d)[e.guid]
     local ui=f.ui
     ui:begin()
@@ -74,120 +53,35 @@ local function reasons(f,d,e,trigger,up)
             ui:card(4,y,menuWidth-8,itemHeight,"active",-3)
             ui:icon("Check",menuWidth-28,y+8,14,"mint")
         end
-        local label=ui:label(14,y,menuWidth-44,itemHeight,title,13,selected and "mint" or tint or "text")
-        if trigger then P.UI.fitHudText(label,13) end
+        ui:label(14,y,menuWidth-44,itemHeight,title,13,selected and "mint" or tint or "text")
         ui:hit(4,y,menuWidth-8,itemHeight,function(button)
             if button~="RightButton" then f:Hide(); fn() end
         end)
         y=y+itemHeight
     end
-    if not trigger then
-        ui:label(14,y,menuWidth-48,24,e.name,14,color(e))
-        ui:icon("Close",menuWidth-27,y+5,14,"sub")
-        ui:hit(menuWidth-34,y,30,26,function() f:Hide() end,"Close")
-        ui:label(14,y+24,menuWidth-28,22,saved and "Change Kill on Sight reason" or "Add to Kill on Sight",12,"sub")
-        y=y+50
-    end
+    ui:label(14,y,menuWidth-48,24,e.name,14,color(e))
+    ui:icon("Close",menuWidth-27,y+5,14,"sub")
+    ui:hit(menuWidth-34,y,30,26,function() f:Hide() end,"Close")
+    ui:label(14,y+24,menuWidth-28,22,saved and "Change Kill on Sight reason" or "Add to Kill on Sight",12,"sub")
+    y=y+50
     for _,reason in ipairs(W.reasons) do
         option(reason,function() mark(d,e,reason) end,nil,saved and saved.reason==reason)
     end
-    if not trigger then
-        ui:art("Strip",12,y+3,menuWidth-24,1,"track")
-        y=y+7
-        option("View encounters",function() W.navigate(1,e.guid) end,"blue")
-        if saved then option("Remove from KoS",function() mark(d,e,nil) end,"red") end
-    end
+    ui:art("Strip",12,y+3,menuWidth-24,1,"track")
+    y=y+7
+    option("View encounters",function() W.navigate(1,e.guid) end,"blue")
+    if saved then option("Remove from KoS",function() mark(d,e,nil) end,"red") end
     ui:card(0,0,menuWidth,y+4,"track",-6)
     ui:card(1,1,menuWidth-2,y+2,"nav",-5)
     f:SetSize(menuWidth,y+4)
     f:ClearAllPoints()
-    f.trigger=trigger or false
-    if trigger then
-        f:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT",trigger,up and "TOPLEFT" or "BOTTOMLEFT",0,up and 3 or -3)
-    else
-        local x,cy=P.read(GetCursorPosition)
-        local scale=P.read(UIParent.GetEffectiveScale,UIParent) or 1
-        if x and cy then f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",x/scale+3,cy/scale)
-        else f:SetPoint("TOPLEFT",W.panel,"TOPRIGHT",4,0) end
-    end
+    local x,cy=P.read(GetCursorPosition)
+    local scale=P.read(UIParent.GetEffectiveScale,UIParent) or 1
+    if x and cy then f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",x/scale+3,cy/scale)
+    else f:SetPoint("TOPLEFT",W.panel,"TOPRIGHT",4,0) end
     ui:finish()
     f:Show()
 end
-local function menu(e)
-    reasons(W.menu,P.d,e)
-end
-
-function W.dashboard(c,x,w,d,list,banner,stamp,tab)
-    local menuWidth=dropdownWidth
-    if tab==3 then
-        local rivals=W.rivals(d)
-        banner("Pines","Rivals",#rivals.." opponents   •   "..#(d.encounters or {}).." recent encounters   •   Most encounters first")
-        local headers={"Encounters","Victories","Deaths"}
-        for i,title in ipairs(headers) do c:label(x+w-345+(i-1)*110,113,102,24,title,12,"sub","RIGHT") end
-        list(#rivals,140,55,1,function(i,y)
-            local r=rivals[i]
-            local e=r.last
-            c:card(x,y,w,49,i%2==1 and "card" or "nav")
-            c:label(x+14,y+3,w-366,21,identity(e),14,color(e))
-            c:label(x+14,y+24,w-366,20,stamp(e.at).."   "..(e.zone or ""),12,"sub")
-            for j,n in ipairs({r.total,r.wins,r.deaths}) do
-                c:label(x+w-345+(j-1)*110,y,102,49,n,15,j==2 and "mint" or j==3 and "red" or "text","RIGHT")
-            end
-            c:hit(x,y,w,49,function() W.navigate(1,e.guid,true) end,"View encounters with "..e.name)
-        end,"Identified outdoor opponents will appear here.")
-        return
-    end
-    local watch=W.list(d)
-    local rows={}
-    if tab==1 then
-        local log=d.encounters or {}
-        for i=#log,1,-1 do
-            if not W.filter or W.filter==log[i].guid then rows[#rows+1]=log[i] end
-        end
-        banner("Pines","Encounters",#rows.." encounters   •   Most recent first",200)
-        if W.filter then c:button(x+w-170,44,154,32,"All encounters",function() W.navigate(1) end) end
-    else
-        local search=W.search
-        search:ClearAllPoints()
-        search:SetPoint("TOPLEFT",P.window.body,"TOPLEFT",x+w-205,-45)
-        search:Show()
-        local query=(search:GetText() or ""):lower()
-        for _,e in pairs(watch) do
-            if e.name:lower():find(query,1,true) then rows[#rows+1]=e end
-        end
-        table.sort(rows,function(a,b) return a.at>b.at end)
-        banner("Dusk","Kill on Sight",#rows.." players   •   "..(d.team==1 and "Alliance" or "Horde").."   •   "..(d.realm or GetRealmName()),330)
-        c:label(x+w-312,44,96,32,"Search",13,"sub","RIGHT")
-    end
-    list(#rows,120,55,1,function(i,y)
-        local e=rows[i]
-        local saved=watch[e.guid]
-        c:card(x,y,w,49,i%2==1 and "card" or "dark")
-        local left=x+w-menuWidth-54
-        local infoWidth=tab==1 and 330 or left-x-30
-        c:label(x+14,y+3,infoWidth,21,identity(e),14,color(e))
-        c:label(x+14,y+24,infoWidth,20,(tab==2 and "Last seen  " or "")..stamp(e.at).."   "..(e.zone or ""),12,"sub")
-        if tab==1 then c:label(x+348,y,left-x-360,49,e.result,13,"sub") end
-        c:hit(x,y,left-x-6,49,nil,function(tip) details(tip,e,true) end)
-        c:card(left,y+8,menuWidth,33,"raised")
-        local reason=c:label(left+12,y+8,menuWidth-42,33,saved and saved.reason or "+ KoS",13,saved and "text" or "mint")
-        P.UI.fitHudText(reason,13)
-        c:icon("Right",left+menuWidth-24,y+18,13,"sub"):SetTexCoord(0,1,1,1,0,0,1,0)
-        local trigger
-        trigger=c:hit(left,y+8,menuWidth,33,function()
-            reasons(W.dropdown,d,e,trigger,y>320)
-        end,saved and "Change Kill on Sight reason" or "Add to Kill on Sight")
-        if saved then
-            local remove=left+menuWidth+7
-            c:card(remove,y+8,33,33,"raised")
-            c:icon("Close",remove+9,y+17,15,"red")
-            c:hit(remove,y+8,33,33,function(button)
-                if button~="RightButton" then mark(d,e,nil) end
-            end,"Remove from KoS")
-        end
-    end,tab==1 and "Open-world fights with identifiable opponents appear here." or "Add an opponent from World PvP or right-click a nearby enemy.")
-end
-
 local function toggle(key,default)
     if P.cfg[key]==nil then return default end
     return P.cfg[key]
@@ -604,7 +498,7 @@ function W.draw()
     if extra>0 then ui:label(12,y,w-24,style.row,"+"..extra.." more enemies",style.body,"sub"); y=y+style.row end
     y=prominentWarning(ui,alert,y,w,now)
     if W.nameplatesOff() then
-        ui:label(14,y,w-28,style.row,"Nameplates off • Threat Tracker → Tracking",style.body,"gold","CENTER")
+        ui:label(14,y,w-28,style.row,"Nameplates off • Settings → Tracking",style.body,"gold","CENTER")
         y=y+style.row
     end
     f:SetSize(w,y+style.gap)
@@ -627,37 +521,15 @@ function W.setup(fixedPanel)
     setupMenu(W.menu)
     W.menu:SetFrameStrata(trackerStrata)
     W.menu:SetFrameLevel(trackerLevel+3)
-    W.dropdown=CreateFrame("Frame",nil,P.window)
-    setupMenu(W.dropdown)
-    W.selectSearch()
-end
-
--- A design can draw its own search field. Give each custom text color
--- its own edit box, leaving the native input template intact.
-local searchBoxes={}
-function W.selectSearch()
-    local style=P.design and P.design.key or false
-    if W.search then
-        W.search:ClearFocus()
-        W.search:Hide()
-    end
-    if searchBoxes[style] then
-        W.search=searchBoxes[style]
-        return
-    end
-    local template
-    if not style then template="InputBoxTemplate" end
-    local search=CreateFrame("EditBox",nil,P.window.body,template)
-    if style then
-        search:SetFontObject(GameFontHighlight)
-        search:SetTextColor(P.UI.rgb("text"))
-        search:SetTextInsets(6,6,0,0)
-    end
-    W.search,searchBoxes[style]=search,search
+    local search=CreateFrame("EditBox",nil,P.window)
+    search:SetFontObject(GameFontHighlight)
+    search:SetTextColor(P.UI.rgb("text"))
+    search:SetTextInsets(6,6,0,0)
+    W.search=search
     search:SetAutoFocus(false)
     search:SetText("")
     search:SetSize(180,30)
     search:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
-    search:SetScript("OnTextChanged",function(_,user) if user then W.searchChanged() end end)
+    search:SetScript("OnTextChanged",function(_,user) if user then P.interface.searchChanged() end end)
     search:Hide()
 end

@@ -47,10 +47,10 @@ for (i,name) in ["Stables","Blacksmith","Lumber Mill","Gold Mine","Farm"].enumer
     box(36,y+11,i==2 ? 155:290,2,tint)
     if i==2 { label("00:28",326,y,12,gold,true,true) }
     box(334,y-10,22,22,card)
-    icon(enemy ? "Battle":"Call",337,y-7,16,enemy ? gold:mint)
+    icon(enemy ? "Battle":"Chat",337,y-7,16,enemy ? gold:mint)
 }
 box(10,283,348,130,0x121f32)
-icon("Call",18,291,15,sub)
+icon("Chat",18,291,15,sub)
 label("ANNOUNCEMENTS",39,298,11,white,true)
 label("4 active",348,298,11,sub,false,true)
 let calls=[("Stables","3 incoming","Kira",10,gold),("Stables","On my way","Thorn",8,blue),("Farm","Attack","Luna",5,red),("Gold Mine","Clear","Rowan",2,mint)]
