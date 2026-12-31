@@ -378,7 +378,19 @@ local function checkQuests()
     }
     home()
     assert(-labelFor("PvP Quest  •  Week 8").y<64)
-    assert(labelFor("Arena kills").y==labelFor("0 / 25").y)
+    local function checkBar(text,pct)
+        local label=labelFor(text,810)
+        assert(label.y==-35 and label.height==18)
+        if pct then assert(labelFor(string.format("%.1f%%",pct*100),810).y==label.y) end
+        local textures=P.window.ui.pools.tex
+        local width=0
+        for i=1,textures.used do
+            local t=textures[i]
+            if t.x==810 and t.y==-35 and t.drawOrder==-1 then width=t.width end
+        end
+        assert(math.abs(width-167*(pct or 0))<.01)
+    end
+    checkBar("Arena kills  0/25",0)
     click(870,32)
     assert(model.page=="quests")
     labelFor("Field of Honor     /     7 / 10 completed")
@@ -399,13 +411,19 @@ local function checkQuests()
     labelFor("Week 10")
     C_QuestLog.GetQuestObjectives=function() return {{numRequired=25,numFulfilled=13}} end
     P.refresh()
-    assert(-labelFor("13 / 25").y<64)
+    checkBar("Arena kills  13/25",13/25)
+    C_QuestLog.GetQuestObjectives=function() return {} end
+    P.refresh()
+    checkBar("In progress")
     C_QuestLog.ReadyForTurnIn=function() return true end
     P.refresh()
-    assert(-labelFor("Ready").y<64)
+    checkBar("Arena kills  Ready",1)
+    C_QuestLog.IsOnQuest=function() return false end
+    P.refresh()
+    checkBar("7 / 10 completed",.7)
     C_QuestLog.IsQuestFlaggedCompleted=function() return true end
     P.refresh()
-    assert(-labelFor("10 / 10 completed").y<64)
+    checkBar("10 / 10 completed",1)
     C_QuestLog=prior
     home()
 end

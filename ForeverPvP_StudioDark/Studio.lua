@@ -299,16 +299,20 @@ function U.search(c,v,x,y,w,hint)
     v.search(x+27,y,w-30,34,hint)
 end
 
+local function headerProgress(c,x,w,pct,progress,short)
+    if pct then pct=min(1,max(0,pct)) end
+    c:rect(x,35,w,18,"202C41",-4)
+    c:bar(x,35,w,18,pct,"187363",0)
+    local label=c:label(x+8,35,w-(pct and 66 or 16),18,progress,12,"white")
+    c.fitHudText(label,12,short)
+    if pct then right(c,x+w-58,35,50,18,string.format("%.1f%%",pct*100),12,"white") end
+end
+
 local function rankSummary(c,v)
     local pct=U.pct(v)
     local progress=v.rank==14 and "Maximum" or pct and v.digits(v.step).." / "..v.digits(v.threshold) or "Unavailable"
-    local percent=pct and string.format("%.1f%%",min(1,max(0,pct))*100) or ""
-    local rank="Rank "..(v.rank or "—")
-    fit(c,232,6,184,26,rank,17)
-    c:rect(232,35,184,18,"202C41",-4)
-    c:bar(232,35,184,18,pct,"187363",0)
-    fit(c,240,35,108,18,progress,12,"white")
-    right(c,348,35,60,18,percent,12,"white")
+    fit(c,232,6,184,26,"Rank "..(v.rank or "—"),17)
+    headerProgress(c,232,184,pct,progress)
     c:hit(222,5,205,53,nil,v.rankTip)
 end
 
@@ -319,12 +323,11 @@ local function questSummary(c,v)
     local tip="Field of Honor • "..v.questSummary
     if q then
         local status=q.status=="Ready to turn in" and "Ready" or q.status
-        local width=status=="In progress" and 82 or 65
-        fit(c,810,28,163-width,27,q.short,14)
-        fit(c,977-width,28,width,27,status,15,"mint","RIGHT")
+        local progress=q.pct and q.short.."  "..status:gsub(" / ","/") or status
+        headerProgress(c,810,167,q.pct,progress,status)
         tip=tip.."|n"..q.title.."|n"..q.status
     else
-        fit(c,810,28,167,27,v.questSummary,14)
+        headerProgress(c,810,167,v.questCompletion,v.questSummary)
     end
     c:hit(796,5,193,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
 end

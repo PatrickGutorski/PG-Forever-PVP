@@ -2452,7 +2452,7 @@ function G.questStatus(id)
             return "Ready to turn in","mint",description
         end
         if objective and objective.numRequired and objective.numRequired>0 and objective.numFulfilled then
-            return fmt("%d / %d",objective.numFulfilled,objective.numRequired),"text",description
+            return fmt("%d / %d",objective.numFulfilled,objective.numRequired),"text",description,nil,objective.numFulfilled/objective.numRequired
         end
         if index and index>0 and not description then
             local text,_,finished=read(GetQuestLogLeaderBoard,1,index)
@@ -2472,8 +2472,8 @@ function G.readQuests()
     local rows,active,completed,unknown={},nil,0,false
     local tips={}
     for i,week in ipairs(G.weeks) do
-        local status,color,description,done=G.questStatus(96911+i)
-        rows[i]={status=status,color=color,description=description}
+        local status,color,description,done,pct=G.questStatus(96911+i)
+        rows[i]={status=status,color=color,description=description,pct=status=="Ready to turn in" and 1 or pct}
         if done then completed=completed+1
         elseif status=="Unknown" then unknown=true
         elseif not profile and status~="—" then
@@ -3027,7 +3027,7 @@ function G.snapshot()
             end}
     end
     table.sort(characters,function(a,b) return a.name<b.name end)
-    local rows,active=G.readQuests()
+    local rows,active,completed,unknown=G.readQuests()
     for i,row in ipairs(rows) do
         row.week,row.title,row.short=i,row.description or G.weeks[i][1],G.weeks[i][3]
         local points=G.weeks[i][2]
@@ -3046,6 +3046,7 @@ function G.snapshot()
             local w,l,rate,n,lifetime=battleRecord(summary,scene)
             return n,w,l,rate,lifetime
         end,
+        questCompletion=not profile and not unknown and completed/#rows or nil,
         quests=rows,currentQuest=rows[active],questSummary=G.questSummary,questMap=G.openQuestMap,run=run,diagnostics=G.diagnostics,
     }
 end
