@@ -1,7 +1,7 @@
 local _,D=...
 local U,pages=D.ui,D.pages
 local right,button,icon,tabs=U.right,U.button,U.icon,U.tabs
-local rule,frame,metric,cover=U.rule,U.frame,U.metric,U.cover
+local rule,frame,metric=U.rule,U.frame,U.metric
 local floor,fit=math.floor,U.fit
 
 local function rates(c,v)
@@ -44,10 +44,10 @@ local function details(c,v,e)
     for i,b in ipairs(e and e.bests or v.bests) do
         local y,m=450+(i-1)*60,b.match
         rule(c,236,y,688)
-        fit(c,236,y,140,60,b.label,15,"sub")
+        fit(c,466,y,170,60,b.label,15,"sub")
         if m then
-            cover(c,U.map(v,m),390,y+14,64,32,5)
-            fit(c,466,y,170,60,m.map,15)
+            U.matchBackground(c,U.map(v,m),236,y,60)
+            fit(c,249,y,208,60,m.map,15)
             fit(c,648,y,130,60,v.stamp(m.ended),14,"dim")
             c:hit(236,y,688,60,function() v.match(m,e) end,"Open report")
         end

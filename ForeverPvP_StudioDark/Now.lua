@@ -27,9 +27,9 @@ local function nextUp(c,v)
         v.periods[v.period].." • "..(v.queued and "Including queues" or "Play time only"))
 end
 
-local function banner(c,e,tag,title,headline,sub,primary,action,secondary,other)
+local function banner(c,e,tag,title,headline,sub,primary,action,secondary,other,background)
     local ink=e and "white" or "text"
-    U.landscape(c,e,236,84,723,bannerHeight,12)
+    U.landscape(c,e,236,84,723,bannerHeight,12,nil,background)
     c:label(264,106,440,21,tag,13,e and "sky" or "violet")
     c.fitHudText(c:label(262,130,495,46,title,34,ink),34)
     c.fitHudText(c:label(264,183,465,26,headline,18,ink),18)
@@ -65,7 +65,7 @@ function modes.field(c,v)
         first and "Explore your battlegrounds" or s.w.." wins     /     "..s.l.." losses     •     "..s.rate.." win rate",
         first and "Your first completed match starts the library." or v.digits(s.k).." final blows     •     "..v.digits(s.hk).." honor kills",
         m and "Latest report" or "Compare maps",function() if m then v.match(m) else v.map() end end,
-        "View progress",function() v.records() end)
+        "View progress",function() v.records() end,not first and not session and "FieldReport")
     nextUp(c,v)
 end
 function modes.city(c,v)

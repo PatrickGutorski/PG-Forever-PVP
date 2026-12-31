@@ -42,6 +42,13 @@ local function cover(c,e,x,y,w,h,r,bg,layer)
     if r then corners(c,x,y,w,h,r,bg) end
 end
 
+function U.matchBackground(c,e,x,y,h)
+    local w=224
+    cover(c,e,x,y+1,w,h-1,nil,nil,-6)
+    c:rect(x,y+1,w,h-1,"bg",-5,.53)
+    c:art("MapFade",x+w-100,y+1,100,h-1,"bg",-4)
+end
+
 -- Keep the body out of the image area. WoW can batch different textures
 -- on a single sublayer in a different order than they were submitted.
 function U.mapCard(c,e,x,y,w,h,imageHeight,style)
@@ -64,14 +71,14 @@ function U.mapCard(c,e,x,y,w,h,imageHeight,style)
     corners(c,x,y,w,h,8,"bg",-1)
 end
 
-local function landscape(c,e,x,y,w,h,r,bg)
+local function landscape(c,e,x,y,w,h,r,bg,background)
     if e then
         local span=min(.95,w/(4*h))
         local dy=min(.97,4*span*h/w)
         c:art(e.scene,x,y,w,h,"white",-6):SetTexCoord(.98-span,.98,.5-dy/2,.5+dy/2)
         c:art("MapFade",x,y,w*.84,h,"0B1230",-5,.98):SetTexCoord(1,0,0,1)
     else
-        art(c,"Dawn",x,y,w,h,nil,-7)
+        art(c,background or "Dawn",x,y,w,h,nil,-7)
         c:rect(x,y,w,h,"shade",-6,.26)
         c:art("MapFade",x,y,w*.88,h,"shade",-5):SetTexCoord(1,0,0,1)
         c:art("MapFade",x,y,w*.7,h,"shade",-4,.85):SetTexCoord(1,0,0,1)
