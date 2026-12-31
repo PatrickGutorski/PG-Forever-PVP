@@ -107,7 +107,7 @@ local function records(v,s)
     for i,key in ipairs(A.records) do
         local m=s.best[key]
         local value=m and (key=="honorGained" and v.honorText(m) or v.digits(A.stat(m,key))) or "—"
-        result[i]={label=names[i],value=value,match=m}
+        result[i]={key=key,label=names[i],value=value,match=m}
     end
     return result
 end
@@ -400,6 +400,56 @@ local function rankFilter(book,g,filter)
     end)
 end
 
+-- Compare the entire wishlist with the character's balances, regardless of active filters.
+local function wishlistSummary(v,favorites,preview)
+    local catalog=I.catalog
+    local totals=P.rewards.favoriteTotals(v.d,favorites)
+    v.favoriteCost=#favorites.." saved   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
+    if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
+    local gaps={}
+    local function need(title,n,balance)
+        local gap=n==0 and 0 or balance and math.max(0,n-balance)
+        if not gap then gaps[#gaps+1]=title.." balance unknown"
+        elseif gap>0 then gaps[#gaps+1]=v.digits(gap).." "..(title=="Honor" and "honor" or title.." marks") end
+        return title.."   "..v.digits(n).."  ("..v.digits(gap).." missing)"
+    end
+    local costs={need("Honor",totals.honor,v.honor)}
+    for _,map in ipairs(v.maps) do
+        costs[#costs+1]=need(map.name,totals.byMark[map.id] or 0,map.marks)
+    end
+    local rank,tiers=0,{}
+    for _,e in ipairs(favorites) do
+        rank=math.max(rank,e.rank or 0)
+        if e.tier and e.tier>=5 and e.tier<=8 then
+            tiers[e.scene]=math.max(tiers[e.scene] or 0,e.tier)
+        end
+    end
+    if v.rank and rank>v.rank then
+        gaps[#gaps+1]="Rank "..rank
+        costs[#costs+1]="Requires Rank "..rank
+    end
+    for _,map in ipairs(v.maps) do
+        local tier=tiers[map.scene]
+        if tier then
+            local current=catalog.logic.rewardStanding(map.scene)
+            local req=catalog.tierNames[tier].."  •  "..map.name
+            if current>=0 and current<tier then gaps[#gaps+1]=req end
+            costs[#costs+1]=req
+        end
+    end
+    if totals.unknown>0 then costs[#costs+1]=totals.unknown.." unpriced • known costs only" end
+    v.favoriteTip=table.concat(costs,"|n")
+    if preview then
+        if #favorites==0 then
+            v.favoriteCost="Your wishlist is empty"
+            v.favoriteNeed="Save gear to track the honor and marks you need."
+        elseif #gaps>0 then
+            v.favoriteNeed="Still needed    "..gaps[1]..(#gaps>1 and "   +"..(#gaps-1).." more" or "")
+        elseif totals.unknown>0 then v.favoriteNeed="Some prices are unavailable"
+        else v.favoriteNeed="No honor or marks missing" end
+    end
+end
+
 local function gearView(v,preview)
     local g=preview or screen.gear or {scope="ranks"}
     if g.scope=="maps" and not g.scene then g.scene,g.tier=v.maps[1].scene,0 end
@@ -418,21 +468,6 @@ local function gearView(v,preview)
     end
     local currency={}
     for _,map in ipairs(v.maps) do currency[map.id]=map end
-    if wishlist or preview then
-        local totals=P.rewards.favoriteTotals(v.d,favorites)
-        v.favoriteCost=#favorites.." saved   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
-        if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
-        local function need(title,n,balance)
-            local gap=n==0 and 0 or balance and math.max(0,n-balance)
-            return title.."   "..v.digits(n).."  ("..v.digits(gap).." missing)"
-        end
-        local costs={need("Honor",totals.honor,v.honor)}
-        for _,map in ipairs(v.maps) do
-            costs[#costs+1]=need(map.name,totals.byMark[map.id] or 0,map.marks)
-        end
-        if totals.unknown>0 then costs[#costs+1]=totals.unknown.." unpriced • known costs only" end
-        v.favoriteTip=table.concat(costs,"|n")
-    end
     v.filters={}
     local function filter(label,choices,selected,change)
         v.filters[#v.filters+1]={label=label,options=choices,selected=selected,
@@ -469,6 +504,7 @@ local function gearView(v,preview)
     end
     local entries=catalog.entries(book,wishlist and favorites or nil)
     local result=G.filter(entries,g.scope=="ranks" and g.ranks)
+    if wishlist or preview then wishlistSummary(v,favorites,preview) end
     v.items={}
     for _,e in ipairs(result) do
         local name=read(C_Item and C_Item.GetItemInfo or GetItemInfo,e.id)
@@ -532,7 +568,7 @@ local function gearView(v,preview)
         if missing then tip[#tip+1]=missing end
         v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
             price=cost,marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
-            owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,short=missing,saved=not not saved[e.id],
+            owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,upgrade=gain,short=missing,saved=not not saved[e.id],
             components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
     end
 end
@@ -557,7 +593,11 @@ local function context(v)
         local scene=P.objectives.scene(ctx.title)
         for _,e in ipairs(v.maps) do if e.scene==scene then ctx.map=e; break end end
     end
-    if kind=="queue" then ctx.queue=entry
+    if kind=="field" and screen.page=="home" then
+        ctx.session=v.session and v.session.n>0
+        ctx.recent=ctx.session and v.session or A.recent(v.s)
+        ctx.highlights=records(v,ctx.recent)
+    elseif kind=="queue" then ctx.queue=entry
     elseif kind=="result" then ctx.battle=entry
     elseif kind=="live" and screen.page=="home" then
         ctx.battle=entry
@@ -573,6 +613,13 @@ local function context(v)
     end
     if kind=="city" and P.design.cityShopping and screen.page=="home" then
         gearView(v,{scope="ranks",tier=0,transient=true,afford=true,unlocked=true})
+        -- Sort only the temporary capital preview. Saved filters and catalog order stay intact.
+        for i,item in ipairs(v.items) do item.order=i end
+        table.sort(v.items,function(a,b)
+            local x,y=a.upgrade or 0,b.upgrade or 0
+            if x~=y then return x>y end
+            return a.order<b.order
+        end)
     end
 end
 

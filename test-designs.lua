@@ -504,6 +504,36 @@ local function checkMatchRow()
     end
     if model.page=="history" then assert(count==#headers) end
 end
+local function checkReports()
+    local start=P.start
+    P.start=time()+1
+    P.analytics.session()
+    home()
+    labelFor("Field report")
+    local recent=model.context.recent
+    assert(recent.n==5 and recent.w==4 and recent.l==1 and recent.k==105)
+    assert(recent.matches[5]==character.matches[19] and model.s.n==23)
+    click(1090,160)
+    assert(model.m==character.matches[23])
+    model.back()
+    P.start=character.matches[17].ended
+    P.analytics.session()
+    P.refresh()
+    labelFor("Session highlights")
+    assert(model.context.recent.n==7)
+    P.start=start
+    P.analytics.session()
+    home()
+    clickNav("Progress")
+    labelFor("RANK PROGRESS")
+    for _,map in ipairs(model.maps) do labelFor(map.name,940) end
+    click(1190,425)
+    labelFor("Average queue")
+    click(980,425)
+    click(1050,550)
+    assert(model.page=="maps" and model.focus.scene=="Basin")
+    home()
+end
 local function checkStudio()
     local s=model.s
     local oldRep=P.reputationInfo
@@ -512,6 +542,7 @@ local function checkStudio()
         if scene=="Frost" then return "Faction",8 end
     end
     home()
+    checkReports()
     checkCards(false)
     checkMatchRow()
     click(1190,353)
@@ -654,6 +685,21 @@ local function checkStudio()
     GetRealZoneText=function() return "Stormwind City" end
     P.render()
     assert(model.context.kind=="city" and model.items and not model.view.pick)
+    local favorites,prices=character.favorites,character.gearPrices
+    local logic=P.interface.catalog.logic
+    local getGain=logic.gain
+    logic.gain=function(e) if e.id==272694 then return 7 end end
+    character.favorites={272694,18241}
+    character.gearPrices={[272694]={honor=character.honor+725,marks=0}}
+    P.refresh()
+    assert(model.favoriteNeed:find("725 honor",1,true))
+    assert(model.favoriteTip:find("Requires Rank 11",1,true))
+    character.gearPrices[272694].honor=100
+    P.refresh()
+    assert(model.items[1].id==272694 and model.items[1].gain=="+7 ilvl")
+    logic.gain=getGain
+    character.favorites,character.gearPrices=favorites,prices
+    P.refresh()
     click(318,285)
     assert(model.page=="gear" and model.scope=="ranks" and character.gearFilters.slot==3)
     model.back()

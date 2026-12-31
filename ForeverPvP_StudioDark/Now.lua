@@ -57,20 +57,41 @@ end
 
 local modes={}
 function modes.field(c,v)
-    local session=v.session and v.session.n>0
-    local s=session and v.session or v.s
+    local ctx=v.context
+    local s=ctx.recent
     local m=s.matches[1]
     local first=v.matchCount==0
-    banner(c,nil,session and "THIS SESSION" or v.periods[v.period]:upper(),first and "Ready for battle" or session and "Session recap" or "Field report",
-        first and "Explore your battlegrounds" or s.w.." wins     /     "..s.l.." losses     •     "..s.rate.." win rate",
-        first and "Your first completed match starts the library." or v.digits(s.k).." final blows     •     "..v.digits(s.hk).." honor kills",
+    local tag=ctx.session and "THIS SESSION" or v.periods[v.period]:upper()
+    if not ctx.session and m then tag=tag.."    /    LAST "..s.n..(s.n==1 and " MATCH" or " MATCHES") end
+    local score=s.w..(s.w==1 and " win" or " wins").."     /     "..s.l..(s.l==1 and " loss" or " losses")
+    score=score..(s.winPct and "     •     "..s.rate.." win rate" or "     •     No results yet")
+    local combat=v.digits(s.k).." final blows     •     "..v.digits(s.hk).." honor kills"
+    banner(c,nil,tag,first and "Ready for battle" or ctx.session and "Session recap" or "Field report",
+        first and "Explore your battlegrounds" or m and score or "No matches in this period",
+        first and "Your first completed match starts the library." or not m and "Choose another period to see recent results."
+            or s.played>0 and combat or "No complete scoreboard recorded",
         m and "Latest report" or "Compare maps",function() if m then v.match(m) else v.map() end end,
-        "View progress",function() v.records() end,not first and not session and "FieldReport")
-    nextUp(c,v)
+        "View progress",function() v.records() end,"FieldReport")
+    if not m then return nextUp(c,v) end
+    frame(c,977,84,323,bannerHeight)
+    c:label(998,96,280,33,ctx.session and "Session highlights" or "Recent highlights",19)
+    for i,index in ipairs({5,1,2}) do
+        local best=ctx.highlights[index]
+        local match=best.match
+        local y=136+(i-1)*61
+        local tint=c.statColors[best.key]
+        rule(c,998,y,280)
+        c:icon(c.statIcons[best.key],999,y+21,17,tint)
+        c:label(1028,y+6,150,24,"Most "..best.label:lower(),14,"sub")
+        U.fit(c,1028,y+30,245,23,match and match.map or "No data",14,"dim")
+        U.fit(c,1180,y+6,98,24,best.value,17,tint,"RIGHT")
+        if match then c:hit(990,y,297,61,function() v.match(match) end,v.stamp(match.ended).."  •  Open report") end
+    end
 end
 function modes.city(c,v)
-    banner(c,nil,"CAPITAL CITY","Plan your loadout","Rank "..(v.rank or "—").."     •     "..v.digits(v.honor).." honor",
-        v.favoriteCost,"Available gear",function() v.rewards("ranks",nil,true) end,"Wishlist",function() v.rewards("favorites") end)
+    banner(c,nil,"CAPITAL CITY","Plan your loadout",v.favoriteCost,v.favoriteNeed,
+        "Available gear",function() v.rewards("ranks",nil,true) end,"Wishlist",function() v.rewards("favorites") end,"Loadout")
+    c:hit(264,183,465,52,nil,v.favoriteTip)
     frame(c,977,84,323,bannerHeight)
     c:label(998,96,268,33,"Ready to buy",19)
     c:label(998,129,279,23,"Unlocked rank rewards you can afford",15,"dim")
@@ -80,7 +101,8 @@ function modes.city(c,v)
             local y=157+count*52
             rule(c,998,y,278)
             c:item(998,y+9,35,item.id)
-            c.fitHudText(c:label(1045,y+3,196,23,item.name,15),15)
+            U.fit(c,1045,y+3,item.gain and 127 or 196,23,item.name,15)
+            if item.gain then U.fit(c,1174,y+3,67,23,item.gain,13,"mint","RIGHT") end
             U.itemCost(c,1045,y+26,196,item,true)
             c:hit(1041,y,202,52,nil,item.tip)
             U.wishlistButton(c,1249,y+10,item,"accent")

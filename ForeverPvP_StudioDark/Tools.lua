@@ -8,6 +8,17 @@ local function rates(c,v)
     button(c,1099,84,201,v.queued and "Including queues" or "Battle time only",v.toggleQueue,false,
         "Click to switch hourly rates. Queue rates require known wait times.")
 end
+local function standings(c,v)
+    for i,map in ipairs(v.maps) do
+        local y=450+(i-1)*75
+        rule(c,940,y,360)
+        fit(c,940,y+6,207,27,map.name,15)
+        fit(c,1152,y+6,148,27,map.tier or "Unavailable",14,map.rep and "reputation" or "dim","RIGHT")
+        if map.rep then c:reputationProgress(940,y+39,360,map.rep,map.amount)
+        else c:label(940,y+35,360,24,"No reputation recorded",13,"dim") end
+        c:hit(940,y,360,75,function() v.map(map) end,map.detail or "Map details")
+    end
+end
 local function details(c,v,e)
     local s=e and e.summary or v.s
     local stats=e or v
@@ -16,7 +27,7 @@ local function details(c,v,e)
     U.toolbar(c,title)
     button(c,913,84,174,"Match library",function() v.history(e) end)
     rates(c,v)
-    U.landscape(c,e,236,150,688,244,10)
+    U.landscape(c,e,236,150,688,244,10,nil,"Progress")
     if e then
         fit(c,264,172,430,26,e.faction or "Reputation",15,"sky")
         fit(c,264,202,430,38,e.tier or "Standing unavailable",26,"white")
@@ -26,10 +37,11 @@ local function details(c,v,e)
         button(c,264,330,170,"Faction rewards",function() v.rewards("maps",e) end,true,nil,38)
         button(c,446,330,146,"All maps",function() v.map() end,false,nil,38)
     else
-        fit(c,264,175,450,38,v.goal.progress,24)
-        fit(c,264,215,450,26,v.goal.estimate or v.goal.reward or "",15,"sub")
-        c:bar(264,254,320,6,U.pct(v),"accent")
-        fit(c,264,270,430,26,v.digits(v.honor).." honor    •    "..v.digits(v.rp).." RP",15)
+        fit(c,264,168,380,22,"RANK PROGRESS",13,"violet")
+        fit(c,264,194,420,38,v.goal.progress,25)
+        c:bar(264,244,320,7,U.pct(v),"accent")
+        fit(c,264,260,420,24,v.goal.estimate or v.goal.reward or "",15,"sub")
+        fit(c,264,286,420,23,v.digits(v.honor).." honor    •    "..v.digits(v.rp).." RP",14,"sub")
         c:hit(236,150,688,162,nil,v.rankTip)
         button(c,264,330,150,"Rank gear",function() v.rewards("ranks") end,true,nil,38)
         button(c,426,330,162,"Weekly quests",function() v.go("quests") end,false,nil,38)
@@ -51,9 +63,17 @@ local function details(c,v,e)
             fit(c,648,y,130,60,v.stamp(m.ended),14,"dim")
             c:hit(236,y,688,60,function() v.match(m,e) end,"Open report")
         end
-        fit(c,790,y,128,60,b.value,16,"accent","RIGHT")
+        fit(c,790,y,128,60,b.value,16,m and c.statColors[b.key] or "dim","RIGHT")
     end
-    c:label(940,402,360,48,"Recorded activity",20)
+    if e then
+        c:label(940,402,360,48,"Recorded activity",20)
+    else
+        U.tabs(c,940,409,360,{"Reputation","Activity"},v.view.activityTab or 1,function(i)
+            v.view.activityTab=i
+            v.refresh()
+        end)
+        if v.view.activityTab~=2 then return standings(c,v) end
+    end
     for i,p in ipairs({{"Matches",s.n},{"Final blows",s.k},{"Honor kills",s.hk},{"Deaths",s.d},
         {"Average queue",v.clock(s.q>0 and s.wait/s.q)},{"Reputation",v.digits(s.repGained)},{"Weekly RP",v.weekly or "—"}}) do
         local y=450+(i-1)*43

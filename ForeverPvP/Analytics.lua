@@ -116,6 +116,25 @@ function A.series(s,includeQueue)
     s[key]=points
     return points
 end
+local function updateRecords(s,m)
+    for _,key in ipairs(A.records) do
+        local value,prior=A.stat(m,key),s.best[key]
+        if value and (not prior or value>=A.stat(prior,key)) then s.best[key]=m end
+    end
+end
+-- Use the same scoreboard and payout rules for the short Field report.
+function A.recent(s)
+    if s.n<=5 then return s end
+    if not s.recent then
+        local recent=totals()
+        for i=1,5 do
+            add(recent,s.matches[i])
+            updateRecords(recent,s.matches[i])
+        end
+        s.recent=finish(recent)
+    end
+    return s.recent
+end
 local alt,altSummaries
 function A.summary(period,profile)
     local cache=summaries
@@ -140,13 +159,8 @@ function A.summary(period,profile)
         for name,value in pairs(m.objectives or {}) do
             map.objectives[name]=(map.objectives[name] or 0)+value
         end
-        for _,k in ipairs(A.records) do
-            local value=A.stat(m,k)
-            local prior=s.best[k]
-            if value and (not prior or value>=A.stat(prior,k)) then s.best[k]=m end
-            local record=map.best[k]
-            if value and (not record or value>=A.stat(record,k)) then map.best[k]=m end
-        end
+        updateRecords(s,m)
+        updateRecords(map,m)
     end
     for _,map in pairs(s.byMap) do finish(map) end
     if windows[period] and s.n>0 then s.expires=s.matches[s.n].ended+windows[period]+1 end
