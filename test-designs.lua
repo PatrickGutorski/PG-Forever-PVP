@@ -825,6 +825,7 @@ local function checkGearFilters()
             assert(f.label~="Specialization" and (not wishlist or f.label~="Ranks"))
         end
         assert((model.favoriteCost~=nil)==wishlist)
+        if wishlist then assert(model.favoriteCost:find("^%d+ wishlisted") and labelFor(model.favoriteCost)) end
         local labels=P.window.ui.pools.text
         for i=1,labels.used do
             local l=labels[i]
