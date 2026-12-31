@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.120
+
+- Studio Dark is now the only interface. One Forever PvP addon includes the dashboard, match library, bookmarks, and battle reports.
+- Live battlegrounds show faction objectives, team composition, battle events, and updated personal stats. Announcement wheels open at the cursor and stay on screen.
+- Battle Alerts has its own panel. Choose how many alerts to show and how long they last. The defaults are five alerts and ten seconds.
+- Rewards and Wishlist have independent filters and show missing rank, reputation, honor, and marks.
+- World PvP uses class colors and highlights wins and deaths. Rivals shows only players marked **Rival** under Kill on Sight.
+
+**Updating from a standalone Studio build?** Move any separate `ForeverPvP_Studio` or `ForeverPvP_StudioDark` folders out of `AddOns`. Replace `ForeverPvP` with the folder from the ZIP, keep your `WTF` folder, and restart WoW.
+
 ## 0.3.119
 
 - Optionally announce missing group buffs once in instance chat 10 seconds before a battleground starts. Players with reminders enabled coordinate to choose one sender per team. Enable it under Battle Alerts → Panel. Blessing checks scale with available Paladins, up to two distinct blessings.

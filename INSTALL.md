@@ -4,8 +4,8 @@ Forever PvP targets World of Warcraft Forever 1.60.1.
 
 ## Download and install
 
-1. Open the [repository](https://github.com/PatrickGutorski/WoWForeverPvPAddon), select **Code → Download ZIP**, and extract the download.
-2. Find the `ForeverPvP` folder inside the extracted project. It includes the `StudioDark` subfolder. The separate `ForeverPvP.zip` is from the last release.
+1. Download the latest [ForeverPvP.zip](https://github.com/PatrickGutorski/WoWForeverPvPAddon/releases/latest/download/ForeverPvP.zip).
+2. Extract the archive and find the `ForeverPvP` folder. It includes the `StudioDark` subfolder.
 3. Copy that folder into your Forever client's `Interface/AddOns` directory. Create `Interface` and `AddOns` if needed.
 4. Confirm this layout:
 

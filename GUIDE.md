@@ -1,4 +1,4 @@
-# Forever PvP 0.3.119
+# Forever PvP 0.3.120
 
 For World of Warcraft Forever 1.60.1. Copy the ForeverPvP folder into the Forever client's Interface/AddOns folder and enable it at character select. Restart the client if the addon isn't listed.
 
@@ -6,8 +6,8 @@ When upgrading from a standalone Studio installation, move the old standalone fo
 
 ## Installation
 
-1. Download the project from [GitHub](https://github.com/PatrickGutorski/WoWForeverPvPAddon) using **Code → Download ZIP**, then extract it.
-2. Open the extracted project folder and copy the **ForeverPvP** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
+1. Download [ForeverPvP.zip](https://github.com/PatrickGutorski/WoWForeverPvPAddon/releases/latest/download/ForeverPvP.zip) and extract it.
+2. Copy the **ForeverPvP** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
 3. Check that the addon manifest is at `Interface/AddOns/ForeverPvP/ForeverPvP.toc`. Avoid an extra nested project or `ForeverPvP` folder.
 4. Start or restart the client. At character selection, open **AddOns** and enable **Forever PvP**.
 5. Log in and click the helmet minimap icon to open the journal. If the icon is hidden, enter `/fpvp minimap` to restore it.

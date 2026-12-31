@@ -9,7 +9,7 @@ PvP companion for **World of Warcraft Forever 1.60.1**.
 
 ## Install
 
-- Download [the current source](https://github.com/PatrickGutorski/WoWForeverPvPAddon/archive/refs/heads/main.zip) for the bundled Studio Dark interface.
+- Download the latest [ForeverPvP.zip](https://github.com/PatrickGutorski/WoWForeverPvPAddon/releases/latest/download/ForeverPvP.zip).
 - Extract it and copy the entire **ForeverPvP** folder, including **StudioDark**, into your client’s **Interface/AddOns** folder.
 - Restart WoW and enable **Forever PvP** at character selection.
 - Click the helmet minimap icon to open it. Missing icon? Use `/fpvp minimap`.
