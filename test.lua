@@ -267,6 +267,13 @@ do
     P.cfg.mapViews,P.cfg.bgView=nil,initial
     P.nav[12].action()
     checkSettings("Battle Alerts  •  Panel","Watch","BattleAlerts",alerts)
+    assert(P.objectives.alertRows()==5)
+    P.setting("1")
+    assert(P.objectives.alertRows()==1)
+    P.setting("10")
+    assert(P.objectives.alertRows()==10)
+    P.setting("5")
+    assert(P.objectives.alertRows()==5)
     assert(P.objectives.alertDuration()==10)
     P.setting("30s")
     assert(P.objectives.alertDuration()==30)
@@ -3316,20 +3323,20 @@ do
     toggleUI()
     assert(panel.width==272 and not P.cfg.callAttached and panel:IsShown() and not shown("Battle Alerts"))
     P.checkPanelIcon(panel,2)
-    assert(panel.ui.pools.text[1].text=="Battle Alerts" and panel.ui.pools.text.used==13)
+    assert(panel.ui.pools.text[1].text=="Battle Alerts" and panel.ui.pools.text.used==16)
     local card=panel.ui.pools.tex[1]
     assert(card.x==0 and card.y==0 and panel.width==card.width and panel.h==card.height)
     assert(panel.ui.pools.text[1].height==28 and panel.ui.pools.text[1].x==34)
     for _,tex in ipairs(panel.ui.pools.tex) do assert(not (tex.visible and tex.height==2)) end
     P.view=1; P.render()
-    assert(panel:IsShown() and panel.ui.pools.text.used==13)
+    assert(panel:IsShown() and panel.ui.pools.text.used==16)
     P.view=4; P.render()
     assert(panel:IsShown() and not shown("Battle Alerts"))
     P.view=1; P.render()
     assert(not panel.scripts.OnDragStart and not rawget(panel,"dragBar"))
     P.view=2
     toggleCalls("Attached")
-    assert(panel:IsShown() and announcementCount()==4 and panel.x==P.hud)
+    assert(panel:IsShown() and announcementCount()==5 and panel.x==P.hud)
     P.checkPanelIcon(panel,2)
     local previous=P.cfg.bgView
     P.cfg.bgView=2
@@ -3470,12 +3477,12 @@ local function press(name,btn)
 end
 fixture("ab")
 assert(shown("1240") and shown("980") and shown("Win  07:36"))
-assert(announcementCount()==4 and alertShown("10s") and alertShown("8s") and alertShown("7s") and alertShown("6s"))
+assert(announcementCount()==5 and alertShown("10s") and alertShown("9s") and alertShown("8s") and alertShown("7s") and alertShown("6s"))
 assert(alertShown("Battle Alerts") and alertShown("Battle started") and shown("Estimate"))
-assert(not alertShown("4 active") and not alertShown("Kira") and not alertShown("Thorn"))
+assert(not alertShown("5 active") and not alertShown("Kira") and not alertShown("Thorn"))
 assert(alertShown("On my way") and alertShown("Battle started") and alertShown("Attack"))
 advance(6); P.render()
-assert(announcementCount()==3 and not alertShown("Rowan") and alertShown("4s"))
+assert(announcementCount()==4 and not alertShown("Rowan") and alertShown("4s"))
 advance(3); P.render()
 assert(announcementCount()==1 and alertShown("1s") and alertShown("3 Incoming"))
 advance(1); P.render()
@@ -3538,7 +3545,7 @@ do
     P.ping=oldPing
 end
 fixture("ab")
-assert(announcementCount()==4)
+assert(announcementCount()==5)
 P.cfg.showAnnouncements=false
 fixture("ab")
 assert(not alertShown("Battle Alerts"))
@@ -3924,7 +3931,7 @@ for _,msg in ipairs({"2 INC @ Stables!","INCOMING 3 - Lumber Mill","INC 5+ GM","
     assert(O.report(match,msg,"Scout"),msg)
 end
 P.render()
-assert(alertShown("Help") and alertShown("5+ Incoming") and announcementCount()==4)
+assert(alertShown("Help") and alertShown("5+ Incoming") and announcementCount()==5)
 for _,base in ipairs({"ST","LM","GM","BS","Farm"}) do assert(O.report(match,base.." safe","Scout")) end
 assert(not O.report(match,"BG Defender: Farm is not safe.","Scout"))
 assert(not O.report(match,"3 incoming at nowhere (from Stables)","Scout"))
@@ -4062,7 +4069,19 @@ for _,pair in ipairs({{"av","TP"},{"wsg","A flag"},{"di","Mid flag"}}) do
             assert(O.report(other,"EFC from their tunnel","Scout"))
             assert(O.report(other,"FC to our flag room","Scout"))
             P.render()
-            assert(announcementCount()==4 and not alertShown("EFC out our Tun") and alertShown("FC Mid"))
+            assert(announcementCount()==5 and not alertShown("EFC out our Tun") and alertShown("FC Mid"))
+            local panel=P.announcementPanel
+            local height=panel.h
+            P.cfg.alertRows=1
+            P.render()
+            assert(announcementCount()==1 and alertShown("FC to our FR") and not alertShown("FC Mid"))
+            assert(panel.h==height-4*P.UI.hud.step and panel.ui.pools.text[2].text=="1")
+            P.cfg.alertRows=9
+            P.render()
+            assert(announcementCount()==9 and alertShown("EFC out our Tun"))
+            assert(panel.h==height+4*P.UI.hud.step and panel.ui.pools.text[2].text=="9")
+            P.cfg.alertRows=nil
+            P.render()
             assert(alertShown("EFC from their Tun") and alertShown("FC to our FR"))
             advance(10)
             assert(O.report(other,"BG Defender: EFC our GY side.","Scout"))

@@ -1035,13 +1035,20 @@ local shortNames={
     ["Frostwolf Relief Hut"]="Relief Hut",
 }
 O.alertDurations={{"5s",5},{"10s",10},{"15s",15},{"20s",20},{"30s",30}}
-function O.alertDuration(step)
-    local choices=O.alertDurations
-    local index=2
+O.alertRowChoices={}
+for i=1,10 do O.alertRowChoices[i]={tostring(i),i} end
+local function alertChoice(choices,value,default,step)
+    local index=default
     for i,choice in ipairs(choices) do
-        if choice[2]==P.cfg.alertDuration then index=i; break end
+        if choice[2]==value then index=i; break end
     end
     return choices[(index-1+(step or 0))%#choices+1][2]
+end
+function O.alertDuration(step)
+    return alertChoice(O.alertDurations,P.cfg.alertDuration,2,step)
+end
+function O.alertRows(step)
+    return alertChoice(O.alertRowChoices,P.cfg.alertRows,5,step)
 end
 -- Keep player chat out of saved match data. Refreshed calls move to the end.
 local reports=setmetatable({},{__mode="k"})
@@ -1163,7 +1170,8 @@ local function addReport(m,row,age)
     end
     row.started=now-(age or 0)
     list[#list+1]=row
-    if #list>4 then table.remove(list,1) end
+    -- Retain recent calls for repeat detection even when fewer rows are visible.
+    if #list>#O.alertRowChoices then table.remove(list,1) end
     reports[m]=list
     return not merged
 end
@@ -1781,13 +1789,13 @@ function O.drawAnnouncements(c,m)
         for i=#list,1,-1 do if list[i].hidden then table.remove(list,i) end end
     end
     if not list or #list==0 then return 0 end
-    local count,width=#list,c.panelWidth
+    local count,width=math.min(#list,O.alertRows()),c.panelWidth
     local messageX=math.floor(width*.44)-3
     local messageEnd,textX=width-49,14
     local y=style.header+style.gap
     c:card(0,0,width,y+count*style.step)
     O.announcementHeader(c,count)
-    for i=#list,1,-1 do
+    for i=#list,#list-count+1,-1 do
         local r=list[i]
         local remaining=r.expires-now
         c:rowIndicator(0,y,style.row,r.tint)
@@ -1917,17 +1925,19 @@ end
 function O.previewAnnouncements(m)
     reports[m]=nil
     local samples={
-        Basin={"Attack Farm","OMW ST","ST 3 incoming"},
-        Frost={"Attack TP","OMW IWB","IWB 3 incoming"},
-        Isles={"Attack Ship","OMW Tower","Tower 3 incoming"},
-        Pines={"FC mid","EFC out our Tun","FC up our Ramp"},
+        Basin={"ST 3 incoming","OMW ST","Attack Farm","GM clear","BS help","LM 2 incoming","Attack BS","OMW GM","Farm help"},
+        Frost={"IWB 3 incoming","OMW IWB","Attack TP","TP clear","IWB help","OMW TP","Attack IWB","TP help","Attack TP 2 defenders"},
+        Isles={"Tower 3 incoming","OMW Tower","Attack Ship","Ship clear","Tower help","OMW Ship","Attack Tower","Ship help","Attack Ship 2 defenders"},
+        Pines={"FC up our Ramp","EFC out our Tun","FC mid","EFC at their FR","FC at our Roof","EFC mid","FC out their GY","EFC up their Ramp","FC to our FR"},
     }
     local calls=samples[O.scene(m.map)]
     if not calls then return end
-    gameReport(m,"The battle has begun!","Battle started",nil,4)
-    O.report(m,calls[1],nil,3)
-    O.report(m,calls[2],nil,2)
-    O.report(m,calls[3],nil,0)
+    local count=O.alertRows()
+    local oldest=math.min(count-1,O.alertDuration()-1)
+    if count>1 then gameReport(m,"The battle has begun!","Battle started",nil,oldest) end
+    for i=math.max(1,count-1),1,-1 do
+        O.report(m,calls[i],nil,math.min(i-1,oldest))
+    end
 end
 
 function O.preview(m,flagCarried)

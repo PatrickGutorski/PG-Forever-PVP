@@ -44,7 +44,7 @@ local function checkAlertRows(frame,left)
             count=count+1
         end
     end
-    assert(count==4)
+    assert(count==P.objectives.alertRows())
 end
 local function press(title,top)
     local ui=L.picker:IsShown() and L.picker.ui or L.window.ui
@@ -203,7 +203,7 @@ cfg.infer=true
 P.nav[12].action()
 openEditor(2)
 press("Separate")
-assert(calls:IsShown() and calls.width==P.objectives.announcementWidth and calls.ui.pools.text.used==13 and calls.ui.pools.text[2].text=="4")
+assert(calls:IsShown() and calls.width==P.objectives.announcementWidth and calls.ui.pools.text.used==16 and calls.ui.pools.text[2].text=="5")
 assert(not P.announcementPanel:IsShown() and not calls.ui.pools.hits and not has(hud,"Battle Alerts"))
 assert(has(calls,"3 Incoming"))
 checkAlertRows(calls,0)

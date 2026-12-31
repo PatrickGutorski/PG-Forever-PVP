@@ -1184,6 +1184,11 @@ local function checkDesign(title)
             assert(model.options[7].value=="15s" and P.cfg.alertDuration==15)
             model.options[7].change("RightButton")
             assert(model.options[7].value=="10s" and P.cfg.alertDuration==10)
+            assert(model.options[8].label=="Visible alerts" and model.options[8].value=="5")
+            model.options[8].change("LeftButton")
+            assert(model.options[8].value=="6" and P.cfg.alertRows==6)
+            model.options[8].change("RightButton")
+            assert(model.options[8].value=="5" and P.cfg.alertRows==5)
         end
         P.interface.scroll(-1)
     end
@@ -1297,8 +1302,13 @@ local function checkDesign(title)
         P.place()
         local live={map=name,duration=720,events={},killingBlows=8,honorableKills=34,deaths=1,observedDeaths=2}
         P.objectives.preview(live,name=="Darkspear Islands")
+        P.cfg.alertRows=10
         P.objectives.previewAnnouncements(live)
         P.d.live=live
+        P.render()
+        assert(P.announcementPanel.ui.pools.text[2].text=="10",name)
+        P.cfg.alertRows=nil
+        P.objectives.previewAnnouncements(live)
         if name=="Arathi Basin" then
             P.iconMatch,P.mapIcons=live,{{file="Interface\\Minimap\\POIIcons",uv={0,.25,0,.25}}}
             P.view=2

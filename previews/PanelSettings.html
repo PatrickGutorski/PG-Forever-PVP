@@ -322,7 +322,7 @@ const names=['Battle HUD','Battle Alerts','Threat Tracker'];
   function defaults() {
     return {
       enabled:[true,true,true], areas:[[true,true,true,false,false],[false,false,true,false,false],[true,false,false,false,false]],
-      rep:false, player:true, objective:true, volume:75, duration:10, mute:false, rows:8, kosOnly:false, empty:false,
+      rep:false, player:true, objective:true, volume:75, duration:10, alertRows:5, mute:false, rows:8, kosOnly:false, empty:false,
       log:true, target:true, plates:false, stealth:true, infer:true, prominent:true, enemy:false, kos:false, stealthSound:false
     };
   }
@@ -380,6 +380,7 @@ const names=['Battle HUD','Battle Alerts','Threat Tracker'];
         setting('Last battleground view','<span class="accent">Objectives</span>','Switch views in battle to remember your choice.');
       if(panel===1 && page===0) return setting('Battle Alerts','<span class="accent">Separate</span>','Alerts always use their own panel.')+
         setting('Alert duration',group('duration',['5s','10s','15s','20s','30s'],[5,10,15,20,30].indexOf(state.duration),'Alert duration'))+
+        setting('Visible alerts',`<div class="group">${button('alertRows-down','−','','aria-label="Fewer alerts"')}<span>${state.alertRows}</span>${button('alertRows-up','+','','aria-label="More alerts"')}</div>`)+
         note('Change placement in Edit HUD. The panel and ping sounds have separate switches.');
       if(panel===1) return row('ping','Ping sound',muted()?'Muted. Turn on to resume pings.':'Play selected pings during battle.')+
         row('player','Player calls')+row('objective','Game objective updates')+
@@ -415,7 +416,8 @@ const names=['Battle HUD','Battle Alerts','Threat Tracker'];
         if(state.rep) content+=line('Reputation · 35%','+275 · 1,219/hr','blue')+'<div class="track"><i style="width:35%"></i></div>';
       } else if(panel===1){
         header=title('Battle Alerts',glyph(muted()?'minus':'audio'));
-        content=line('Blacksmith defended',state.duration+'s','gold')+line('3 incoming at Stables',(state.duration-2)+'s','blue');
+        const alerts=['Blacksmith defended','3 incoming at Stables','On my way to Stables','Attack Farm','Gold Mine clear','Help at Blacksmith','2 incoming at Lumber Mill','Attack Blacksmith','On my way to Gold Mine','Battle started'];
+        content=alerts.slice(0,state.alertRows).map((text,i)=>line(text,Math.max(1,state.duration-i)+'s',i%2?'blue':'gold')).join('');
       } else {
         const people=[['Nightleaf','Targets you','red'],['Shadowfang','Vanish · 12s','gold'],['Ironhide','Warrior','small'],['Frostbite','Mage','blue'],['Grimjaw','Hunter','small'],['Ashen','Priest','small'],['Moonveil','? Stealth · 8s','gold'],['Lark','Priest','small'],['Orin','Hunter','small'],['Dusk','Warrior','small']];
         const list=contacts?people.filter((r,i)=>!state.kosOnly||i===0||(i===1&&state.stealth)||(i===6&&state.stealth&&state.infer)):[];
@@ -494,6 +496,7 @@ const names=['Battle HUD','Battle Alerts','Threat Tracker'];
         case 'zone':area=i;break;
         case 'sample':sample=i;break;
         case 'contact':contacts=!i;break;
+        case 'alertRows':state.alertRows=1+(state.alertRows-1+(key==='up'?1:-1)+10)%10;break;
         case 'duration':state.duration=[5,10,15,20,30][i];break;
         case 'rows':state.rows=[4,6,8,10][i];break;
         case 'area':state.areas[i][+zone]=!state.areas[i][+zone];break;
