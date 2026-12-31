@@ -346,7 +346,7 @@ local function options(v)
         end
     elseif i==7 then
         switch("showGain","Item upgrades","Compare item levels against equipped gear.",true)
-        switch("showShort","Currency shortages","Show missing honor and marks.",true)
+        switch("showShort","Missing requirements","Show missing rank, honor and marks.",true)
         switch("remember","Remember filters","Keep gear filters per character.",true)
         switch("itemIndicators","PvP item indicators","Show tooltips, stars and spec icons in bags and at vendors.",true)
     else

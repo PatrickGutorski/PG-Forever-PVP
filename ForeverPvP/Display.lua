@@ -1209,6 +1209,11 @@ local function standing(scene)
 end
 local function requirement(e)
     local req=e.tier and tierNames[e.tier] or e.rank and e.rank>0 and ("Rank "..e.rank)
+    local rank=(profile or P).rank
+    if P.cfg.showShort~=false and not e.tier and e.rank and e.rank>0 and rank and rank<e.rank then
+        local red=UI.palette and UI.palette.red or "ff8995"
+        req="|cff"..red.."Missing "..req.."|r"
+    end
     if e.level and e.level>0 then return (req and req.."   •   " or "").."Level "..e.level end
     return req or "Honor gear"
 end
@@ -2352,7 +2357,7 @@ local function settings()
     elseif group.name=="Equipment" then
         for _,v in ipairs({
             {"showGain","Item upgrades","Show item-level gains over equipped gear."},
-            {"showShort","Currency shortages","Display missing honor and marks."},
+            {"showShort","Missing requirements","Show missing rank, honor and marks."},
             {"remember","Remember filters","Save Gear filters for each character."},
             {"itemIndicators","PvP item indicators","Show PvP tooltips, favorite stars and spec icons in bags and at vendors."},
         }) do

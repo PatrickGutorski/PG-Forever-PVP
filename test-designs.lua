@@ -801,6 +801,20 @@ local function checkGearFilters()
 end
 
 local function checkRanks()
+    local rank,honor,short,favorites=P.rank,character.honor,P.cfg.showShort,character.favorites
+    P.rank,character.honor,P.cfg.showShort=1,100,true
+    model.rewards("ranks")
+    local locked=model.items[2]
+    local warning="|cff"..P.UI.palette.red.."Missing Rank 2|r"
+    assert(model.items[1].requirement=="Rank 1")
+    assert(locked.requirement==warning and locked.short=="Missing 5,150 honor")
+    character.favorites={locked.id}
+    model.rewards("favorites")
+    assert(model.items[1].requirement==warning and model.items[1].short==locked.short)
+    P.rank=2
+    P.refresh()
+    assert(model.items[1].requirement=="Rank 2")
+    P.rank,character.honor,P.cfg.showShort,character.favorites=rank,honor,short,favorites
     model.rewards("ranks")
     local all=#model.items
     local function open()
