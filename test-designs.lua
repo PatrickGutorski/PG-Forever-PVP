@@ -967,6 +967,7 @@ local function checkHeader()
         for i=1,labels.used do
             local l=labels[i]
             if -l.y<64 then
+                if l.x<208 then assert(l.text=="Forever PvP" and l.y==0 and l.height==63) end
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
                 assert(not l.text:find("RP") and l.text~="1,750")
                 if l.x>=524 and l.x<780 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
@@ -982,6 +983,10 @@ local function checkHeader()
         local textures=P.window.ui.pools.tex
         for i=1,textures.used do
             local t=textures[i]
+            if -t.y<64 then
+                assert(not t.texturePath:match("BattleHUD%.tga$"))
+                if t.x<208 then assert(not t.texturePath:match("Left%.tga$")) end
+            end
             if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
             if -t.y<24 and t.texturePath:match("Marks%.tga$") then marks=t end
             if -t.y<24 and t.texturePath:match("Honor%.tga$") then honor=t end
@@ -1010,7 +1015,13 @@ local function checkHeader()
     end
     home()
     verify()
-    click(1235,32)
+    local period=model.period
+    click(1167,32)
+    assert(model.period~=period)
+    click(1020,32)
+    assert(model.period==period)
+    model.history()
+    cmd("ui")
     assert(model.page=="designs")
     verify()
     click(75,44)

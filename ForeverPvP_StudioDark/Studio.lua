@@ -241,23 +241,14 @@ U.mid,U.right,U.rule,U.frame=mid,right,rule,frame
 U.art,U.cover,U.landscape,U.corners=art,cover,landscape,corners
 U.icon,U.button,U.tabs,U.pager=icon,button,tabs,pager
 
-local titles={maps="Battlegrounds",history="Match library",match="Battle report",records="Progress",
-    gear="Rewards",quests="Weekly quests",world="World PvP",settings="Settings",designs="Interfaces",characters="Characters"}
 local function sidebar(c,v)
     local p=v.page
     c:rect(0,0,208,v.h,"nav",-8)
     c:rect(207,0,1,v.h,"line",-7)
-    local title=p=="history" and v.view.saved and "Bookmarks" or v.scope=="favorites" and "Wishlist" or titles[p]
     c:art("Tile",19,17,30,30,"primary",-3)
     c:icon("Play",27,24,16,"white")
-    fit(c,60,title and 7 or 0,137,title and 26 or 63,"Forever PvP",19)
-    c:hit(12,6,42,50,function() v.go("home") end,"Open Now")
-    c:hit(54,6,142,title and 27 or 50,function() v.go("home") end,"Open Now")
-    if title then
-        c:icon("Left",59,39,12,"sub")
-        fit(c,76,34,120,22,title,13,"sub")
-        c:hit(54,33,142,26,v.back,"Back to previous view")
-    end
+    fit(c,60,0,137,63,"Forever PvP",19)
+    c:hit(12,6,184,50,function() v.go("home") end,"Open Now")
     local y=74
     local function section(label)
         c:label(24,y,164,22,label,12,"dim")
@@ -384,15 +375,14 @@ end
 
 local function header(c,v)
     c:rect(208,0,v.w-208,63,"card",-8)
-    for _,x in ipairs({420,524,780,992,1155}) do c:rect(x,12,1,40,"track") end
+    for _,x in ipairs({420,524,780,992,1196}) do c:rect(x,12,1,40,"track") end
     rankSummary(c,v)
     balances(c,v)
     questSummary(c,v)
-    icon(c,996,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
-    fit(c,1027,15,79,34,v.periods[v.period],15,nil,"CENTER")
-    icon(c,1106,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
-    icon(c,1174,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")
-    icon(c,1221,16,"BattleHUD",function() v.go("designs") end,"Change interface")
+    icon(c,1005,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
+    fit(c,1036,15,116,34,v.periods[v.period],15,nil,"CENTER")
+    icon(c,1152,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
+    icon(c,1219,16,"MoveCursor",function() v.edit(1) end,"Edit HUD")
     icon(c,1275,16,"Close",v.close,"Close")
     rule(c,208,63,v.w-208)
 end
