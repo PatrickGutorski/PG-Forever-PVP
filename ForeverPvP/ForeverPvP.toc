@@ -7,6 +7,12 @@ Engine.lua
 Buffs.lua
 Rewards.lua
 Widgets.lua
+StudioDark\Dark.lua
+StudioDark\Studio.lua
+StudioDark\Now.lua
+StudioDark\Library.lua
+StudioDark\Tools.lua
+StudioDark\Panels.lua
 Designs.lua
 ItemIndicators.lua
 Pings.lua

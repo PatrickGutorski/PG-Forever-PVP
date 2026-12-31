@@ -3448,7 +3448,6 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     elseif cmd=="ui" then
         local key=input:match("^ui%s+(%S+)")
         if not key then
-            if #P.designs==1 then print("Forever PvP • Enable an optional Forever PvP interface in the AddOns list."); return end
             for _,design in ipairs(P.designs) do
                 print("Forever PvP • /fpvp ui "..design.key.."   "..(design.displayTitle or design.title))
             end

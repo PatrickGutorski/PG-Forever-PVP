@@ -92,6 +92,7 @@ local row={guid="ID",faction=1,honorGained=secret,damageDone=secret,name="Player
 C_PvP={GetScoreInfoByPlayerGuid=const(row),GetScoreInfo=function(i) if i==1 then return row end end}
 C_Item={}
 for file in io.lines("ForeverPvP/ForeverPvP.toc") do
+    file=file:gsub("\\","/")
     if file:match("%.lua$") then assert(loadfile("ForeverPvP/"..file))("ForeverPvP",P) end
 end
 -- Check the actual text rectangles emitted by each page and HUD state.
@@ -140,7 +141,7 @@ do
     local active={matches={},favorites={},log={{kind="Honor"}}}
     local match={map="Arathi Basin",events={{text="Flag returned"}}}
     local alt={matches={match},encounters={{result="Victory"}},ledger={{kind="honor"}},log={{kind="Death"}}}
-    ForeverPvPDB={version=1,characters={["Player-Realm"]=active,Alt=alt},settings={}}
+    ForeverPvPDB={version=1,characters={["Player-Realm"]=active,Alt=alt},settings={design="original"}}
     local post,poll
     local oldTicker=C_Timer.NewTicker
     C_Timer.NewTicker=function(delay,fn) if delay==.2 then poll=fn end end
@@ -153,6 +154,7 @@ do
     local registered={}
     function widget:RegisterEvent(name) registered[name]=true end
     event("PLAYER_LOGIN")
+    assert(not P.design and P.cfg.design=="original")
     widget.RegisterEvent=nil
     assert(registered.NAME_PLATE_UNIT_ADDED and registered.CHAT_MSG_PING)
     assert(not registered.UNIT_PING_PIN_ADDED and not registered.UNIT_PING_PIN_REMOVED)

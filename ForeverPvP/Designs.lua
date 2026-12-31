@@ -1,23 +1,16 @@
 local _,P=...
 local UI=P.UI
--- Studio Dark registers its renderer before login. The core owns saved settings.
 local original={title="Original",key="original",icon="Overview",caption="Classic overview"}
-local choices,byKey={original},{original=original}
-P.designs=choices
-
-function ForeverPvP_RegisterDesign(name,design)
-    -- Ignore retired folders that may still be enabled after an update.
-    if name~="ForeverPvP_StudioDark" or byKey.studiodark or P.window then return end
-    for _,field in ipairs({"draw","hudBackdrop","editor","teams"}) do
-        if type(design[field])~="function" then
-            print(name.." • Incomplete interface. Update all folders from the same download.")
-            return
-        end
-    end
-    design.key="studiodark"
-    byKey[design.key]=design
-    choices[#choices+1]=design
+local studio=P.studio
+if not (studio and studio.draw and studio.hudBackdrop and studio.editor and studio.teams) then
+    print("Forever PvP • Studio Dark is incomplete. Reinstall the entire ForeverPvP folder.")
+    studio=nil
 end
+local byKey={original=original,studiodark=studio}
+P.designs={original,studio}
+
+-- Older standalone interface folders may still load after the bundled UI.
+function ForeverPvP_RegisterDesign() end
 
 local backgrounds={}
 function P.background(texture,key)
@@ -35,14 +28,8 @@ local function activate(choice)
     end
 end
 function P.initDesign()
-    if #choices==1 then return end
-    if P.cfg.design=="studio" then P.cfg.design="studiodark" end
-    local selected=byKey[P.cfg.design]
-    if not selected then
-        selected=not P.cfg.design and #choices==2 and choices[2] or original
-        if selected==original then print("Forever PvP • Type /fpvp ui to try the installed designs.") end
-    end
-    activate(selected)
+    if not P.cfg.design or P.cfg.design=="studio" then P.cfg.design="studiodark" end
+    activate(byKey[P.cfg.design] or original)
 end
 function P.selectDesign(key)
     local choice=byKey[key:lower()]

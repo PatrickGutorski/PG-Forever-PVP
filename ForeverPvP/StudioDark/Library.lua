@@ -1,4 +1,5 @@
-local _,D=...
+local _,P=...
+local D=P.studio
 local U,pages=D.ui,D.pages
 local mid,right,icon,button,tabs=U.mid,U.right,U.icon,U.button,U.tabs
 local frame,rule,cover,save=U.frame,U.rule,U.cover,U.save

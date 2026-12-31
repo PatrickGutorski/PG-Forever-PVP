@@ -1,4 +1,6 @@
-local addon,D=...
+local _,P=...
+local D={key="studiodark"}
+P.studio=D
 D.title,D.displayTitle,D.caption,D.icon="StudioDark","Studio Dark","Original game fonts","Play"
 -- Leave the font unset to follow Original, including localized client fonts.
 D.width,D.height=1328,778

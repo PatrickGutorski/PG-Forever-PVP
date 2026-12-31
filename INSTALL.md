@@ -5,7 +5,7 @@ Forever PvP targets World of Warcraft Forever 1.60.1.
 ## Download and install
 
 1. Open the [repository](https://github.com/PatrickGutorski/WoWForeverPvPAddon), select **Code → Download ZIP**, and extract the download.
-2. Find the `ForeverPvP` folder inside the extracted project. Alternatively, extract the included `ForeverPvP.zip` and use its `ForeverPvP` folder.
+2. Find the `ForeverPvP` folder inside the extracted project. It includes the `StudioDark` subfolder. The separate `ForeverPvP.zip` is from the last release.
 3. Copy that folder into your Forever client's `Interface/AddOns` directory. Create `Interface` and `AddOns` if needed.
 4. Confirm this layout:
 
@@ -13,6 +13,7 @@ Forever PvP targets World of Warcraft Forever 1.60.1.
    <Forever client>/Interface/AddOns/ForeverPvP/ForeverPvP.toc
    <Forever client>/Interface/AddOns/ForeverPvP/Engine.lua
    <Forever client>/Interface/AddOns/ForeverPvP/Media/
+   <Forever client>/Interface/AddOns/ForeverPvP/StudioDark/
    ```
 
 5. Restart the client. At character selection, select **AddOns** and enable **Forever PvP**.
@@ -20,20 +21,11 @@ Forever PvP targets World of Warcraft Forever 1.60.1.
 
 Copy the entire addon folder, including all media files. Development files such as `design`, `previews`, and `test.lua` are not required. No other addon is required.
 
-## Optional interface designs
+## Interface designs
 
-1. Download **main** from the [project](https://github.com/PatrickGutorski/WoWForeverPvPAddon) using **Code → Download ZIP**. The release archive contains the previous standalone addon.
-2. Copy the full folders for your chosen interface from the same download into `Interface/AddOns`. Keep them side by side and update them together.
+Studio Dark opens by default on a fresh install. Both interfaces are included in the single `ForeverPvP` folder. Finish any HUD edits and switch outside combat with `/fpvp ui original` or `/fpvp ui studiodark`.
 
-   | Interface | Required folders |
-   |---|---|
-   | Original | `ForeverPvP` |
-   | Studio Dark | `ForeverPvP`, `ForeverPvP_StudioDark` |
-
-3. If upgrading from the light theme, remove the old `ForeverPvP_Studio` folder. Restart the client and enable the required addons at character selection.
-4. Type `/fpvp ui studiodark` or `/fpvp ui original` outside combat. Changes apply immediately. Finish any open HUD edits first.
-
-The addon remembers your choice. Studio Dark opens automatically on first use when installed and enabled. A saved light theme selection switches to Studio Dark. If the optional addon is unavailable, the core opens Original. Use `/fpvp ui original` to return to Original or `/fpvp ui studiodark` to open Studio Dark.
+The addon remembers your choice. Updates preserve an explicit Original selection and migrate the retired light theme to Studio Dark. Older standalone `ForeverPvP_Studio` and `ForeverPvP_StudioDark` folders can be disabled or removed after updating.
 
 ## Updating and saved data
 

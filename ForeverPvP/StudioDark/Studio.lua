@@ -1,8 +1,9 @@
-local addon,D=...
+local addon,P=...
+local D=P.studio
 local U,pages={},{}
 D.ui,D.pages=U,pages
 local floor,min,max=math.floor,math.min,math.max
-local media="Interface\\AddOns\\"..addon.."\\"
+local media="Interface\\AddOns\\"..addon.."\\StudioDark\\"
 local function mid(c,x,y,w,h,t,size,color)
     return c:label(x,y,w,h,t,size or 15,color,"CENTER")
 end

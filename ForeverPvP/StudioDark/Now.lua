@@ -1,4 +1,5 @@
-local _,D=...
+local _,P=...
+local D=P.studio
 local U,pages=D.ui,D.pages
 local right,mid,rule,frame,button=U.right,U.mid,U.rule,U.frame,U.button
 local min,floor=math.min,math.floor

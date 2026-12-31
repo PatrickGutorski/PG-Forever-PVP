@@ -20,7 +20,7 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 ## Interface designs
 
-With the [optional addon installed](INSTALL.md#optional-interface-designs), type `/fpvp ui` to list the available commands. Switch outside combat with one of the commands below. Changes apply immediately and the addon remembers your choice.
+Studio Dark opens by default on a fresh install. Both [interfaces](INSTALL.md#interface-designs) are included in the ForeverPvP folder. Type `/fpvp ui` to list the available commands. Switch outside combat with one of the commands below. Changes apply immediately and the addon remembers your choice.
 
 | Command | What to try |
 |---|---|
@@ -28,7 +28,7 @@ With the [optional addon installed](INSTALL.md#optional-interface-designs), type
 | `/fpvp ui studiodark` | On **Now**, select a battleground to feature its artwork, stats and recent matches. Browse the match list in **Library** or open **Bookmarks** for saved reports. |
 All designs read the same characters, sessions, rewards and scoreboards. Changes to favorites, marked enemies, tracked areas and panel positions carry across designs. A single core handles tracking, calculations, secure targeting, the callout wheel and text export. Open `/fpvp edit` to preview all four battlegrounds without joining a queue. Type a precise value by clicking a numeric field, or hold Shift while adjusting it to move in steps of ten. **Cancel** discards your layout edits.
 
-**Studio Dark** requires the core and `ForeverPvP_StudioDark`. It uses Original’s fonts, battle HUD, alerts and threat tracker. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Outside a capital, **Field report** summarizes up to five recent matches in the selected period. Once you play this session, **Session recap** uses all matches in the session. Select a highlight to open its battle report.
+**Studio Dark** uses Original’s fonts, battle HUD, alerts and threat tracker. **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Outside a capital, **Field report** summarizes up to five recent matches in the selected period. Once you play this session, **Session recap** uses all matches in the session. Select a highlight to open its battle report.
 
 In a capital, **Plan your loadout** shows wishlist costs, currency shortages and unmet rank or reputation requirements. Hover over the totals for the breakdown by battleground. **Ready to buy** prioritizes known item-level upgrades among affordable, unlocked rank rewards you do not own.
 

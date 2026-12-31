@@ -20,19 +20,11 @@ local specific=...
 assert(not specific or specific=="StudioDark")
 local model,editor,teams
 do
-    local name="ForeverPvP_StudioDark"
-    local folder=name.."/"
-    local namespace={}
-    local dependency
+    -- The core manifest alone must load Studio. Old folders cannot replace it.
+    local design=P.studio
     ForeverPvP_RegisterDesign("ForeverPvP_Studio",{})
-    assert(#P.designs==1)
-    for line in io.lines(folder..name..".toc") do
-        if line=="## Dependencies: ForeverPvP" then dependency=true end
-        assert(not line:find("SavedVariables"),"The core owns all saves")
-        if line:match("%.lua$") then assert(loadfile(folder..line))(name,namespace) end
-    end
-    local design=P.designs[2]
-    assert(dependency and #P.designs==2 and design.title=="StudioDark")
+    ForeverPvP_RegisterDesign("ForeverPvP_StudioDark",{})
+    assert(#P.designs==2 and P.designs[2]==design and design.title=="StudioDark")
     local draw,roster,placement=design.draw,design.teams,design.editor
     function design.teams(c,v) teams=v; roster(c,v) end
     function design.editor(c,v) editor=v; placement(c,v) end
@@ -40,10 +32,15 @@ do
 end
 local character={matches={},favorites={}}
 local alt={displayName="Offline",team=0,matches={},favorites={},rank=14}
-ForeverPvPDB={version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design=specific and "studiodark" or "studio"}}
+ForeverPvPDB=specific and {version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design="studio"}} or nil
 local tickers=0
 C_Timer.NewTicker=function(delay,fn) if fn==P.tick then tickers=tickers+1 end end
 event("PLAYER_LOGIN")
+if not specific then
+    assert(P.design==P.studio and P.cfg.design=="studiodark")
+    character=P.d
+    P.db.characters.Alt=alt
+end
 assert(tickers==1 and P.d==character)
 for _,f in ipairs(P.layout.frames) do
     function f:GetWidth() return self.width end

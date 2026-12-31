@@ -1,4 +1,5 @@
-local addon,D=...
+local _,P=...
+local D=P.studio
 local U=D.ui
 local mid,right,icon,button,rule=U.mid,U.right,U.icon,U.button,U.rule
 local floor,fit=math.floor,U.fit
@@ -74,5 +75,3 @@ function D.editor(c,v)
     button(c,264,416,106,"Cancel",v.cancel)
     button(c,383,416,110,"Save",v.save,true)
 end
-if ForeverPvP_RegisterDesign then ForeverPvP_RegisterDesign(addon,D)
-else print(addon.." requires the matching Forever PvP core.") end
