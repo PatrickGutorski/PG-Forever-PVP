@@ -410,7 +410,7 @@ end
 local function wishlistSummary(v,favorites,preview)
     local catalog=I.catalog
     local totals=P.rewards.favoriteTotals(v.d,favorites)
-    v.favoriteCost=#favorites.." saved   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
+    v.favoriteCost=#favorites..(preview and " wishlisted" or " saved").."   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
     if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
     local gaps={}
     local function need(title,n,balance)

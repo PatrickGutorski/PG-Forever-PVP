@@ -711,6 +711,7 @@ local function checkStudio()
     character.favorites={272694,18241}
     character.gearPrices={[272694]={honor=character.honor+725,marks=0}}
     P.refresh()
+    assert(model.favoriteCost:find("^2 wishlisted") and labelFor(model.favoriteCost))
     assert(model.favoriteNeed:find("725 honor",1,true))
     assert(model.favoriteTip:find("Requires Rank 11",1,true))
     character.gearPrices[272694].honor=100
