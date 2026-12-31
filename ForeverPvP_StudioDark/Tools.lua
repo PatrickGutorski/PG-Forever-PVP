@@ -144,7 +144,7 @@ function pages.gear(c,v)
         U.itemCost(c,888,y+2,edge-888,item)
         c:hit(522,y,edge-522,U.itemRowHeight,nil,item.tip)
         for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
-        icon(c,1265,y+6,item.saved and "Check" or "Plus",item.favorite,item.saved and "Remove from wishlist" or "Add to wishlist",item.saved and "accent" or "sub")
+        U.wishlistButton(c,1265,y+6,item,"sub")
     end
     if b<a then
         U.empty(c,491,378,801,"No items in this view",wishlist and "Change the filters or save items using the plus button." or "Change or reset your filters.")

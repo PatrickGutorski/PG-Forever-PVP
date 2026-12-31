@@ -83,7 +83,7 @@ function modes.city(c,v)
             c.fitHudText(c:label(1045,y+3,196,23,item.name,15),15)
             U.itemCost(c,1045,y+26,196,item,true)
             c:hit(1041,y,202,52,nil,item.tip)
-            U.icon(c,1249,y+10,item.saved and "Check" or "Plus",item.favorite,"Toggle wishlist","accent")
+            U.wishlistButton(c,1249,y+10,item,"accent")
             count=count+1
             if count==3 then break end
         end

@@ -89,6 +89,13 @@ local function icon(c,x,y,file,fn,tip,color)
     c:icon(file,x+8,y+8,15,color or (fn and "sub" or "inactive"))
     if fn then c:hit(x,y,31,31,fn,tip) end
 end
+function U.wishlistButton(c,x,y,item,addColor)
+    if item.saved then
+        icon(c,x,y,"Minus",item.favorite,"Remove from wishlist","red")
+    else
+        icon(c,x,y,"Plus",item.favorite,"Add to wishlist",addColor)
+    end
+end
 local function button(c,x,y,w,t,fn,primary,tip,h)
     h=h or 34
     if primary then c:card(x,y,w,h,"primary",-2)

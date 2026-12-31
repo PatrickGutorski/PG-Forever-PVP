@@ -907,14 +907,16 @@ local function checkMarkCosts()
         assert(item.owned)
         labelFor(P.UI.ownedLabel.." • "..item.requirement..(item.gain and "   •   "..item.gain or ""))
         local tex=P.window.ui.pools.tex
-        local gearBorder=false
+        local gearBorder,remove=false,false
         for i=1,tex.used do
             local t=tex[i]
+            if t.x>1265 and -t.y>=188 and -t.y<231 and t.texturePath:match("Minus%.tga$") then remove=true end
             if t.x==488 and -t.y==193 and t.texturePath:match("Tile%.tga$") then gearBorder=true end
             if t.x>=1040 and t.x<1170 and -t.y>=188 and -t.y<231 then
                 assert(not t.texturePath:match("Tile%.tga$"),"unexpected mark border")
             end
         end
+        assert(remove,"missing wishlist removal icon")
         assert(gearBorder,"missing equipment quality border")
         assert(labelFor("-7",1040).y==labelFor("-4",1040).y)
     end
