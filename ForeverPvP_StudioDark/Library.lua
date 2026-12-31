@@ -72,14 +72,22 @@ local function open(v,rows,i)
         v.match(rows[i],v.focus,{sequence=rows,at=i,saved=v.view.saved})
     end
 end
+local function statHeading(c,x,y,width,key,title)
+    local w=width-22
+    local label=fit(c,x+22,y,w,34,title,13,"sub","RIGHT")
+    local left=x+w-math.min(w,math.ceil(label:GetStringWidth()))
+    c:icon(c.statIcons[key],left,y+10,14,c.statColors[key])
+end
 local function list(c,v,rows,a,b)
     c:rect(236,150,1064,34,"nav")
     c:label(249,150,208,34,"Battleground",13,"dim")
     c:label(479,150,89,34,"ID",13,"dim")
     mid(c,576,150,73,34,"Result",13,"dim")
-    for _,col in ipairs({{780,"Final blows"},{915,"Honor"},{1019,"RP"},{1109,"Duration"},{1247,"Played"}}) do
-        right(c,col[1]-86,150,86,34,col[2],13,"dim")
-    end
+    statHeading(c,671,150,109,"killingBlows","Final blows")
+    statHeading(c,788,150,127,"honorGained","Honor")
+    statHeading(c,921,150,98,"rp","RP")
+    right(c,1027,150,82,34,"Duration",13,"dim")
+    right(c,1124,150,123,34,"Played",13,"dim")
     for i=a,b do U.row(c,v,184+(i-a)*43,rows[i],open(v,rows,i)) end
 end
 
@@ -128,10 +136,7 @@ local function roster(c,v)
                 local value=r[key]
                 fit(c,x,y,col[3],h,v.digits(value),size,value==nil and "dim" or c.statColors[key],"RIGHT")
             else
-                local w=col[3]-22
-                local label=fit(c,x+22,y,w,h,col[2],size,"sub","RIGHT")
-                local left=x+w-math.min(w,math.ceil(label:GetStringWidth()))
-                c:icon(c.statIcons[key],left,y+10,14,c.statColors[key])
+                statHeading(c,x,y,col[3],key,col[2])
             end
             x=x+col[3]
         end

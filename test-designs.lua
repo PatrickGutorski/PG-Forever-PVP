@@ -464,12 +464,20 @@ local function checkMatchRow()
         end
     end
     assert(not next(expected))
+    local headers={"killingBlows","honorGained","rp"}
+    local count=0
     for i=1,pools.tex.used do
         local t=pools.tex[i]
+        if t.x>=665 and t.x<1020 and -t.y>=150 and -t.y<184 and model.page=="history" then
+            count=count+1
+            local key=headers[count]
+            assert(t.texturePath:find(P.UI.statIcons[key]..".tga",1,true) and t.tint==P.UI.statColors[key])
+        end
         if t.x>=665 and t.x<1020 and t.y<row.y and t.y>row.y-row.height then
             assert(not t.texturePath:match("Battle%.tga$") and not t.texturePath:match("Honor%.tga$") and not t.texturePath:match("Ranks%.tga$"))
         end
     end
+    if model.page=="history" then assert(count==#headers) end
 end
 local function checkStudio()
     local s=model.s
@@ -513,6 +521,7 @@ local function checkStudio()
     assert(character.matches[23].bookmarked)
     click(82,163)
     assert(model.page=="history" and model.view.saved)
+    checkMatchRow()
     click(650,99)
     selectFilter("Warsong Gulch","All battlegrounds")
     click(1058,94)
