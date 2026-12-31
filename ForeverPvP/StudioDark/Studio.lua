@@ -273,7 +273,7 @@ local function sidebar(c,v)
         y=y+39
     end
     section("OVERVIEW")
-    item("Now","Overview",function() v.go("home") end,p=="home")
+    item("Now","Overview",function() v.go("home") end,p=="home" or p=="records")
     item("Battlegrounds","Maps",function() v.map() end,p=="maps")
     item("World PvP","Players",function() v.world(1) end,p=="world")
 
@@ -285,7 +285,6 @@ local function sidebar(c,v)
 
     y=y+18
     section("GOALS")
-    item("Progress","Ranks",function() v.records() end,p=="records")
     item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
 
     y=y+18

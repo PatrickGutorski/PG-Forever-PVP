@@ -96,7 +96,7 @@ local function contains(text)
     return not screen.query or screen.query=="" or text:lower():find(screen.query:lower(),1,true)
 end
 
-local names={"Final blows","Honor kills","Damage","Healing","Honor"}
+local names={"Killing blows","Honor kills","Damage","Healing","Honor"}
 local function records(v,s)
     local result={}
     for i,key in ipairs(A.records) do
@@ -117,8 +117,8 @@ local function maps(v)
     local s=v.s
     v.bests=records(v,s)
     local ratio=s.d>0 and fmt("%.2f",s.k/s.d) or "—"
-    v.performanceTip=s.played.." complete scoreboards|n"..v.digits(s.k).." final blows • "..v.digits(s.hk)
-        .." honorable kills • "..v.digits(s.d).." deaths|n"..ratio.." final blows per death|n"
+    v.performanceTip=s.played.." complete scoreboards|n"..v.digits(s.k).." killing blows • "..v.digits(s.hk)
+        .." honorable kills • "..v.digits(s.d).." deaths|n"..ratio.." killing blows per death|n"
         ..s.timed.." battles with timed honor • "..s.rpN.." with timed RP|n"
         ..v.digits(s.repGained).." reputation earned"
 

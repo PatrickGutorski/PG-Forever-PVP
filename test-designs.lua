@@ -237,7 +237,7 @@ end
 
 local function checkLive(live,scene)
     -- The prior battleground's scoreboard must not leak into a new match.
-    local title=labelFor("Final blows")
+    local title=labelFor("Killing blows")
     assert(title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
     assert(not pcall(labelFor,"Rank points") and labelFor("Honor kills").y==title.y)
     assert(labelFor("Honor",1100).y==title.y)
@@ -342,18 +342,24 @@ local function checkCards(compare)
     for i,e in ipairs(model.maps) do
         local x=236+(i-1)*270
         checkCardArt(x,compare)
-        local function expect(text)
+        local function expect(text,column)
             for j=1,labels.used do
                 local l=labels[j]
-                if l.x>=x and l.x<x+254 and -l.y>=(compare and 445 or 430) and -l.y<(compare and 588 or 582) and l.text==text then return l end
+                if (not column or l.x==column) and l.x>=x and l.x<x+254 and -l.y>=(compare and 445 or 430) and -l.y<(compare and 588 or 582) and l.text==text then return l end
             end
             error(e.name.." missing "..text)
         end
         if e.games>0 then
             local games,wins,rate=expect("Games"),expect("Wins"),expect("Win rate")
             assert(games.y==wins.y and wins.y==rate.y and games.x<wins.x and wins.x<rate.x)
-            assert(expect(model.digits(e.games)).y>games.y and expect(model.digits(e.wins)).y>wins.y)
-            assert(expect(e.rate).y>rate.y)
+            local function metric(header,value,key)
+                local cell=expect(value,header.x)
+                assert(cell.y>header.y and cell.width==header.width and cell.align=="CENTER")
+                assert(cell.rgb==P.UI.statColors[key])
+            end
+            metric(games,model.digits(e.games),"games")
+            metric(wins,model.digits(e.wins),"wins")
+            metric(rate,e.rate,"winRate")
         else expect("No games played") end
         local pace=compare and e.rates or e.summary
         if pace.hour then expect(model.digits(pace.hour).." honor/h") end
@@ -463,10 +469,47 @@ local function checkQuests()
     C_QuestLog=prior
     home()
 end
+-- Compare the visible heading (icon plus text) with the center of the
+-- actual data cell. Matching right edges alone can leave a short value off center.
+local function checkColumns(y,firstRow,left,right,keys)
+    local pools=P.window.ui.pools
+    local cells,icons={},{}
+    for i=1,pools.text.used do
+        local t=pools.text[i]
+        if -t.y==firstRow and t.x>=left and t.x<right then cells[#cells+1]=t end
+    end
+    for i=1,pools.tex.used do
+        local icon=pools.tex[i]
+        if icon.x>=left and icon.x<right and -icon.y>y and -icon.y<y+34 then icons[#icons+1]=icon end
+    end
+    assert(#cells==#keys and #icons==#keys)
+    for i,key in ipairs(keys) do
+        local cell,icon=cells[i],icons[i]
+        assert(icon.tint==P.UI.statColors[key])
+        assert(cell.align=="CENTER" and icon.texturePath:find(P.UI.statIcons[key]..".tga",1,true))
+        local label
+        for j=1,pools.text.used do
+            local t=pools.text[j]
+            if -t.y==y and t.x>=cell.x and t.x<cell.x+cell.width then label=t end
+        end
+        assert(label and label.align=="CENTER")
+        local start=icon.x+icon.width/2-label.font/2
+        local finish=label.x+(label.width+label:GetStringWidth())/2
+        assert(math.abs((start+finish)/2-(cell.x+cell.width/2))<.01,key)
+        if label.text=="KB" or label.text=="HK" then
+            local tip
+            for j=1,pools.hits.used do
+                local hit=pools.hits[j]
+                if -hit.y==y and hit.x==cell.x then tip=hit.tip end
+            end
+            assert(tip and tip:find(label.text=="KB" and "Killing blows" or "Honorable kills",1,true))
+        end
+    end
+end
 local function checkMatchRow()
     local row=labelFor("WG-23")
     local pools=P.window.ui.pools
-    local expected={[671]="killingBlows",[788]="honorGained",[921]="rp"}
+    local expected={[660]="killingBlows",[790]="honorGained",[920]="rp"}
     for i=1,pools.text.used do
         local t=pools.text[i]
         if t.y==row.y and expected[t.x] then
@@ -475,20 +518,15 @@ local function checkMatchRow()
         end
     end
     assert(not next(expected))
-    local headers={"killingBlows","honorGained","rp"}
-    local count=0
     for i=1,pools.tex.used do
         local t=pools.tex[i]
-        if t.x>=665 and t.x<1020 and -t.y>=150 and -t.y<184 and model.page=="history" then
-            count=count+1
-            local key=headers[count]
-            assert(t.texturePath:find(P.UI.statIcons[key]..".tga",1,true) and t.tint==P.UI.statColors[key])
-        end
-        if t.x>=665 and t.x<1020 and t.y<row.y and t.y>row.y-row.height then
+        if t.x>=660 and t.x<1020 and t.y<row.y and t.y>row.y-row.height then
             assert(not t.texturePath:match("Battle%.tga$") and not t.texturePath:match("Honor%.tga$") and not t.texturePath:match("Ranks%.tga$"))
         end
     end
-    if model.page=="history" then assert(count==#headers) end
+    if model.page=="history" then
+        checkColumns(150,184,660,1012,{"killingBlows","honorGained","rp"})
+    end
 end
 local function checkReports()
     local start=P.start
@@ -510,14 +548,15 @@ local function checkReports()
     P.start=start
     P.analytics.session()
     home()
-    clickNav("Progress")
+    assert(not pcall(navLabel,"Progress"))
+    click(535,285) -- View progress on the Field report
     labelFor("RANK PROGRESS")
     local function checkStat(title,x,key)
         local label=labelFor(title,x)
         local icons=P.window.ui.pools.tex
         for i=1,icons.used do
             local t=icons[i]
-            if t.x<label.x and label.x-t.x<27 and t.y<=label.y and t.y>label.y-label.height then
+            if t.x>=label.x-27 and t.x<label.x+label.width/2 and t.y<=label.y and t.y>label.y-label.height then
                 if t.texturePath:find(P.UI.statIcons[key]..".tga",1,true) and t.tint==P.UI.statColors[key] then return end
             end
         end
@@ -571,7 +610,7 @@ local function checkStudio()
     assert(not pcall(labelFor,"QUICK LAUNCH"))
     local bottom=63
     for _,group in ipairs({{"OVERVIEW","Now","Battlegrounds","World PvP"},{"MATCHES","Library","Bookmarks"},
-        {"GOALS","Progress","Weekly quests"},{"GEAR","Rewards","Wishlist"}}) do
+        {"GOALS","Weekly quests"},{"GEAR","Rewards","Wishlist"}}) do
         local heading=labelFor(group[1])
         assert(heading.x<208 and -heading.y>bottom)
         bottom=-heading.y+heading.height
@@ -618,6 +657,7 @@ local function checkStudio()
     click(805,205)
     assert(model.m==character.matches[23] and #model.view.sequence==23)
     assert(labelFor("Player").y==labelFor("Healing").y)
+    checkColumns(316,350,442,962,{"killingBlows","honorableKills","deaths","damageDone","healingDone","honorGained"})
     assert(labelFor("Damage").width>labelFor("KB").width)
     assert(labelFor("8,888",442).rgb==P.UI.statColors.damageDone)
     assert(labelFor("2,311",442).rgb==P.UI.statColors.healingDone)
@@ -718,7 +758,10 @@ local function checkStudio()
     assert(model.context.kind=="queue" and model.context.map.scene=="Basin")
     assert(labelFor("Weekly quests").width>=130)
     local waited,estimate=labelFor("00:44"),labelFor("04:46")
-    assert(waited.x==labelFor("Waited").x and estimate.x==labelFor("Estimate").x)
+    for title,value in pairs({Waited=waited,Estimate=estimate}) do
+        local header=labelFor(title)
+        assert(value.x==header.x and value.width==header.width and header.align=="CENTER" and value.align==header.align)
+    end
     assert(waited.y==estimate.y and -waited.y+waited.height<=-labelFor("Battlegrounds",208).y)
     click(365,285)
     assert(model.m==character.matches[22])
@@ -1183,6 +1226,7 @@ local function checkStudioUI()
     local item=model.items[1]
     assert(#model.items>12)
     local first=labelFor(item.name)
+    assert(first.x==labelFor("Item").x)
     assert(first.font==14 and first.y-labelFor(model.items[12].name).y==11*43)
     P.interface.scroll(-1)
     assert(labelFor(model.items[13].name).y==-190)

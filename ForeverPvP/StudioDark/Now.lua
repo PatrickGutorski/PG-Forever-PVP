@@ -66,7 +66,7 @@ function modes.field(c,v)
     if not ctx.session and m then tag=tag.."    /    LAST "..s.n..(s.n==1 and " MATCH" or " MATCHES") end
     local score=s.w..(s.w==1 and " win" or " wins").."     /     "..s.l..(s.l==1 and " loss" or " losses")
     score=score..(s.winPct and "     •     "..s.rate.." win rate" or "     •     No results yet")
-    local combat=v.digits(s.k).." final blows     •     "..v.digits(s.hk).." honor kills"
+    local combat=v.digits(s.k).." killing blows     •     "..v.digits(s.hk).." honor kills"
     banner(c,nil,tag,first and "Ready for battle" or ctx.session and "Session recap" or "Field report",
         first and "Explore your battlegrounds" or m and score or "No matches in this period",
         first and "Your first completed match starts the library." or not m and "Choose another period to see recent results."
@@ -83,7 +83,7 @@ function modes.field(c,v)
         local tint=c.statColors[best.key]
         rule(c,998,y,280)
         c:icon(c.statIcons[best.key],999,y+21,17,tint)
-        c:label(1028,y+6,150,24,"Most "..best.label:lower(),14,"sub")
+        U.fit(c,1028,y+6,150,24,"Most "..best.label:lower(),14,"sub")
         U.fit(c,1028,y+30,245,23,match and match.map or "No data",14,"dim")
         U.fit(c,1180,y+6,98,24,best.value,17,tint,"RIGHT")
         if match then c:hit(990,y,297,61,function() v.match(match) end,v.stamp(match.ended).."  •  Open report") end
@@ -127,23 +127,25 @@ function modes.queue(c,v)
         "Edit HUD",function() v.edit(1) end)
     frame(c,977,84,323,bannerHeight)
     c:label(998,96,280,33,"Active queues",19)
-    c:label(998,132,144,24,"Battleground",13,"dim")
-    right(c,1144,132,63,24,"Waited",13,"dim")
-    right(c,1210,132,69,24,"Estimate",13,"dim")
+    local function queueRow(y,h,item)
+        local size=item and 14 or 13
+        U.fit(c,998,y,144,h,item and item.map or "Battleground",item and 15 or 13,item and "text" or "dim")
+        if item and item.ready then
+            local top=y+floor((h-24)/2)
+            c:card(1211,top,68,24,"winFill")
+            mid(c,1211,top,68,24,"Ready",14,"mint")
+        else
+            U.fit(c,1144,y,63,h,item and v.clock(item.wait) or "Waited",size,item and "text" or "dim","CENTER")
+            U.fit(c,1211,y,68,h,item and v.clock(item.estimate) or "Estimate",size,item and "sub" or "dim","CENTER")
+        end
+    end
+    queueRow(132,24)
     local height=#ctx.queues>3 and 40 or 50
     for i,item in ipairs(ctx.queues) do
         if i>4 then break end
         local y=160+(i-1)*height
         rule(c,998,y,281)
-        c.fitHudText(c:label(998,y,144,height,item.map,15),15)
-        if item.ready then
-            local top=y+floor((height-24)/2)
-            c:card(1211,top,68,24,"winFill")
-            mid(c,1211,top,68,24,"Ready",14,"mint")
-        else
-            c.fitHudText(right(c,1144,y,63,height,v.clock(item.wait),14),14)
-            c.fitHudText(right(c,1210,y,69,height,v.clock(item.estimate),14,"sub"),14)
-        end
+        queueRow(y,height,item)
         c:hit(990,y,293,height,function() v.map(U.map(v,item)) end,"Map details")
     end
 end
@@ -300,7 +302,7 @@ local function live(c,v)
         c:compactStatTitle(x,249,w,key,title,nil,13)
     end
     for i,s in ipairs(ctx.stats) do
-        stat(i,s.key,i==1 and "Final blows" or i==2 and "Honor kills" or s.label,s.value,s.paint)
+        stat(i,s.key,i==1 and "Killing blows" or i==2 and "Honor kills" or s.label,s.value,s.paint)
     end
     stat(6,"honorGained","Honor",v.digits(ctx.honor))
     c:hit(236,208,edge(5)-236,76,nil,"Personal scoreboard • A dash means WoW has not supplied a displayable value.")
@@ -328,9 +330,9 @@ function U.mapStats(c,v,e,x,y,pace)
     if e.games>0 then
         c:rect(x+88,y+70,1,36,"line")
         c:rect(x+166,y+70,1,36,"line")
-        stat(11,"Games",v.digits(e.games))
-        stat(89,"Wins",v.digits(e.wins))
-        stat(167,"Win rate",e.rate,"mint")
+        stat(11,"Games",v.digits(e.games),c.statColors.games)
+        stat(89,"Wins",v.digits(e.wins),c.statColors.wins)
+        stat(167,"Win rate",e.rate,c.statColors.winRate)
     else
         mid(c,x,y+66,254,44,"No games played",14,"dim")
     end

@@ -88,7 +88,7 @@ local function matchStats(c,y,m,value,small)
         c:label(x,y+1,third,22,count,style.score,tint,"CENTER")
         c:label(x,y+23,third,17,label,style.detail,"sub","CENTER")
     end
-    stat(0,"Final blows",value(m.killingBlows,"killingBlows"),statColors.killingBlows)
+    stat(0,"Killing blows",value(m.killingBlows,"killingBlows"),statColors.killingBlows)
     stat(1,"Honor kills",value(m.honorableKills,"honorableKills"),statColors.honorableKills)
     stat(2,"Deaths",value(m.deaths,"deaths"),statColors.deaths)
     c:hit(style.inset+third,y,third,cardHeight,nil,"Honorable kills include shared credit.")

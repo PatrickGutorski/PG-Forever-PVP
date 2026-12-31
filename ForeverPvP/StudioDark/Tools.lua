@@ -56,8 +56,8 @@ local function details(c,v,e)
         {"wins","Wins",stats.wins},{"losses","Losses",stats.losses},
         {"honorGained","Honor / hour",v.digits(pace.hour)},{"rp","RP / hour",v.digits(pace.rpHour)}}) do
         local x,y=960+(i-1)%2*180,171+floor((i-1)/2)*74
-        U.statLabel(c,x,y,140,22,k[1],k[2])
-        fit(c,x,y+22,140,32,k[3],21,k[3]=="—" and "dim" or c.statColors[k[1]])
+        c:compactStatTitle(x,y,140,k[1],k[2],nil,14,22)
+        fit(c,x,y+22,140,32,k[3],21,k[3]=="—" and "dim" or c.statColors[k[1]],"CENTER")
     end
     c:label(236,402,688,48,"Personal bests",20)
     for i,b in ipairs(e and e.bests or v.bests) do
@@ -81,7 +81,7 @@ local function details(c,v,e)
         end)
         if v.view.activityTab~=2 then return standings(c,v) end
     end
-    for i,p in ipairs({{"games","Matches",s.n},{"killingBlows","Final blows",s.k},{"honorableKills","Honor kills",s.hk},
+    for i,p in ipairs({{"games","Matches",s.n},{"killingBlows","Killing blows",s.k},{"honorableKills","Honor kills",s.hk},
         {"deaths","Deaths",s.d},{"queue","Average queue",v.clock(s.q>0 and s.wait/s.q)},
         {"repGained","Reputation",v.digits(s.repGained)},{"rp","Weekly RP",v.weekly or "—"}}) do
         local y=450+(i-1)*43
@@ -158,7 +158,7 @@ function pages.gear(c,v)
         U.dropdown(c,v,236,y+26,212,f.options,f.selected,f.choose)
     end
     c:rect(468,150,1,548,"line")
-    c:label(488,150,344,34,"Item",13,"dim")
+    c:label(532,150,340,34,"Item",13,"dim")
     c:label(888,150,146,34,"Cost",13,"dim")
     c:label(1040,150,130,34,"Marks",13,"dim")
     right(c,1180,150,110,34,#v.items==1 and "1 item" or #v.items.." items",13,"dim")

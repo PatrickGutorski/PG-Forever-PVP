@@ -539,7 +539,7 @@ do
         assert(shown("Result") and shown("Duration") and shown("Win") and shown("02:00"))
         assert(buttons.Result.y==-81 and buttons.Duration.y==buttons.Result.y)
         assert(buttons.Win.y==buttons.Result.y and buttons["02:00"].y==buttons.Duration.y)
-        assert((not not shown("Final blows"))==(v==3))
+        assert((not not shown("Killing blows"))==(v==3))
         assert(P.hud.h==(v==1 and 115 or 207))
     end
     P.view=mode
@@ -781,7 +781,7 @@ do
     end
     assert(marks==4)
 end
-assert(P.hud.h==122 and shown("Enter now") and not shown("Final blows") and not shown("0W   0L    —") and not shown("0W   1L    0%"))
+assert(P.hud.h==122 and shown("Enter now") and not shown("Killing blows") and not shown("0W   0L    —") and not shown("0W   1L    0%"))
 assert(shown("+600") and shown("1,200/h") and shown("+100") and shown("200/h"))
 assert(buttons["Enter now"].x+buttons["Enter now"].width==buttons["200/h"].x+buttons["200/h"].width)
 do
@@ -2116,7 +2116,7 @@ do
                 end
             end
             if i>=11 then
-                assert(sampleShown("Healing") and sampleShown("Damage") and sampleShown("Deaths") and sampleShown("Final blows"))
+                assert(sampleShown("Healing") and sampleShown("Damage") and sampleShown("Deaths") and sampleShown("Killing blows"))
                 local damage,healing=buttons["124,820"],buttons["12,460"]
                 assert(damage.font==16 and healing.font==16 and damage.y==healing.y)
                 assert(buttons["8"].rgb=="ff994d")

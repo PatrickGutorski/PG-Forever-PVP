@@ -26,7 +26,7 @@ Forever PvP includes one interface, Studio Dark. Open it with the minimap helmet
 
 In a capital, **Plan your loadout** shows wishlist costs, currency shortages and unmet rank or reputation requirements. Hover over the totals for the breakdown by battleground. **Ready to buy** prioritizes known item-level upgrades among affordable, unlocked rank rewards you do not own.
 
-Open **Progress** for your rank goal, estimated battle time, personal records and reputation. Select a reputation row to open its battleground, or select **Activity** to review recorded totals. Changing activity leaves an open report or search in place.
+Select **View progress** on the Field report or Session recap for your rank goal, estimated battle time, personal records and reputation. Select a reputation row to open its battleground, or select **Activity** to review recorded totals. Changing activity leaves an open report or search in place.
 
 During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, recent battle events appear under the two factions. Hover over a row for the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Use the battle HUD to inspect the full roster or send objective calls.
 
@@ -58,7 +58,7 @@ Select a match in **Library** or **Bookmarks** to open its battle report. Choose
 
 **Late joins** show both the full duration and the time you played in match details. Personal rates use the shorter of the full duration and the time from entry to the end of the match. Late joins without reliable timing are excluded from hourly rates.
 
-Select a personal best in **Progress** to open its battle report. Use the team filter to inspect the scoreboard. A dash means information is unavailable.
+Select a personal best in **Progress** to open its battle report. Use the team filter to inspect the scoreboard. **KB** counts killing blows. **HK** counts honorable kills, including shared credit. Hover over the abbreviations for details. A dash means information is unavailable.
 
 Hover over item icons for game tooltips. Older match snapshots may show the base item without enchants.
 
@@ -144,7 +144,7 @@ Right-click the HUD background for settings. In a battleground, the view button 
 
 Cycle through the map and state buttons in **Edit HUD** to preview all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. Previewing a state leaves your battleground view unchanged.
 
-After a match, the scoreboard shows the result and duration below the rewards. Expand it to see final blows, honorable kills, deaths, damage and healing for 35 seconds. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/fpvp live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
+After a match, the scoreboard shows the result and duration below the rewards. Expand it to see killing blows, honorable kills, deaths, damage and healing for 35 seconds. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/fpvp live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
 
 ### Reading the objective panel
 

@@ -18,27 +18,58 @@ local function code(v,m)
     return ids[m] or "—"
 end
 local function hint(v,m)
-    return code(v,m).."    •    "..v.stamp(m.ended).."|n"..v.clock(m.wait).." queue    •    "..v.clock(m.duration).." elapsed|nOpen battle report"
+    local units=v.page~="history" and "|nKB = Killing blows    •    RP = Rank points" or ""
+    return code(v,m).."    •    "..v.stamp(m.ended).."|n"..v.clock(m.wait).." queue    •    "..v.clock(m.duration).." elapsed"..units.."|nOpen battle report"
 end
-local function matchStat(c,x,y,w,key,value,unit)
-    local missing=value=="—"
-    if unit and not missing then value=value.." "..unit end
-    fit(c,x,y,w,43,value,15,missing and "dim" or c.statColors[key],"RIGHT")
+local statTips={
+    killingBlows="Killing blows (KB)|nEnemy players you dealt the last hit to.",
+    honorableKills="Honorable kills (HK)|nEnemy kills you received honor credit for, including shared kills.",
+    rp="Rank points (RP)",
+}
+local function statHeading(c,x,y,width,key,title)
+    c:compactStatTitle(x,y,width,key,title,nil,13,34)
+    if statTips[key] then c:hit(x,y,width,34,nil,statTips[key]) end
 end
+
+-- Headers and rows use the same cells, including recent matches on Now.
+local matchColumns={
+    {660,126,"killingBlows","Killing blows","KB"},
+    {790,122,"honorGained","Honor","honor"},
+    {920,92,"rp","RP","RP"},
+    {1020,86,"duration","Duration"},
+    {1114,140,"ended","Played"},
+}
 function U.row(c,v,y,m,open)
-    rule(c,236,y,1064)
-    U.matchBackground(c,U.map(v,m),236,y,43)
-    fit(c,249,y,208,43,m.map,15)
-    fit(c,479,y,86,43,code(v,m),13,"dim")
-    U.outcome(c,576,y+9,m)
-    local units=v.page~="history"
-    matchStat(c,671,y,109,"killingBlows",v.digits(m.killingBlows),units and "KB")
-    matchStat(c,788,y,127,"honorGained",v.honorText(m),units and "honor")
-    matchStat(c,921,y,98,"rp",v.digits(m.rp),units and "RP")
-    fit(c,1027,y,82,43,v.clock(m.duration),14,"sub","RIGHT")
-    fit(c,1124,y,123,43,v.stamp(m.ended),14,"dim","RIGHT")
-    c:hit(236,y,1024,43,open,hint(v,m))
-    save(c,v,1267,y+6,m)
+    local h=m and 43 or 34
+    if m then
+        rule(c,236,y,1064)
+        U.matchBackground(c,U.map(v,m),236,y,h)
+        U.outcome(c,576,y+9,m)
+    else
+        c:rect(236,y,1064,h,"nav")
+        mid(c,576,y,73,h,"Result",13,"dim")
+    end
+    fit(c,249,y,208,h,m and m.map or "Battleground",m and 15 or 13,m and "text" or "dim")
+    fit(c,469,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER")
+    for _,col in ipairs(matchColumns) do
+        local x,w,key,title,unit=unpack(col)
+        if not m then
+            if unit then statHeading(c,x,y,w,key,title)
+            else mid(c,x,y,w,h,title,13,"dim") end
+        elseif unit then
+            local value=key=="honorGained" and v.honorText(m) or v.digits(m[key])
+            local missing=value=="—"
+            if v.page~="history" and not missing then value=value.." "..unit end
+            fit(c,x,y,w,h,value,15,missing and "dim" or c.statColors[key],"CENTER")
+        else
+            local duration=key=="duration"
+            fit(c,x,y,w,h,duration and v.clock(m.duration) or v.stamp(m.ended),14,duration and "sub" or "dim","CENTER")
+        end
+    end
+    if m then
+        c:hit(236,y,1024,h,open,hint(v,m))
+        save(c,v,1267,y+6,m)
+    end
 end
 
 local function filtered(v)
@@ -73,22 +104,8 @@ local function open(v,rows,i)
         v.match(rows[i],v.focus,{sequence=rows,at=i,saved=v.view.saved})
     end
 end
-local function statHeading(c,x,y,width,key,title)
-    local w=width-22
-    local label=fit(c,x+22,y,w,34,title,13,"sub","RIGHT")
-    local left=x+w-math.min(w,math.ceil(label:GetStringWidth()))
-    c:icon(c.statIcons[key],left,y+10,14,c.statColors[key])
-end
 local function list(c,v,rows,a,b)
-    c:rect(236,150,1064,34,"nav")
-    c:label(249,150,208,34,"Battleground",13,"dim")
-    c:label(479,150,89,34,"ID",13,"dim")
-    mid(c,576,150,73,34,"Result",13,"dim")
-    statHeading(c,671,150,109,"killingBlows","Final blows")
-    statHeading(c,788,150,127,"honorGained","Honor")
-    statHeading(c,921,150,98,"rp","RP")
-    right(c,1027,150,82,34,"Duration",13,"dim")
-    right(c,1124,150,123,34,"Played",13,"dim")
+    U.row(c,v,150)
     for i=a,b do U.row(c,v,184+(i-a)*43,rows[i],open(v,rows,i)) end
 end
 
@@ -135,7 +152,7 @@ local function roster(c,v)
             local key=col[1]
             if r then
                 local value=r[key]
-                fit(c,x,y,col[3],h,v.digits(value),size,value==nil and "dim" or c.statColors[key],"RIGHT")
+                fit(c,x,y,col[3],h,v.digits(value),size,value==nil and "dim" or c.statColors[key],"CENTER")
             else
                 statHeading(c,x,y,col[3],key,col[2])
             end
@@ -213,7 +230,7 @@ function pages.match(c,v)
     save(c,v,1250,102,m)
     rule(c,1010,146,270)
     local fields={{"Result",m.result},{"Duration",v.clock(m.duration)},{"Queue",v.clock(m.wait)},
-        {"Final blows",m.killingBlows,"killingBlows"},{"Honor kills",m.honorableKills,"honorableKills"},
+        {"Killing blows",m.killingBlows,"killingBlows"},{"Honor kills",m.honorableKills,"honorableKills"},
         {"Deaths",m.deaths,"deaths"},{"Damage",m.damageDone,"damageDone"},{"Healing",m.healingDone,"healingDone"},
         {"Honor",v.honorText(m),"honorGained"},{"Rank points",m.rp,"rp"},{"Reputation",m.repGained,"repGained"}}
     for i,p in ipairs(fields) do

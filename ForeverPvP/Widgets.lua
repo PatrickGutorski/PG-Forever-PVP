@@ -257,12 +257,15 @@ function UI:icon(name,x,y,size,color)
     end
     return self:art(name,x-size*.16,y-size*.16,size*1.32,size*1.32,color or "sub")
 end
-function UI:compactStatTitle(x,y,w,key,title,tint,size)
+-- Center the icon and the measured text together over the value's cell.
+function UI:compactStatTitle(x,y,w,key,title,tint,size,h)
     size=size or 11
+    h=h or size+6
     local offset=size+(size>11 and 7 or 4)
-    local label=self:label(x+offset,y,w-offset,size+6,title,size,"sub","CENTER")
+    local label=self:label(x+offset,y,w-offset,h,title,size,"sub","CENTER")
+    UI.fitHudText(label,size)
     local group=offset+math.min(w-offset,label:GetStringWidth())
-    self:icon(self.statIcons[key],x+(w-group)/2,y+3,size,tint or self.statColors[key])
+    self:icon(self.statIcons[key],x+(w-group)/2,y+(h-size)/2,size,tint or self.statColors[key])
 end
 function UI:rowIndicator(left,y,height,tint)
     self:art("Strip",left+6,y+3,2,height-6,tint)
