@@ -88,7 +88,7 @@ A purple ability icon and countdown show stealth warnings for 15 seconds. A ques
 
 ## Session panel
 
-Your session starts automatically when you enter your first battleground. Time in the initial queue and any Honor or RP gained before entry are excluded. Later battlegrounds, queues and idle time count toward the same session. Use **Settings → Tools → New session** or `/fpvp session` to start a fresh session immediately.
+Your session starts automatically when you enter your first battleground. Time in the initial queue and any Honor or RP gained before entry are excluded. Later battlegrounds, queues and idle time count toward the same session. Using `/reload` keeps your start time, Honor and RP gains, and session matches. Use **Settings → Tools → New session** or `/fpvp session` to start a fresh session immediately.
 
 Gold shows honor gained and mint shows rank points gained. Each hourly rate uses elapsed session time. Spending honor does not reduce the session gain. The rank point estimate uses the larger of measured progress and positive rank currency changes to avoid counting the same reward twice. A dash means no reading yet. Hover over the rank bar for points remaining. When the client reports a positive weekly cap and a readable weekly total, the journal header shows earned RP against that cap. Hover the rank bar in the journal or idle HUD for the remaining allowance. Offline profiles show the last saved week.
 
@@ -205,7 +205,7 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /fpvp testalert | Preview a local battle alert without sending chat |
 | /fpvp debug | Open Settings → Tools for diagnostics |
 
-In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. After login or a UI reload, **Session** stays empty until you enter a battleground. Reloading inside a battleground starts a session immediately.
+In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. After a fresh login, **Session** stays empty until you enter a battleground or start a session manually. Reloading the UI preserves the current session.
 
 ## Coverage
 
@@ -218,7 +218,7 @@ The client controls access to scores, player names, widgets, currencies and syst
 1. Check the loading message and all four maps in Edit HUD. Try changing scale and moving panels. Check both Save and Cancel.
 2. Queue, accept, check expansion, and compare the objective feed with the default UI.
 3. At match end stay on the scoreboard for six seconds. Compare winner, duration, personal numbers, currency changes and rank against Blizzard's panels.
-4. Leave, then /reload and confirm one entry in Library. Review **Settings → Tools → Diagnostics** for unsupported events.
+4. Leave, then use `/reload` and confirm one entry in Library and the same session gains on the HUD. Review **Settings → Tools → Diagnostics** for unsupported events.
 
 Run luajit test.lua from the project root for the simulated checks. They don't validate the live API.
 

@@ -1,3 +1,4 @@
+if ...~="design-tests" then assert(loadfile("test-session.lua"))() end
 local P={}
 local noop=function() end
 local widget={}

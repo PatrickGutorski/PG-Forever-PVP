@@ -116,6 +116,37 @@ function P.startSession()
     wallet()
 end
 
+-- PLAYER_LOGOUT also fires for /reload. Only PLAYER_ENTERING_WORLD tells
+-- us whether to resume the saved counters or wait for a new session.
+local function saveSession()
+    local d=P.d
+    if not P.start then d.reloadSession=nil; return end
+    local state={balances=P.sessionBalances,earned=P.earned,earnedRP=P.earnedRP,
+        currencyGain=P.currencyGain,progressGain=P.progressGain,rankSample=P.rankSample}
+    -- A manual reset can share a timestamp with the last completed match.
+    -- Save its index instead of serializing another copy of the scoreboard.
+    if P.previousMatch and P.previousMatch.ended==P.start then
+        for i=#d.matches,1,-1 do
+            if d.matches[i]==P.previousMatch then state.previous=i; break end
+        end
+    end
+    d.reloadSession=state
+end
+
+local function resumeSession(reloaded)
+    local d=P.d
+    local state=d.reloadSession
+    d.reloadSession=nil
+    if not reloaded or not state or not d.sessionStart or P.start then return end
+    P.start=d.sessionStart
+    P.previousMatch=d.matches[state.previous]
+    P.sessionBalances=state.balances
+    P.earned,P.earnedRP=state.earned,state.earnedRP
+    P.currencyGain,P.progressGain=state.currencyGain,state.progressGain
+    P.rankSample=state.rankSample
+    P.analytics.session()
+end
+
 local slots,invites={},{}
 local function queue()
     local now=time()
@@ -631,6 +662,8 @@ P.finish=finish
 local function sync()
     local map,kind,_,_,_,_,_,id=GetInstanceInfo()
     local d=P.d
+    -- Wait for the reload flag before starting or finalizing a saved match.
+    if d.reloadSession then return end
     if d.live and (kind~="pvp" or d.live.instance~=id or time()-(d.live.seen or d.live.at)>7200) then
         finish(nil,nil,true)
     end
@@ -644,7 +677,7 @@ local function sync()
         end
         return
     end
-    -- Start before capturing entry balances, including when reloading inside a battle.
+    -- Start before capturing entry balances.
     if not P.start then P.startSession() end
     if not d.live then begin(map,id) end
     local m=d.live
@@ -819,7 +852,11 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         return
     end
     if event=="PLAYER_LOGIN" then login(); return end
-    if event=="PLAYER_LOGOUT" and P.d then P.saveProfile(); return end
+    if event=="PLAYER_LOGOUT" and P.d then
+        P.saveProfile()
+        saveSession()
+        return
+    end
     if not P.d then return end
     metrics.events=metrics.events+1
     local m=P.d.live
@@ -885,7 +922,9 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         pendingStart=nil
         sync()
         if P.d.live then started(P.d.live); P.render() end
-    elseif event=="PLAYER_ENTERING_WORLD" then P.tick()
+    elseif event=="PLAYER_ENTERING_WORLD" then
+        resumeSession(b)
+        P.tick()
     elseif event=="CURRENCY_DISPLAY_UPDATE" then
         local honor,rp=P.earned,P.earnedRP
         wallet()
