@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.129
 
 - The HUD, dashboard and previews use WoW’s objective markers and faction flags across all four battlegrounds.
 - First setup and **Reset layout** center the Battle HUD, attach Battle Alerts to its upper right and center Threat Tracker below it. Existing layouts stay unchanged.
