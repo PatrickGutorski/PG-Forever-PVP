@@ -82,7 +82,7 @@ local function roster(c,v,i,x,w)
         fit(c,nameX,y,w-80,26,r.name,14,r.color,left and "LEFT" or "RIGHT")
         local rank=r.rank and "R"..r.rank or "—"
         c:label(rankX,y,50,26,r.heading and (r.folded and "+" or "–") or rank,14,
-            r.heading and "text" or "sub",left and "RIGHT" or "LEFT")
+            r.heading and "violet" or r.rank and "sub" or "dim",left and "RIGHT" or "LEFT")
         c:hit(x,y,w,26,r.toggle,r.tip)
     end
     if b<a then
@@ -98,8 +98,8 @@ function D.teams(c,v)
     c:rect(0,0,w,58,"shade",-6,.34)
     c:art("MapFade",0,0,math.min(w,410),58,"nav",-5,.97):SetTexCoord(1,0,0,1)
     c:art("MapFade",w-112,0,112,58,"nav",-5,.82)
-    fit(c,16,3,math.min(440,w-190),20,v.map,12,"sub")
-    fit(c,16,23,math.min(440,w-190),30,"Team composition",17)
+    fit(c,16,3,math.min(440,w-190),20,v.map,13,"violet")
+    U.heading(c,16,23,math.min(440,w-190),30,"Team composition",18)
     button(c,w-157,12,108,v.compact and "Full roster" or "Summary",v.toggle,true)
     icon(c,w-41,13,"Close",v.close,"Close")
     U.teamHeader(c,v,0,58,w,v.compact)
@@ -132,7 +132,7 @@ end
 D.editorWidth,D.editorHeight=510,469
 function D.editor(c,v)
     c:rect(0,0,v.w,v.h,"bg",-8)
-    c:label(18,4,413,46,"Studio Dark   /   Edit HUD",19)
+    U.heading(c,18,4,413,46,"Studio Dark   /   Edit HUD")
     icon(c,464,11,"Close",v.cancel,"Cancel")
     U.tabs(c,17,56,476,{"Battle HUD","Battle alerts","Threat tracker"},v.selected,v.select)
     button(c,17,106,173,v.map,v.nextMap,false,"Right-click for previous map")
@@ -142,14 +142,14 @@ function D.editor(c,v)
     for i,f in ipairs(v.fields) do
         local y=184+(i-1)*42
         rule(c,17,y,476)
-        c:label(20,y,196,42,f.label,15)
+        c:label(20,y,196,42,f.label,15,"sub")
         local tip=f.label.."|n"..T.field("Current",f.value,"violet").."|n"..f.tip
         c:hit(18,y,198,42,nil,tip)
         if f.change then
             icon(c,222,y+6,f.edit and "Minus" or "Left",function() f.change("RightButton") end,tip)
             icon(c,461,y+6,f.edit and "Plus" or "Right",function() f.change("LeftButton") end,tip)
         end
-        fit(c,255,y+5,203,33,f.value,15,f.edit and "accent" or "text","CENTER")
+        fit(c,255,y+5,203,33,f.value,16,f.edit and "blue" or "violet","CENTER")
         c:hit(255,y+5,203,33,f.edit and function() f.edit(255,y+5,203,33) end or f.change,tip)
     end
     button(c,17,416,134,"Reset layout",v.reset)

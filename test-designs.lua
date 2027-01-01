@@ -101,7 +101,7 @@ local function explore()
     end
     home()
 end
-local function click(x,y,button)
+local function hitAt(x,y)
     local hits=P.window.ui.pools.hits
     local target
     for i=1,hits.used do
@@ -111,6 +111,10 @@ local function click(x,y,button)
             target=h
         end
     end
+    return target
+end
+local function click(x,y,button)
+    local target=hitAt(x,y)
     assert(target and target.action,"No action at "..x..","..y)
     target.scripts.OnClick(target,button or "LeftButton")
 end
@@ -135,6 +139,7 @@ local function selectFilter(name,current)
         local h=hits[i]
         local marked=checked.x>=h.x and checked.x<h.x+h.width and checked.y<=h.y and checked.y>h.y-h.height
         assert(marked==(label.text==current))
+        assert(label.rgb==P.UI.palette[marked and "violet" or "sub"]:lower())
     end
     assert(option,name)
     option.scripts.OnClick(option,"LeftButton")
@@ -479,7 +484,7 @@ local function checkCards(compare)
                 local cell=expect(value,header.x)
                 assert(cell.y>header.y and cell.width==header.width and cell.align=="CENTER")
                 assert(cell.rgb==P.UI.statColors[key])
-                assert(header.rgb==(compare and cell.rgb or P.UI.palette.sub:lower()))
+                assert(header.rgb==P.UI.palette.sub:lower())
             end
             metric(games,model.digits(e.games),"games")
             metric(wins,model.digits(e.wins),"wins")
@@ -572,6 +577,8 @@ local function checkQuests()
     assert(labelFor("Week 8",nil,150).y==labelFor("0 / 25",1000).y)
     assert(labelFor("Week 9",nil,150).y==labelFor("Kill 200 players in Alterac Valley").y)
     assert(model.quests[9].reward=="+1,000 RP")
+    assert(labelFor("+1,000 RP",896,150).rgb==P.UI.statColors.rp)
+    assert(labelFor("0 / 25",1000).rgb==P.UI.palette.violet:lower())
     local previous
     for i=1,10 do
         local row=labelFor("Week "..i,nil,150)
@@ -865,6 +872,9 @@ local function checkStudio()
     assert(-lastRow.y+lastRow.height<=710 and -labelFor("Export CSV").y>710)
     click(805,205)
     assert(model.m==character.matches[23] and #model.view.sequence==23)
+    assert(labelFor("Properties").rgb==P.UI.palette.sky:lower())
+    assert(labelFor(model.clock(model.m.duration),1142).rgb==P.UI.statColors.duration)
+    assert(labelFor(model.m.result,1142).rgb==P.UI.statColors.wins)
     assert(labelFor("Player").y==labelFor("Healing").y)
     checkColumns(316,350,442,962,{"killingBlows","honorableKills","deaths","damageDone","healingDone","honorGained"})
     assert(labelFor("Damage").width>labelFor("KB").width)
@@ -874,6 +884,14 @@ local function checkStudio()
         assert(labelFor(model.digits(model.m[key]),1142).rgb==P.UI.statColors[key])
     end
     click(459,217)
+    local event=labelFor(model.timeline[1].text,348,316)
+    assert(not hitAt(369,330))
+    event.IsTruncated=function() return true end
+    P.refresh()
+    assert(hitAt(369,330).tip==model.timeline[1].text)
+    event.IsTruncated=nil
+    P.refresh()
+    assert(not hitAt(369,330))
     click(956,217)
     assert(model.m==character.matches[22] and model.view.tab==2)
     click(644,217)
@@ -1019,6 +1037,7 @@ local function checkStudio()
     P.queues,GetRealZoneText=queues,getZone
     home()
     clickNav("World PvP")
+    assert(not rawget(hitAt(1031,358),"tip"))
     click(1031,358)
     assert(model.enemies[1].reason==model.reasons[1])
     assert(labelFor(model.reasons[1],960).rgb==P.UI.palette.violet:lower())
@@ -1277,7 +1296,7 @@ local function checkMarkCosts()
         end
         assert(#ids==2 and ids[1]==20559+9000 and ids[2]==20560+9000)
         assert(item.owned)
-        labelFor(P.UI.ownedLabel.." • "..item.requirement..(item.gain and "   •   "..item.gain or ""))
+        labelFor(P.UI.ownedLabel.." • "..item.requirement..(item.gain and "   •   "..P.UI.tooltip.color(item.gain,"mint") or ""))
         local tex=P.window.ui.pools.tex
         local gearBorder,remove=false,false
         for i=1,tex.used do
@@ -1548,6 +1567,7 @@ local function checkPortraits()
         local class=1+index%#P.UI.classes
         local name=labelFor(string.format("Avatar %02d",index),x+100,y)
         local label=labelFor(P.UI.classNames[class],x+100,y+50)
+        assert(not rawget(hitAt(x+100,y+22),"tip"))
         assert(name.font==22 and name.x==label.x and -name.y+name.height<=-label.y)
         assert(label.x==x+100 and label.rgb==P.UI.classColors[class])
         local rank=labelFor("Rank "..(index%15),label.x+label.width,y+50)
@@ -1600,6 +1620,18 @@ local function checkStudioUI()
     for i=1,8 do
         model.settings(i)
         assert(model.group==i and #model.options>0)
+        if i==1 then
+            local option=model.options[1]
+            local h=hitAt(500,168)
+            assert(h.action and not rawget(h,"tip"))
+            local detail=labelFor(option.detail,488,150)
+            detail.IsTruncated=function() return true end
+            P.refresh()
+            assert(hitAt(500,168).tip:find(option.detail,1,true))
+            detail.IsTruncated=nil
+            P.refresh()
+            assert(not rawget(hitAt(500,168),"tip"))
+        end
         if i==2 then
             local function option(label)
                 for _,row in ipairs(model.options) do
@@ -1623,6 +1655,7 @@ local function checkStudioUI()
     end
     model.world(1)
     local enemy=character.encounters[1]
+    assert(not rawget(hitAt(280,171),"tip"))
     local name=labelFor(enemy.name,264)
     assert(name.font==16 and name.rgb==P.UI.palette.sky:lower())
     assert(labelFor(enemy.zone,464).rgb==P.UI.palette.sub:lower())
@@ -1635,6 +1668,10 @@ local function checkStudioUI()
     enemy.result="Death"
     P.refresh()
     assert(labelFor("Death",764).rgb==P.UI.statColors.deaths)
+    enemy.spell="Test spell"
+    P.refresh()
+    assert(hitAt(280,171).tip:find("Test spell",1,true))
+    enemy.spell=nil
     labelFor("Level 60   |cffffff00Rogue|r",264)
     RAID_CLASS_COLORS=classColors
     enemy.result="Encounter"
@@ -1672,7 +1709,7 @@ local function checkStudioUI()
     assert(#model.items>12)
     local first=labelFor(item.name)
     assert(first.x==labelFor("Item").x)
-    assert(first.font==14 and first.y-labelFor(model.items[12].name).y==11*43)
+    assert(first.font==15 and first.rgb==P.UI.palette.sky:lower() and first.y-labelFor(model.items[12].name).y==11*43)
     P.interface.scroll(-1)
     assert(labelFor(model.items[13].name).y==-190)
     P.interface.scroll(1)
@@ -1680,7 +1717,7 @@ local function checkStudioUI()
     assert(model.items[1].saved)
     model.rewards("favorites")
     assert(#model.items==1 and model.items[1].id==item.id)
-    assert(labelFor(item.name).font==14)
+    assert(labelFor(item.name).font==15)
     click(1270,209)
     assert(#model.items==0)
     model.rewards("honor")

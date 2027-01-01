@@ -851,7 +851,8 @@ local function makeWheel(toggle,attack)
     local title,detail=text(menu,17,15),text(menu,11,-1)
     title:SetWidth(69)
     title:SetWordWrap(false)
-    detail:SetTextColor(1,.82,.5)
+    title:SetTextColor(P.UI.rgb("sky"))
+    detail:SetTextColor(P.UI.rgb("gold"))
     local slot={menu=menu,title=title,detail=detail,choices={}}
     -- Keep secure click regions separate. The center has no macro.
     local positions={{-54,-31},{-54,31},{0,62},{54,31},{54,-31},{0,-62},{0,0}}
@@ -871,13 +872,13 @@ local function makeWheel(toggle,attack)
             key:SetText(i==6 and "C" or "")
             label:SetText(attack and i==6 and "Attack" or caption)
             local function reset()
-                if key then key:SetTextColor(.77,.85,.96) end
+                if key then key:SetTextColor(P.UI.rgb("sub")) end
                 if i==6 then
                     if attack then wedge:SetVertexColor(.43,.16,.12) else wedge:SetVertexColor(.07,.25,.24) end
-                    if attack then label:SetTextColor(1,.82,.5) else label:SetTextColor(.38,.91,.76) end
+                    label:SetTextColor(P.UI.rgb(attack and "gold" or "mint"))
                 else
                     wedge:SetVertexColor(.11,.18,.28)
-                    label:SetTextColor(.95,.96,1)
+                    label:SetTextColor(P.UI.rgb("sky"))
                 end
                 detail:SetText(slot.direction or "")
             end
@@ -896,7 +897,7 @@ local function makeWheel(toggle,attack)
             local cancel=text(b,12,-16)
             b.caption=cancel
             cancel:SetText(caption)
-            local function normal() cancel:SetTextColor(1,.64,.58) end
+            local function normal() cancel:SetTextColor(P.UI.rgb("red")) end
             normal()
             b:SetScript("OnEnter",function() cancel:SetTextColor(1,1,1) end)
             b:SetScript("OnLeave",normal)
@@ -956,7 +957,7 @@ local function makeSlot()
     slot.defense.menu:SetFrameRef("row",row)
     slot.hint=toggle:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     slot.hint:SetPoint("TOPLEFT",1,0)
-    slot.hint:SetTextColor(1,.82,.5)
+    slot.hint:SetTextColor(P.UI.rgb("gold"))
     slot.hint:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",9,"OUTLINE")
     toggle:SetFrameRef("defense",slot.defense.menu)
     toggle:SetFrameRef("attack",slot.attack.menu)
@@ -1775,6 +1776,7 @@ local function announcementText(c,x,y,width,r)
     local label=c:label(x,y,width,style.row,r.tag,style.value,r.tint)
     local short=r.incoming and r.tag:gsub("Incoming","Inc")
     P.UI.fitHudText(label,style.value,short)
+    return label:IsTruncated() or label:GetText()~=r.tag
 end
 function O.drawAnnouncements(c,m)
     if not announcementsEnabled(m) then return 0 end
@@ -1799,17 +1801,20 @@ function O.drawAnnouncements(c,m)
         local r=list[i]
         local remaining=r.expires-now
         c:rowIndicator(0,y,style.row,r.tint)
+        local abbreviated
         if not r.name or r.tag:match("^E?FC ") then
-            announcementText(c,textX,y,messageEnd-textX-4,r)
+            abbreviated=announcementText(c,textX,y,messageEnd-textX-4,r) or r.name~=nil
         else
             local name=#r.name>12 and shortNames[r.name] or r.name
             local label=c:label(textX,y,messageX-textX-6,style.row,name,style.body,"white")
             P.UI.fitHudText(label,style.body,shortNames[r.name])
-            announcementText(c,messageX,y,messageEnd-messageX-4,r)
+            abbreviated=announcementText(c,messageX,y,messageEnd-messageX-4,r)
+                or label:IsTruncated() or label:GetText()~=r.name
         end
         c:label(width-49,y,29,style.row,math.ceil(remaining).."s",style.detail,"sub","RIGHT")
-        local tip=r.name and r.name.." • "..r.tag or r.tag
-        c:hit(0,y,width,style.row,nil,tip)
+        if abbreviated then
+            c:hit(0,y,width,style.row,nil,r.name and r.name.." • "..r.tag or r.tag)
+        end
         y=y+style.step
     end
     return y

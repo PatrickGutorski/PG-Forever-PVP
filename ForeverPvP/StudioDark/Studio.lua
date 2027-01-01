@@ -107,7 +107,9 @@ local function button(c,x,y,w,t,fn,primary,tip,h)
     end
     local size=h>36 and 16 or 15
     local pad=math.min(10,math.floor(w/10))
-    c.fitHudText(mid(c,x+pad,y,w-pad*2,h,t,size,primary and "white" or "text"),size)
+    local label=mid(c,x+pad,y,w-pad*2,h,t,size,primary and "white" or "sky")
+    c.fitHudText(label,size)
+    if tip==t and not label:IsTruncated() then tip=nil end
     c:hit(x,y,w,h,fn,tip)
 end
 -- Use the client font at the regular size unless a dynamic value needs fitting.
@@ -117,16 +119,19 @@ local function fit(c,x,y,w,h,t,size,color,align)
     return label
 end
 U.fit=fit
+function U.heading(c,x,y,w,h,title,size)
+    return fit(c,x,y,w,h,title,size or 19,"sky")
+end
 -- Secondary pages share the 84–118 toolbar, 150–702 body and 710 footer.
 function U.toolbar(c,title)
-    if title then fit(c,236,84,660,34,title,20) end
+    if title then U.heading(c,236,84,660,34,title,20) end
     rule(c,236,134,1064)
 end
 function U.dropdown(c,v,x,y,w,options,selected,choose)
     frame(c,x,y,w,34)
     local multi=type(selected)=="table"
-    fit(c,x+13,y,w-43,34,multi and selected.summary or options[selected],15)
-    c:icon("Right",x+w-24,y+11,12,"sub"):SetTexCoord(0,1,1,1,0,0,1,0)
+    fit(c,x+13,y,w-43,34,multi and selected.summary or options[selected],15,"sky")
+    c:icon("Right",x+w-24,y+11,12,"accent"):SetTexCoord(0,1,1,1,0,0,1,0)
     local trigger
     trigger=c:hit(x,y,w,34,function()
         -- Keep long lists inside the dashboard.
@@ -148,7 +153,7 @@ function U.dropdown(c,v,x,y,w,options,selected,choose)
                     ui:card(left+4,top,w-8,32,"active")
                     ui:icon("Check",left+w-25,top+9,14,"accent")
                 end
-                fit(ui,left+13,top,w-43,32,label,15,active and "accent" or "text")
+                fit(ui,left+13,top,w-43,32,label,15,active and "violet" or "sub")
                 ui:hit(left+4,top,w-8,32,function()
                     if multi then
                         choose(i)
@@ -170,13 +175,16 @@ local function tabs(c,x,y,w,values,sel,onSelect)
     for i,t in ipairs(values) do
         local l=x+floor((i-1)*w/#values)
         local width=x+floor(i*w/#values)-l
-        if sel==i then c:card(l+3,y+3,width-6,28,"tab",-3) end
-        fit(c,l+8,y,width-16,34,t,15,i==sel and "accent" or "sub","CENTER")
+        if sel==i then
+            c:card(l+3,y+3,width-6,28,"tab",-3)
+            c:rect(l+12,y+30,width-24,2,"accent",-2)
+        end
+        fit(c,l+8,y,width-16,34,t,15,i==sel and "text" or "sub","CENTER")
         c:hit(l,y,width,34,function() onSelect(i) end)
     end
 end
 local function pager(c,x,y,n,a,b,back,more)
-    fit(c,x-26,y,142,31,n>0 and a.." – "..b.."  of  "..n or "0 results",14,"dim","RIGHT")
+    fit(c,x-26,y,142,31,n>0 and a.." – "..b.."  of  "..n or "0 results",14,n>0 and "sub" or "dim","RIGHT")
     icon(c,x+121,y,"Left",back,"Previous page")
     icon(c,x+152,y,"Right",more,"Next page")
 end
@@ -210,8 +218,8 @@ function U.itemCost(c,x,y,w,item,compact)
     local marks=item.marks
     local offset=compact and w-#marks*50 or 152
     local textWidth=#marks>0 and offset-6 or w
-    local tint=compact and ((item.honorCost or 0)>0 and c.statColors.honorGained or "dim") or "text"
-    fit(c,x,y,textWidth,21,item.price,14,item.partsOwned and c.ownedColor or tint)
+    local tint=item.hasCurrencyCost and c.statColors.honorGained or "sub"
+    fit(c,x,y,textWidth,21,item.price,compact and 14 or 15,item.partsOwned and c.ownedColor or tint)
     if not compact then
         fit(c,x,y+21,textWidth,18,item.short or item.slot or "",13,item.short and "red" or "dim")
     end
@@ -224,7 +232,7 @@ function U.itemCost(c,x,y,w,item,compact)
         local left,width=pos+size+5,span-size-5
         c:thumbnail(pos,y+(height-size)/2,size,mark.id)
         local short=not compact and mark.short
-        fit(c,left,y,width,short and 21 or height,mark.count,14,compact and c.statColors.marks or "text")
+        fit(c,left,y,width,short and 21 or height,mark.count,compact and 14 or 15,c.statColors.marks)
         if short then
             fit(c,left,y+21,width,18,width<56 and "-"..short or short.." short",13,"red")
         end
@@ -238,13 +246,13 @@ function U.itemRow(c,x,y,w,textWidth,key,title,detail,detailWidth)
     local name,_,tip,click=c:item(x,y+5,34,key)
     local savedName=type(key)=="string" and key:match("%[([^%]]+)%]")
     local label=title or savedName or name or "Item #"..(c.itemID(key) or key)
-    fit(c,x+44,y+2,textWidth,21,label,14)
+    fit(c,x+44,y+2,textWidth,21,label,15,"sky")
     fit(c,x+44,y+23,detailWidth or textWidth,18,detail,13,"dim")
     return click,tip
 end
 function U.pct(v) return v.rank==14 and 1 or v.threshold and v.threshold>0 and v.step and v.step/v.threshold end
 function U.empty(c,x,y,w,label,hint)
-    mid(c,x,y,w,33,label,20)
+    mid(c,x,y,w,33,label,19,"sky")
     mid(c,x,y+34,w,26,hint,15,"dim")
 end
 U.mid,U.right,U.rule,U.frame=mid,right,rule,frame

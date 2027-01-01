@@ -2852,7 +2852,7 @@ event("CHAT_MSG_INSTANCE_CHAT_LEADER","Farm - 3 incoming","Player",nil,nil,nil,n
 advance(.21)
 assert(P.metrics.chatEchoes==1 and not alertShown("You") and announcementCount()==1)
 do
-    local function alertTooltip(expected)
+    local function alertTooltip(expected,visible)
         local found=false
         for _,h in ipairs(P.announcementPanel.ui.pools.hits) do
             if h.visible and type(h.tip)=="string" then
@@ -2860,14 +2860,26 @@ do
                 if h.tip==expected then found=true end
             end
         end
-        assert(found,expected)
+        assert(found==visible,expected)
     end
-    alertTooltip("Farm • 3 Incoming")
+    -- A full alert needs no tooltip. If the HUD abbreviates a call, keep its full text.
+    alertTooltip("Farm • 3 Incoming",false)
+    local call
+    for _,l in ipairs(P.announcementPanel.ui.pools.text) do
+        if l.visible and l.text=="3 Incoming" then call=l end
+    end
+    assert(call)
+    call.IsTruncated=function(self) return self.text=="3 Incoming" end
+    P.render()
+    assert(alertShown("3 Inc"))
+    alertTooltip("Farm • 3 Incoming",true)
+    call.IsTruncated=nil
+    P.render()
     event("CHAT_MSG_RAID","BG Defender: Farm - 3 incoming","Scout")
     event("CHAT_MSG_PARTY_LEADER","inc LM 4","Scout")
     event("CHAT_MSG_RAID_WARNING","5 BS incoming","Scout")
     advance(.21)
-    alertTooltip("Farm • 3 Incoming")
+    alertTooltip("Farm • 3 Incoming",false)
     assert(not alertShown("You") and not alertShown("Scout"))
     assert(announcementCount()==3 and alertShown("3 Incoming") and alertShown("4 Incoming") and alertShown("5 Incoming"))
     local hidden=P.metrics.chatHidden

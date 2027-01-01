@@ -21,7 +21,7 @@ local function nextUp(c,v)
         c:icon(image,1006,y+14,15,tint)
         U.fit(c,1042,y,238,22,t,15,titleTint or "text")
         U.fit(c,1042,y+22,238,20,detail,14,"sub")
-        c:hit(990,y-4,294,57,fn,tip)
+        c:hit(990,y-4,294,57,fn,tip~=t and tip~=detail and tip or nil)
     end
     local progress=U.pct(v)
     step(133,"Ranks",c.statColors.rp,v.goal.progress,v.goal.estimate or v.goal.reward or "View rank rewards",
@@ -106,7 +106,7 @@ function modes.city(c,v)
     banner(c,nil,"CAPITAL CITY","Plan your loadout",v.favoriteCost,v.favoriteNeed,
         "Available gear",function() v.rewards("ranks",nil,true) end,"Wishlist",function() v.rewards("favorites") end,
         {background="Loadout",tag="gold",detail=v.favoriteNeedColor})
-    c:hit(264,183,465,52,nil,v.favoriteTip)
+    if v.favoriteTip then c:hit(264,183,465,52,nil,v.favoriteTip) end
     sideCard(c,"Ready to buy")
     c:label(998,129,279,23,"Unlocked rank rewards you can afford",14,"dim")
     local count=0
@@ -224,8 +224,8 @@ local function battleEvents(c,events,top)
         local h=edge(i)-y
         rule(c,256,y,642)
         c:label(256,y,80,h,event.when,14,"accent")
-        c:label(336,y,562,h,event.text,14,"sub")
-        c:hit(256,y,642,h,nil,event.text)
+        local label=c:label(336,y,562,h,event.text,14,"sub")
+        if label:IsTruncated() then c:hit(256,y,642,h,nil,event.text) end
     end
     if #events==0 then
         rule(c,256,first,642)
@@ -322,7 +322,7 @@ function U.mapStats(c,v,e,x,y,pace)
     local function stat(dx,title,value,tint)
         local label=mid(c,x+dx,y+66,76,25,value,19,tint)
         c.fitHudText(label,19)
-        mid(c,x+dx,y+91,76,19,title,13,v.page=="home" and "sub" or tint)
+        mid(c,x+dx,y+91,76,19,title,13,"sub")
     end
     if e.games>0 then
         c:rect(x+88,y+70,1,36,"line")
@@ -363,7 +363,7 @@ function pages.home(c,v)
     local chosen=v.maps[v.view.pick]
     if chosen then focusMap(c,v,chosen) else modes[kind](c,v) end
     local function section(y,title,link,action)
-        c:label(236,y,735,48,title,19,"sky")
+        U.heading(c,236,y,735,48,title)
         right(c,1088,y,187,48,link,14,"accent")
         c:icon("Right",1286,y+18,12,"accent")
         c:hit(1100,y+6,200,36,action)

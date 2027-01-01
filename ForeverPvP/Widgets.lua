@@ -41,7 +41,7 @@ end
 UI.statIcons={
     killingBlows="Battle", honorableKills="Players", deaths="Close", damageDone="Battle",
     healingDone="Plus", honorGained="Honor", repGained="Ranks", rp="Ranks",
-    games="Battle", wins="Check", losses="Close", winRate="Ranks", queue="Clock"
+    games="Battle", wins="Check", losses="Close", winRate="Ranks", queue="Clock",duration="Clock"
 }
 local colors={}
 local function rgb(key)

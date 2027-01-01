@@ -59,18 +59,18 @@ local function menu(e)
     local function option(title,fn,tint,selected)
         if selected then
             ui:card(4,y,menuWidth-8,itemHeight,"active",-3)
-            ui:icon("Check",menuWidth-28,y+8,14,"mint")
+            ui:icon("Check",menuWidth-28,y+8,14,"accent")
         end
-        ui:label(14,y,menuWidth-44,itemHeight,title,13,selected and "mint" or tint or "text")
+        ui.fitHudText(ui:label(14,y,menuWidth-44,itemHeight,title,14,selected and "violet" or tint or "sub"),14)
         ui:hit(4,y,menuWidth-8,itemHeight,function(button)
             if button~="RightButton" then f:Hide(); fn() end
         end)
         y=y+itemHeight
     end
-    ui:label(14,y,menuWidth-48,24,e.name,14,color(e))
+    ui.fitHudText(ui:label(14,y,menuWidth-48,24,e.name,16,color(e)),16)
     ui:icon("Close",menuWidth-27,y+5,14,"sub")
     ui:hit(menuWidth-34,y,30,26,function() f:Hide() end,"Close")
-    ui:label(14,y+24,menuWidth-28,22,saved and "Change Kill on Sight reason" or "Add to Kill on Sight",12,"sub")
+    ui:label(14,y+24,menuWidth-28,22,saved and "Change Kill on Sight reason" or "Add to Kill on Sight",13,"sky")
     y=y+50
     for _,reason in ipairs(W.reasons) do
         option(reason,function() mark(d,e,reason) end,nil,saved and saved.reason==reason)

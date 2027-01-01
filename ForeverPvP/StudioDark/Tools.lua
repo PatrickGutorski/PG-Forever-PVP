@@ -14,11 +14,11 @@ local function standings(c,v)
     for i,map in ipairs(v.maps) do
         local y=450+(i-1)*75
         rule(c,940,y,360)
-        fit(c,940,y+6,207,27,map.name,15)
+        fit(c,940,y+6,207,27,map.name,16,"sky")
         fit(c,1152,y+6,148,27,map.tier or "Unavailable",14,map.rep and "reputation" or "dim","RIGHT")
         if map.rep then c:reputationProgress(940,y+39,360,map.rep,map.amount)
         else c:label(940,y+35,360,24,"No reputation recorded",13,"dim") end
-        c:hit(940,y,360,75,function() v.map(map) end,map.detail or "Map details")
+        c:hit(940,y,360,75,function() v.map(map) end,map.amount and map.detail or "Map details")
     end
 end
 local function details(c,v,e)
@@ -31,23 +31,23 @@ local function details(c,v,e)
     rates(c,v)
     U.landscape(c,e,236,150,688,244,10,nil,"Progress")
     if e then
-        fit(c,264,172,430,26,e.faction or "Reputation",15,"sky")
-        fit(c,264,202,430,38,e.tier or "Standing unavailable",26,"white")
+        fit(c,264,172,430,26,e.faction or "Reputation",15,"sub")
+        fit(c,264,202,430,38,e.tier or "Standing unavailable",26,e.rep and "reputation" or "sky")
         if e.rep then c:reputationProgress(264,248,320,e.rep,e.amount) end
-        fit(c,264,276,430,26,v.digits(e.marks).." marks",15,"white")
-        c:hit(236,150,688,162,nil,e.detail)
+        fit(c,264,276,430,26,c.statText("marks",v.digits(e.marks)).." marks",16,"sub")
+        if e.amount then c:hit(236,150,688,162,nil,e.detail) end
         button(c,264,330,170,"Faction rewards",function() v.rewards("maps",e) end,true,nil,38)
         button(c,446,330,146,"All maps",function() v.map() end,false,nil,38)
     else
         fit(c,264,168,380,22,"RANK PROGRESS",13,"violet")
-        fit(c,264,194,420,38,v.goal.progress,25)
-        c:bar(264,244,320,7,U.pct(v),"accent")
+        fit(c,264,194,420,38,v.goal.progress,25,U.pct(v) and c.statColors.rp or "sky")
+        c:bar(264,244,320,7,U.pct(v),c.statColors.rp)
         fit(c,264,260,420,24,v.goal.estimate or v.goal.reward or "",15,"sub")
         c:icon(c.statIcons.honorGained,264,290,14,c.statColors.honorGained)
         fit(c,286,286,137,23,v.digits(v.honor).." honor",14,c.statColors.honorGained)
         c:icon(c.statIcons.rp,434,290,14,c.statColors.rp)
         fit(c,456,286,128,23,v.digits(v.rp).." RP",14,c.statColors.rp)
-        c:hit(236,150,688,162,nil,v.rankTip)
+        if v.rankTip~=v.goal.progress then c:hit(236,150,688,162,nil,v.rankTip) end
         button(c,264,330,150,"Rank gear",function() v.rewards("ranks") end,true,nil,38)
         button(c,426,330,162,"Weekly quests",function() v.go("quests") end,false,nil,38)
     end
@@ -58,24 +58,24 @@ local function details(c,v,e)
         {"honorGained","Honor / hour",v.digits(pace.hour)},{"rp","RP / hour",v.digits(pace.rpHour)}}) do
         local x,y=960+(i-1)%2*180,171+floor((i-1)/2)*74
         local tint=k[3]=="—" and "dim" or c.statColors[k[1]]
-        c:compactStatTitle(x,y,140,k[1],k[2],tint,14,22)
+        c:compactStatTitle(x,y,140,k[1],k[2],nil,14,22)
         fit(c,x,y+22,140,32,k[3],21,tint,"CENTER")
     end
-    c:label(236,402,688,48,"Personal bests",20)
+    U.heading(c,236,402,688,48,"Personal bests")
     for i,b in ipairs(e and e.bests or v.bests) do
         local y,m=450+(i-1)*60,b.match
         rule(c,236,y,688)
         U.statLabel(c,466,y,170,60,b.key,b.label)
         if m then
             U.matchBackground(c,U.map(v,m),236,y,60)
-            fit(c,249,y,208,60,m.map,15)
+            c.fitHudText(c:label(249,y,208,60,m.map,16,"sky","LEFT",true),16)
             fit(c,648,y,130,60,v.stamp(m.ended),14,"dim")
             c:hit(236,y,688,60,function() v.match(m,e) end,"Open report")
         end
-        fit(c,790,y,128,60,b.value,16,m and c.statColors[b.key] or "dim","RIGHT")
+        fit(c,790,y,128,60,b.value,18,m and c.statColors[b.key] or "dim","RIGHT")
     end
     if e then
-        c:label(940,402,360,48,"Recorded activity",20)
+        U.heading(c,940,402,360,48,"Recorded activity")
     else
         U.tabs(c,940,409,360,{"Reputation","Activity"},v.view.activityTab or 1,function(i)
             v.view.activityTab=i
@@ -89,7 +89,7 @@ local function details(c,v,e)
         local y=450+(i-1)*43
         rule(c,940,y,360)
         U.statLabel(c,940,y,160,43,p[1],p[2])
-        fit(c,1112,y,182,43,p[3],15,p[3]=="—" and "dim" or c.statColors[p[1]],"RIGHT")
+        fit(c,1112,y,182,43,p[3],16,p[3]=="—" and "dim" or c.statColors[p[1]],"RIGHT")
     end
     c:hit(940,450,360,301,nil,e and e.objectives or v.performanceTip)
 end
@@ -107,9 +107,9 @@ function pages.maps(c,v)
         end,U.mapTip(v,e).."|n|n"..T.field("Left-click","Map details","violet").."|n"..T.field("Right-click","Match history","violet"))
         for j,k in ipairs({{"Average queue",e.queue},{"Marks",v.digits(e.marks)}}) do
             local y=596+(j-1)*43
-            local tint=k[2]=="—" and "dim" or j==1 and c.statColors.queue
-            c:label(x+14,y,132,43,k[1],14,tint or "dim")
-            right(c,x+150,y,90,43,k[2],15,tint)
+            local tint=k[2]=="—" and "dim" or j==1 and c.statColors.queue or c.statColors.marks
+            c:label(x+14,y,132,43,k[1],14,"sub")
+            fit(c,x+150,y,90,43,k[2],17,tint,"RIGHT")
             rule(c,x+14,y+43,226)
         end
         button(c,x+14,701,98,"Reports",function() v.history(e) end)
@@ -127,12 +127,14 @@ function pages.quests(c,v)
             c:rect(236,y,1064,step,"paper",-5)
             U.corners(c,236,y,1064,step,7)
         elseif i>1 and not v.quests[i-1].current then rule(c,236,y,1064) end
-        c:art("Disc",252,y+floor((step-9)/2),9,9,q.color)
-        c:label(277,y,105,step,"Week "..q.week,15,q.current and "accent" or "dim")
-        fit(c,388,y,492,step,q.title,15)
-        fit(c,896,y,158,step,q.reward,15,"accent","RIGHT")
-        fit(c,1070,y,212,step,q.status,14,q.color,"RIGHT")
-        c:hit(236,y,1064,step,v.questMap,q.title.."|n"..T.color(q.status,"mint")..T.action("Show quest giver"))
+        local status=q.color=="text" and "violet" or q.status=="—" and "dim" or q.color
+        c:art("Disc",252,y+floor((step-9)/2),9,9,status)
+        c:label(277,y,105,step,"Week "..q.week,15,q.current and "violet" or "dim")
+        local title=fit(c,388,y,492,step,q.title,16,q.current and "text" or "sky")
+        fit(c,896,y,158,step,q.reward,16,q.reward=="—" and "dim" or c.statColors.rp,"RIGHT")
+        fit(c,1070,y,212,step,q.status,14,status,"RIGHT")
+        local tip=title:IsTruncated() and q.title..T.action("Show quest giver") or "Show quest giver"
+        c:hit(236,y,1064,step,v.questMap,tip)
     end
 end
 
@@ -141,10 +143,10 @@ function pages.gear(c,v)
     local wishlist=v.scope=="favorites"
     if wishlist then
         local y=v.favoriteUnlocks and 68 or 77
-        fit(c,236,y,884,21,v.favoriteCost,14,"sub")
-        fit(c,236,y+21,884,21,v.favoriteNeed,15,"accent")
-        if v.favoriteUnlocks then fit(c,236,y+42,884,21,v.favoriteUnlocks,14,"gold") end
-        c:hit(236,68,884,63,nil,v.favoriteTip)
+        fit(c,236,y,884,21,v.favoriteCost,15,"sky")
+        fit(c,236,y+21,884,21,v.favoriteNeed,15,v.favoriteNeedColor or "sub")
+        if v.favoriteUnlocks then fit(c,236,y+42,884,21,v.favoriteUnlocks,14,"violet") end
+        if v.favoriteTip then c:hit(236,68,884,63,nil,v.favoriteTip) end
     else
         tabs(c,236,84,600,{"Rank","Honor","Epic sets","Faction"},({ranks=1,honor=2,sets=3,maps=4})[v.scope],
             function(i) v.rewards(({"ranks","honor","sets","maps"})[i]) end)
@@ -160,25 +162,25 @@ function pages.gear(c,v)
     button(c,1141,84,159,"Reset filters",v.resetFilters)
     for i,f in ipairs(v.filters) do
         local y=150+(i-1)*76
-        c:label(236,y,212,22,f.label,13,"dim")
+        c:label(236,y,212,22,f.label,14,"sub")
         U.dropdown(c,v,236,y+26,212,f.options,f.selected,f.choose)
     end
     c:rect(468,150,1,548,"line")
-    c:label(532,150,340,34,"Item",13,"dim")
-    c:label(888,150,146,34,"Cost",13,"dim")
-    c:label(1040,150,130,34,"Marks",13,"dim")
-    right(c,1180,150,110,34,#v.items==1 and "1 item" or #v.items.." items",13,"dim")
+    c:label(532,150,340,34,"Item",14,"sub")
+    c:label(888,150,146,34,"Cost",14,"sub")
+    c:label(1040,150,130,34,"Marks",14,"sub")
+    right(c,1180,150,110,34,#v.items==1 and "1 item" or #v.items.." items",14,"violet")
     local a,b=U.slice(c,v,"gear",v.items,12)
     for i=a,b do
         local item,y=v.items[i],188+(i-a)*U.itemRowHeight
-        local requirement=item.requirement..(item.gain and "   •   "..item.gain or "")
+        local requirement=item.requirement..(item.gain and "   •   "..T.color(item.gain,"mint") or "")
         if item.owned then requirement=c.ownedLabel.." • "..requirement end
         U.itemRow(c,488,y,812,340,item.id,item.name,requirement)
         local edge=#item.components>0 and 1170 or 1252
         U.itemCost(c,888,y+2,edge-888,item)
         c:hit(522,y,edge-522,U.itemRowHeight,nil,item.tip)
         for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
-        U.wishlistButton(c,1265,y+6,item,"sub")
+        U.wishlistButton(c,1265,y+6,item,"accent")
     end
     if b<a then
         U.empty(c,491,378,801,"No items in this view",wishlist and "Change the filters or save items using the plus button." or "Change or reset your filters.")
@@ -216,12 +218,15 @@ function pages.world(c,v)
         if e==pick then c:card(236,y,688,60,"paper",-5) end
         c:rect(248,y+13,3,34,e.color,-2)
         local nameTint=v.worldTab==1 and e.reason and "red" or "sky"
-        fit(c,264,y+6,184,26,e.name,16,nameTint)
+        local name=fit(c,264,y+6,184,26,e.name,16,nameTint)
         fit(c,264,y+32,184,22,e.identity,14,"sub")
-        fit(c,464,y+6,marked and 216 or 284,26,e.zone,15,e.zone=="—" and "dim" or "sub")
+        local place=fit(c,464,y+6,marked and 216 or 284,26,e.zone,15,e.zone=="—" and "dim" or "sub")
         c:label(464,y+32,216,22,e.when,13,"dim")
         worldResult(c,e,y,marked)
-        c:hit(236,y,688,60,function() v.view.enemy,v.view.at=e.guid,e.at; v.refresh() end,e.tip)
+        local tip=e.tip
+        if place:IsTruncated() then tip=(tip or e.name).."|n"..e.zone end
+        if not tip and name:IsTruncated() then tip=e.name end
+        c:hit(236,y,688,60,function() v.view.enemy,v.view.at=e.guid,e.at; v.refresh() end,tip)
         rule(c,236,y+60,688)
     end
     if not pick and v.worldTab==3 and v.query=="" then
@@ -242,7 +247,7 @@ function pages.world(c,v)
         c:card(960,y,320,31,selected and "active" or "raised",-2)
         if selected then c:icon("Check",973,y+8,15,"accent") end
         fit(c,992,y,256,31,t,14,selected and "violet" or "sub","CENTER")
-        c:hit(960,y,320,31,function() pick.mark(t) end,t.."|n"..(selected and "Current mark for " or "Set as the mark for ")..pick.name)
+        c:hit(960,y,320,31,function() pick.mark(t) end)
     end
     if pick.reason then
         c:card(960,644,320,34,"lossFill",-2)
@@ -257,23 +262,31 @@ function pages.settings(c,v)
     c:rect(468,150,1,548,"line")
     for i,g in ipairs(v.groups) do
         local y=150+(i-1)*44
-        if i==v.group then c:card(236,y,212,40,"active",-6) end
-        c:icon(g.icon,249,y+12,15,i==v.group and "accent" or "dim")
-        fit(c,276,y,160,40,g.title,15,i==v.group and "accent" or "text")
+        if i==v.group then
+            c:card(236,y,212,40,"active",-6)
+            c:rect(236,y+9,3,22,"accent",-4)
+        end
+        c:icon(g.icon,249,y+12,15,"accent")
+        fit(c,276,y,160,40,g.title,16,i==v.group and "text" or "sub")
         c:hit(236,y,212,40,function() v.settings(i) end)
     end
     local a,b=U.slice(c,v,"settings",v.options,9)
     for i=a,b do
         local r,y=v.options[i],150+(i-a)*61
-        fit(c,488,y+6,490,26,r.label,15)
-        fit(c,488,y+32,490,22,r.detail,14,"dim")
+        local title=fit(c,488,y+6,490,26,r.label,16,"sky")
+        local detail=fit(c,488,y+32,490,22,r.detail,14,"dim")
         local edge=r.play and 1248 or 1300
         if r.on~=nil then
             c:art("Card",edge-43,y+20,42,21,r.on and "primary" or "track",-2)
             c:art("Disc",edge-(r.on and 19 or 40),y+23,15,15,"white")
         end
-        fit(c,994,y,edge-994-(r.on~=nil and 57 or 4),60,r.value,15,r.change and "accent" or "sub","RIGHT")
-        c:hit(488,y,edge-488,60,r.change,r.label.."|n"..r.detail.."|n"..T.field("Current",r.value,r.on and "mint" or "violet"))
+        local tint=r.on and "mint" or r.on==false and "dim" or r.change and "violet" or "sub"
+        local value=fit(c,994,y,edge-994-(r.on~=nil and 57 or 4),60,r.value,15,tint,"RIGHT")
+        local tip
+        if title:IsTruncated() or detail:IsTruncated() or value:IsTruncated() then
+            tip=r.label.."|n"..r.detail.."|n"..T.field("Current",r.value,tint)
+        end
+        if r.change or tip then c:hit(488,y,edge-488,60,r.change,tip) end
         if r.play then icon(c,1265,y+15,"Play",r.play,"Play sample") end
         rule(c,488,y+60,812)
     end
@@ -291,14 +304,14 @@ function pages.characters(c,v)
         frame(c,x,y,344,96,bg,on and "soft" or "track")
         U.portrait(c,x+12,y+12,72,p,bg)
         local left=x+100
-        fit(c,left,y+19,198,30,p.name or p.title,22)
+        local name=fit(c,left,y+19,198,30,p.name or p.title,22,on and "violet" or "sky")
         local class=fit(c,left,y+51,104,22,p.className or "Class unknown",14,p.classColor or "dim")
         local classWidth=math.min(104,math.ceil(class:GetStringWidth())+2)
         class:SetWidth(classWidth)
         local trophy=left+classWidth+14
         c:icon("Ranks",trophy,y+55,14,p.rank and "mint" or "dim")
-        fit(c,trophy+20,y+51,66,22,"Rank "..(p.rank or "—"),14,p.rank and "sub" or "dim")
+        fit(c,trophy+20,y+51,66,22,"Rank "..(p.rank or "—"),14,p.rank and c.statColors.rp or "dim")
         c:icon(on and "Check" or "Right",x+310,y+41,14,"accent")
-        c:hit(x,y,344,96,p.choose,p.name.."|n"..T.field("Rank",p.rank or "—","rp")..T.action(on and "Viewing profile" or "Switch character"))
+        c:hit(x,y,344,96,p.choose,name:IsTruncated() and p.name or nil)
     end
 end

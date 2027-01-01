@@ -55,20 +55,17 @@ function U.row(c,v,y,m,open)
         U.outcome(c,resultX-shift,y+9,m)
     else
         c:rect(236,y,1064,h,"nav")
-        mid(c,resultX,y,73,h,"Result",13,"dim")
+        mid(c,resultX,y,73,h,"Result",13,"sub")
     end
-    if library then
-        fit(c,249,y,208,h,m and m.map or "Battleground",m and 15 or 13,m and "text" or "dim")
-        fit(c,idX,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER")
-    else
-        c.fitHudText(c:label(249,y,208,h,m.map,16,"sky","LEFT",true),16)
-    end
+    if m then c.fitHudText(c:label(249,y,208,h,m.map,16,"sky","LEFT",true),16)
+    else fit(c,249,y,208,h,"Battleground",13,"sub") end
+    if library then fit(c,idX,y,96,h,m and code(v,m) or "ID",13,m and "dim" or "sub","CENTER") end
     for _,col in ipairs(matchColumns) do
         local x,w,key,title,unit,numberWidth=unpack(col)
         x=x-shift
         if not m then
             if unit then statHeading(c,x,y,w,key,title)
-            else mid(c,x,y,w,h,title,13,"dim") end
+            else mid(c,x,y,w,h,title,13,"sub") end
         elseif unit then
             local value=key=="honorGained" and v.honorText(m) or v.digits(m[key])
             local missing=value=="—"
@@ -80,10 +77,10 @@ function U.row(c,v,y,m,open)
                 fit(c,x+numberWidth+5,y,w-numberWidth-5,h,unit,13,"sub")
             end
         elseif key=="duration" then
-            local tint=library and "sub" or m.duration and c.statColors.duration or "dim"
-            fit(c,x,y,w,h,v.clock(m.duration),library and 14 or 15,tint,"CENTER")
+            local tint=m.duration and c.statColors.duration or "dim"
+            fit(c,x,y,w,h,v.clock(m.duration),15,tint,"CENTER")
         else
-            fit(c,x,y,w,h,v.stamp(m.ended),library and 14 or 13,"dim","CENTER")
+            fit(c,x,y,w,h,v.stamp(m.ended),13,"dim","CENTER")
         end
     end
     if m then
@@ -199,14 +196,14 @@ local function equipment(c,v)
         mid(c,236,431,738,50,"No equipment saved",18,"dim")
         return
     end
-    c:label(236,266,480,34,"Equipped at entry",19)
+    U.heading(c,236,266,480,34,"Equipped at entry",18)
     local width=#items>10 and 357 or 738
     for i,item in ipairs(items) do
         local x=236+(i>10 and width+24 or 0)
         local y=316+(i-1)%10*U.itemRowHeight
         local click,tip=U.itemRow(c,x,y,width,width-48,item.key,nil,slotNames[item.slot],width-180)
         local level=v.itemLevel(item.key)
-        right(c,x+width-132,y+23,128,18,"Item level  "..(level or "—"),13,"accent")
+        right(c,x+width-132,y+23,128,18,"Item level  "..(level or "—"),13,level and "violet" or "dim")
         c:hit(x+34,y,width-34,U.itemRowHeight,click,tip)
     end
 end
@@ -224,8 +221,8 @@ function pages.match(c,v)
         return function() v.match(seq[i],v.focus,{sequence=seq,at=i,tab=view.tab,saved=view.saved}) end
     end
     cover(c,e,236,84,152,96,10)
-    fit(c,408,94,460,40,m.map,26)
-    fit(c,408,136,550,28,code(v,m).."    /    "..v.stamp(m.ended).."    /    "..v.clock(m.duration).." elapsed",15,"dim")
+    U.heading(c,408,94,460,40,m.map,26)
+    fit(c,408,136,550,28,code(v,m).."    /    "..v.stamp(m.ended).."    /    "..c.statText("duration",v.clock(m.duration)).." elapsed",14,"sub")
     U.outcome(c,901,102,m)
     tabs(c,236,200,480,{"Scoreboard","Timeline","Equipment"},view.tab or 1,function(i) view.tab=i; v.refresh() end)
     icon(c,899,202,"Left",jump(-1),"Previous match")
@@ -234,22 +231,23 @@ function pages.match(c,v)
     if view.tab==2 then
         local a,b,prev,more=v.slice("events",v.timeline,10)
         U.pager(c,791,268,#v.timeline,a,b,prev,more)
-        c:label(236,266,480,34,"Battle events",19)
+        U.heading(c,236,266,480,34,"Battle events",18)
         for i=a,b do
             local r,y=v.timeline[i],316+(i-a)*43
             rule(c,236,y,738)
             c:label(248,y,88,43,r.when,14,"accent")
-            fit(c,348,y,614,43,r.text,15)
-            c:hit(236,y,738,43,nil,r.text)
+            local label=fit(c,348,y,614,43,r.text,15,"sub")
+            if label:IsTruncated() then c:hit(236,y,738,43,nil,r.text) end
         end
         if b<a then mid(c,236,431,738,50,"No events recorded",18,"dim") end
     elseif view.tab==3 then equipment(c,v)
     else roster(c,v) end
     frame(c,990,84,310,668,"faint")
-    c:label(1010,100,210,34,"Properties",19)
+    U.heading(c,1010,100,210,34,"Properties",18)
     save(c,v,1250,102,m)
     rule(c,1010,146,270)
-    local fields={{"Result",m.result},{"Duration",v.clock(m.duration)},{"Queue",v.clock(m.wait)},
+    local result=m.result=="Win" and "wins" or m.result=="Loss" and "losses" or nil
+    local fields={{"Result",m.result,result},{"Duration",v.clock(m.duration),"duration"},{"Queue",v.clock(m.wait),"queue"},
         {"Killing blows",m.killingBlows,"killingBlows"},{"Honor kills",m.honorableKills,"honorableKills"},
         {"Deaths",m.deaths,"deaths"},{"Damage",m.damageDone,"damageDone"},{"Healing",m.healingDone,"healingDone"},
         {"Honor",v.honorText(m),"honorGained"},{"Rank points",m.rp,"rp"},{"Reputation",m.repGained,"repGained"}}
@@ -258,10 +256,10 @@ function pages.match(c,v)
         if i==4 or i==9 then rule(c,1010,y-6,270) end
         local key=p[3]
         local value=type(p[2])=="number" and v.digits(p[2]) or p[2] or "—"
-        local tint=key and c.statColors[key] or "text"
-        if key then U.statLabel(c,1010,y,124,38,key,p[1])
-        else c:label(1010,y,124,38,p[1],14,"dim") end
-        fit(c,1142,y,138,38,value,15,value=="—" and "dim" or tint,"RIGHT")
+        local tint=key and c.statColors[key] or "sub"
+        if key and c.statIcons[key] then U.statLabel(c,1010,y,124,38,key,p[1])
+        else c:label(1010,y,124,38,p[1],14,"sub") end
+        fit(c,1142,y,138,38,value,16,value=="—" and "dim" or tint,"RIGHT")
     end
     fit(c,1010,601,270,27,"Hover for rewards and objectives",13,"dim")
     c:hit(1006,154,278,474,nil,v.matchTip)

@@ -83,7 +83,7 @@ local function search(x,y,w,h,hint)
         local font=STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
         box:SetFont(font,15,"")
         prompt:SetFont(font,14,"")
-        prompt:SetTextColor(.75,.78,.79)
+        prompt:SetTextColor(P.UI.rgb("dim"))
         box:SetScript("OnEditFocusGained",function() prompt:Hide() end)
         box:SetScript("OnEditFocusLost",function()
             if box:GetText()=="" then prompt:Show() end
@@ -235,6 +235,8 @@ local function world(v)
     local function add(e,r)
         if not e.name or not e.guid or not contains(e.name) then return end
         local saved=list[e.guid]
+        -- Kill on Sight and Rivals already identify the mark in the list.
+        local reason=tab==1 and saved and saved.reason
         local zone=e.zone or "—"
         if e.subzone and e.subzone~=zone then zone=zone.." • "..e.subzone end
         if e.x and e.y then zone=zone..fmt(" (%.1f, %.1f)",100*e.x,100*e.y) end
@@ -242,9 +244,10 @@ local function world(v)
             color=W.color(e),zone=zone,when=v.stamp(e.at),
             result=e.result or "—",reason=saved and saved.reason,at=e.at,
             total=r and r.total,wins=r and r.wins,deaths=r and r.deaths,
-            tip=W.identity(e).."|n"..(e.guild and T.color(e.guild,"dim").."|n" or "")..zone
+            tip=(e.guild or e.spell or reason) and W.identity(e)
+                ..(e.guild and "|n"..T.color(e.guild,"dim") or "")
                 ..(e.spell and "|nKilling spell • "..T.color(e.spell,"timerGold") or "")
-                ..(saved and saved.reason and "|n"..T.color(saved.reason,"red") or "")..T.action("Select player"),
+                ..(reason and "|n"..T.color(reason,"red") or "") or nil,
             encounters=function() go("world",{tab=1,guid=e.guid}) end,
             mark=function(reason) W.mark(d,e,reason); P.refresh(); P.render() end}
     end
@@ -432,13 +435,10 @@ local markLabels={Frost="AV",Pines="WSG",Basin="AB",Isles="DI"}
 local function wishlistSummary(v,favorites,preview,gear)
     local catalog=I.catalog
     local totals=v.wishlistTotals
-    local honor,markCount=v.digits(totals.honor),totals.marks
-    if preview then
-        honor=P.UI.statText("honorGained",honor)
-        markCount=P.UI.statText("marks",markCount)
-    end
+    local honor=P.UI.statText("honorGained",v.digits(totals.honor))
+    local markCount=P.UI.statText("marks",totals.marks)
     v.favoriteCost=#favorites.." wishlisted   •   "..honor.." honor   •   "..markCount.." marks"
-    if totals.money>0 then v.favoriteCost=v.favoriteCost.."   •   "..catalog.coins(totals.money) end
+    if totals.money>0 then v.favoriteCost=v.favoriteCost.."   •   "..T.color(catalog.coins(totals.money),"gold") end
     if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
     local gaps,costs,marks,unlocks={},{},{},{}
     local function need(title,label,n,balance,format,list,currencyTint)
@@ -499,7 +499,9 @@ local function wishlistSummary(v,favorites,preview,gear)
     elseif #favorites==0 then v.favoriteNeed="Save gear to track the honor and marks you need."
     elseif totals.unknown>0 then v.favoriteNeed="Known costs covered • some prices unavailable"
     else v.favoriteNeed="No known shortfalls" end
-    v.favoriteTip="Wishlist requirements|n"..(#costs>0 and table.concat(costs,"|n") or v.favoriteNeed)
+    if #costs>0 then v.favoriteTip="Wishlist requirements|n"..table.concat(costs,"|n") end
+    if #gaps>0 or #unlocks>0 then v.favoriteNeedColor="timerGold"
+    elseif #favorites>0 and totals.unknown==0 then v.favoriteNeedColor="mint" end
     if preview then
         for _,label in ipairs(unlocks) do gaps[#gaps+1]=label end
         if #favorites==0 then
@@ -507,9 +509,6 @@ local function wishlistSummary(v,favorites,preview,gear)
             v.favoriteNeed="Save gear to track the honor and marks you need."
         elseif #gaps>0 then
             v.favoriteNeed="Still needed    "..gaps[1]..(#gaps>1 and "   +"..(#gaps-1).." more" or "")
-            v.favoriteNeedColor="timerGold"
-        elseif totals.unknown==0 then
-            v.favoriteNeedColor="mint"
         end
     end
 end
@@ -625,7 +624,8 @@ local function gearView(v,preview)
         if gain then tip[#tip+1]=T.color("+"..gain.." item levels","mint") end
         if missing then tip[#tip+1]=T.color(missing,"red") end
         v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
-            price=cost,honorCost=price and price.honor,marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
+            price=cost,hasCurrencyCost=price and ((price.honor or 0)>0 or (price.money or 0)>0),
+            marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
             owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,upgrade=gain,short=missing,saved=not not saved[e.id],
             components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
     end

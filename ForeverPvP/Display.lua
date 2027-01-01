@@ -642,9 +642,10 @@ local function drawHUD(c,m,mode,cfg)
     local function row(a,b,color,icon)
         local x,split=12,math.floor(c.panelWidth/2)+18
         if icon then c:icon(icon,12,y+(style.row-style.icon)/2,style.icon,color); x=34 end
-        c:label(x,y,(b and split-4 or c.panelWidth-12)-x,style.row,a,style.body,color or "sub")
+        local label=c:label(x,y,(b and split-4 or c.panelWidth-12)-x,style.row,a,style.body,color or "sub")
         if b then c:label(split,y,c.panelWidth-split-12,style.row,b,style.body,"text","RIGHT") end
         y=y+style.row
+        return label
     end
     if m then
         local honor,rp,elapsed,value=battleGains(m,d)
@@ -677,8 +678,8 @@ local function drawHUD(c,m,mode,cfg)
             else
                 for j=#m.events,math.max(1,#m.events-2),-1 do
                     local e=m.events[j]
-                    row(clock(time()-e.at).."  "..e.text,nil,"mint")
-                    c:hit(12,y-style.row,c.panelWidth-24,style.row,nil,e.text)
+                    local label=row(clock(time()-e.at).."  "..e.text,nil,"mint")
+                    if label:IsTruncated() then c:hit(12,y-style.row,c.panelWidth-24,style.row,nil,e.text) end
                 end
             end
         end
@@ -1392,6 +1393,7 @@ local function copyReport(title,out)
         local f=panel("ForeverPvPCopy",600,310)
         f:SetPoint("CENTER"); f:SetFrameStrata("FULLSCREEN_DIALOG")
         f.heading=label(f,15,-14,500)
+        f.heading:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",16,"")
         button(f,540,-8,45,"X",function() f:Hide() end)
         local scroll=CreateFrame("ScrollFrame",nil,f)
         scroll:SetPoint("TOPLEFT",14,-42); scroll:SetSize(570,250)
@@ -1401,8 +1403,8 @@ local function copyReport(title,out)
         edit:SetScript("OnEscapePressed",function() f:Hide() end)
         P.copy=f; f.edit=edit
     end
-    P.copy.heading:SetTextColor(UI.rgb("text"))
-    P.copy.edit:SetTextColor(UI.rgb("text"))
+    P.copy.heading:SetTextColor(UI.rgb("sky"))
+    P.copy.edit:SetTextColor(UI.rgb("sub"))
     P.copy.heading:SetText(title)
     P.copy:Show(); P.copy.edit:SetText(table.concat(out,"\n")); P.copy.edit:SetFocus(); P.copy.edit:HighlightText()
 end
