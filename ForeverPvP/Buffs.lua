@@ -95,7 +95,12 @@ end
 -- Use the same GUID ordering on every client, independent of raid order
 -- and realm names. Never persist other players' bids in match history.
 local prefix="FPvPBuff1"
-local registered,match,peers,round
+local registered,match,peers,round,target,bid
+function P.buffSeconds(step)
+    local seconds=P.cfg.buffSeconds
+    if type(seconds)~="number" or seconds<5 or seconds>30 or seconds%5~=0 then seconds=10 end
+    return 5+(seconds-5+(step or 0)*5)%30
+end
 local function success(result,kind)
     local codes=Enum and Enum[kind]
     return result==true or result==(codes and codes.Success or 0)
@@ -109,14 +114,18 @@ end
 function P.buffMessage(m,tag,message,channel)
     if tag~=prefix or channel~="INSTANCE_CHAT" or type(message)~="string" then return end
     local left=remaining(m)
-    if not left or left>24 or left<10 or m~=match then return end
-    local action,id=message:match("^([+-])([%w%-]+)$")
+    if m~=match or not left or left>target+14 or left<=0 then return end
+    -- Keep the original wire format for clients using the 10-second default.
+    local action,id,seconds=message:match("^([+-])([%w%-]+):(%d+)$")
+    if not action then action,id=message:match("^([+-])([%w%-]+)$") end
+    if (tonumber(seconds) or 10)~=target then return end
     if id and id~=P.guid then peers[id]=action=="+" or nil end
 end
 
 local function announce(action)
+    local suffix=target==10 and "" or ":"..target
     local result=read(C_ChatInfo and C_ChatInfo.SendAddonMessage or SendAddonMessage,
-        prefix,action..P.guid,"INSTANCE_CHAT")
+        prefix,action..P.guid..suffix,"INSTANCE_CHAT")
     return success(result,"SendAddonMessageResult")
 end
 
@@ -131,35 +140,56 @@ local function anotherSenderHasPriority()
     return false
 end
 
+local function post(m)
+    m.buffChecked=true
+    if P.guid and anotherSenderHasPriority() then return end
+    local text=report()
+    if not text then return end
+    local send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
+    local ok,result=pcall(send,text,"INSTANCE_CHAT")
+    if not ok or result==false then print("Forever PvP • Could not post in instance chat. "..text) end
+end
+
 function P.checkBuffs(m)
     local left=remaining(m)
-    if not left or left<10 or not P.guid then return end
-    if left>24 then match=nil; return end
-    if match~=m then match,peers,round=m,{},nil end
-    if not P.cfg.buffReminder then
-        if round then announce("-"); round=nil end
-        return
+    if not left or left<=0 then return end
+    local seconds=P.buffSeconds()
+    local delta=left-seconds
+    if match~=m or target~=seconds or delta>14 or not P.cfg.buffReminder then
+        if match==m and bid then announce("-") end
+        match,peers,round,target,bid=nil,nil,nil,nil,nil
+        if delta>14 or not P.cfg.buffReminder or delta<0 then return end
+        match,peers,target=m,{},seconds
     end
-    if not registered then
+
+    -- Coordinate when possible, but a missed bid or unavailable addon
+    -- channel must not prevent a reminder from reaching instance chat.
+    if P.guid and not registered then
         local result=read(C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix,prefix)
         registered=success(result,"RegisterAddonMessagePrefixResult")
-        if not registered then return end
     end
-    -- Repeat the bid for late arrivals. Close entry before the second
-    -- broadcast so every candidate has time to hear the other candidates.
-    if left>20 then return end
-    if left>=15 and not round then
-        if announce("+") then round=1 end
-    elseif left>=12 and left<15 and round==1 then
-        if announce("+") then round=2 end
-    elseif left>=11 and left<=12 and round==2 then
-        -- A final notice from the likely sender covers missed earlier bids.
-        round=3
-        if not anotherSenderHasPriority() then announce("+") end
+    if delta>0 then
+        if registered and P.guid and delta<=10 then
+            local phase=delta<=2 and 3 or delta<=4 and 2 or 1
+            if phase~=round then
+                round=phase
+                if phase<3 or not anotherSenderHasPriority() then bid=announce("+") or bid end
+            end
+        end
+        return
     end
-    if left~=10 then return end
-    m.buffChecked=true
-    if not round or round<2 or anotherSenderHasPriority() then return end
-    local text=report()
-    if text then read(C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage,text,"INSTANCE_CHAT") end
+    -- Only catch up if this client was already tracking the countdown.
+    if delta < -2 then return end
+    if not bid then
+        -- Stagger uncoordinated clients so the first instance-chat echo
+        -- can cancel the others before they send.
+        if round=="pending" then return end
+        round="pending"
+        C_Timer.After(math.random() * 1.5,function()
+            local remainingTime=remaining(m)
+            if match==m and round=="pending" and P.cfg.buffReminder and P.buffSeconds()==seconds
+                and remainingTime and remainingTime>0 and remainingTime<=seconds
+                and (not P.d or P.d.live==m) then post(m) end
+        end)
+    else post(m) end
 end

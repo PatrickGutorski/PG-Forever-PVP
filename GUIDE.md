@@ -108,7 +108,7 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 ### Missing buff reminders
 
-Enable **Settings → Battle Alerts → Announce missing buffs** to post one summary in instance chat at 10 seconds on a confirmed battleground countdown. The switch defaults to off and works independently of panel visibility. Counts show how many players need each buff. A complete group, an estimated countdown or a late join produces no message.
+Turn on **Settings → Battle Alerts → Announce missing buffs** to post one summary in instance chat. The switch defaults to off and works even with the panel hidden. **Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. Counts show how many players need each buff. The addon skips estimated countdowns, groups with full coverage and late joins after the selected time. An earlier summary in instance chat suppresses later reminders.
 
 Players with this version and reminders enabled use private addon messages to choose one sender per team. Enable the setting before the countdown reaches 15 seconds to participate. Clients that cannot coordinate skip the reminder. Older versions can still post independently.
 

@@ -243,7 +243,17 @@ do
     P.setting("Alert duration")
     assert(not P.cfg.buffReminder)
     P.setting("Announce missing buffs")
-    assert(P.cfg.buffReminder)
+    assert(P.cfg.buffReminder and P.buffSeconds()==10)
+    P.setting("Buff reminder time")
+    assert(P.buffSeconds()==15)
+    P.setting("Buff reminder time","RightButton")
+    P.setting("Buff reminder time","RightButton")
+    assert(P.buffSeconds()==5)
+    P.setting("Buff reminder time","RightButton")
+    assert(P.buffSeconds()==30)
+    P.setting("Buff reminder time")
+    P.setting("Buff reminder time")
+    assert(P.buffSeconds()==10)
     P.setting("Announce missing buffs")
     assert(not P.cfg.buffReminder)
     P.setting("Mouse-only wheel")
@@ -1040,6 +1050,10 @@ do
     P.cfg.buffReminder=true
     local after,timers=C_Timer.After,{}
     C_Timer.After=function(delay,fn) timers[delay]=fn end
+    P.cfg.buffSeconds=20
+    event("START_TIMER",0,29)
+    assert(timers[9])
+    P.cfg.buffSeconds=10
     event("START_TIMER",0,29)
     event("START_TIMER",0,30)
     C_Timer.After=after
@@ -1088,7 +1102,11 @@ do
         end
         local before=#calls
         local send=C_ChatInfo.SendAddonMessage
-        if fail then C_ChatInfo.SendAddonMessage=function() return false end end
+        local delayed={}
+        if fail then
+            C_ChatInfo.SendAddonMessage=function() return false end
+            C_Timer.After=function(delay,fn) delayed[#delayed+1]=fn end
+        end
         for _,seconds in ipairs({30,20,14,12,10}) do
             network={}
             if seconds==12 and disable then clients[1].cfg.buffReminder=false end
@@ -1111,7 +1129,17 @@ do
                 end
             end
         end
-        assert(#calls==before+(fail and 0 or 1))
+        if fail then
+            assert(#delayed==3)
+            for _,fn in ipairs(delayed) do
+                fn()
+                if #calls>before then
+                    for _,client in ipairs(clients) do client.m.buffChecked=true end
+                end
+            end
+            C_Timer.After=after
+        end
+        assert(#calls==before+1)
         C_ChatInfo.SendAddonMessage=send
         UnitIsConnected=function(u) return u~="raid5" end
     end
@@ -1120,8 +1148,38 @@ do
     election(false,true)
     election(false,false,true)
     election(false,false,false,true)
+    -- A lower GUID requesting a later reminder must not silence an earlier one.
+    local early={guid="Player-2",cfg={buffReminder=true,buffSeconds=20},read=P.read}
+    assert(loadfile("ForeverPvP/Buffs.lua"))("ForeverPvP",early)
+    local mixed={waiting=true,startsAt=now+24}
+    early.checkBuffs(mixed)
+    assert(network[#network]=="+Player-2:20")
+    early.buffMessage(mixed,"FPvPBuff1","+Player-1","INSTANCE_CHAT")
+    mixed.startsAt=now+20
+    local previous=#calls
+    early.checkBuffs(mixed)
+    assert(#calls==previous+1)
     UnitGUID=oldGUID
-    check(nil,{startsAt=now+10})
+    local live=P.d.live
+    P.d.live={startsAt=now+10}
+    check("Fortitude (1)",P.d.live)
+    P.d.live=live
+    P.cfg.buffSeconds=20
+    local late={waiting=true,startsAt=now+23}
+    P.checkBuffs(late)
+    late.startsAt=now+19
+    check("Fortitude (1)",late)
+    local register=C_ChatInfo.RegisterAddonMessagePrefix
+    C_ChatInfo.RegisterAddonMessagePrefix=function() return false end
+    local solo={guid="Player-1",cfg={buffReminder=true,buffSeconds=20},read=P.read}
+    assert(loadfile("ForeverPvP/Buffs.lua"))("ForeverPvP",solo)
+    local fallback={waiting=true,startsAt=now+20}
+    local before=#calls
+    solo.checkBuffs(fallback)
+    solo.checkBuffs(fallback)
+    assert(#calls==before+1)
+    C_ChatInfo.RegisterAddonMessagePrefix=register
+    P.cfg.buffSeconds=10
     roster.raid5,roster.raid6="MAGE","DRUID"
     buffs.raid3[2]="Power Word: Fortitude"
     check(nil)

@@ -162,13 +162,14 @@ local function countdown(m,deadline,estimated)
     m.engaged,m.startedAt,m.joinedLate=nil,nil,nil
     -- Target the server warning directly. The ordinary tick also covers
     -- reloads and reminders enabled partway through preparation.
-    local delay=deadline-time()-10
+    local delay=deadline-time()-P.buffSeconds()
     if not estimated and delay>=0 and P.cfg.buffReminder and not m.buffChecked then
-        C_Timer.After(delay,function()
+        local function check()
             if P.d.live~=m or m.startsAt~=deadline then return end
             local map,kind,_,_,_,_,_,id=GetInstanceInfo()
             if kind=="pvp" and map==m.map and id==m.instance then P.checkBuffs(m) end
-        end)
+        end
+        if delay==0 then check() else C_Timer.After(delay,check) end
     end
 end
 local function started(m)

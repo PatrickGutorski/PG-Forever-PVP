@@ -313,6 +313,10 @@ local function options(v)
             end)
         end
     elseif i==2 then
+        switch("buffReminder","Announce missing buffs","Post one missing-buff summary in instance chat before the start.")
+        add("Buff reminder time","Seconds before the gates open. Click to change by 5 seconds.",P.buffSeconds().."s",function(button)
+            cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
+        end)
         add("Alert duration","How long each battle alert stays visible.",P.objectives.alertDuration().."s",function(button)
             cfg.alertDuration=P.objectives.alertDuration(button=="RightButton" and -1 or 1)
         end)
@@ -322,7 +326,6 @@ local function options(v)
         switch("ringHover","Open wheel on hover","Hover for half a second, or instantly in combat.")
         switch("wheelMouseOnly","Mouse-only wheel","Keep 1–5 and C free outside combat.")
         switch("alertHideEmpty","Hide when empty","Hide the panel until the next report.")
-        switch("buffReminder","Announce missing buffs","Post once, ten seconds before a battleground starts.")
         add("Alert placement","Move the alerts panel or attach it to a panel edge.","Edit",function() L.open(2) end)
     elseif i==3 then
         switch("playerPing","Player calls","Ping for player reports.")
