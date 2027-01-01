@@ -249,6 +249,27 @@ U.mid,U.right,U.rule,U.frame=mid,right,rule,frame
 U.art,U.cover,U.landscape,U.corners=art,cover,landscape,corners
 U.icon,U.button,U.tabs,U.pager=icon,button,tabs,pager
 
+-- Portraits.tga has four columns and five rows. Each race occupies a
+-- consecutive pair of tiles in UnitSex order. Both Skyborne use one race token.
+local portraitPairs={Human=0,Dwarf=2,NightElf=4,Gnome=6,Orc=8,Troll=10,Tauren=12,Scourge=14,Undead=14}
+local skybornePairs={[1]=16,[0]=18}
+function U.portrait(c,x,y,size,profile,bg)
+    local pair=profile and portraitPairs[profile.race]
+    if profile and profile.race=="Skyborne" then pair=skybornePairs[profile.team] end
+    if not pair or (profile.sex~=2 and profile.sex~=3) then
+        c:art("Disc",x,y,size,size,"active",-3)
+        c:icon("Characters",x+size/4,y+size/4,size/2,"accent")
+        return
+    end
+    local tile=pair+profile.sex-2
+    local col,row=tile%4,floor(tile/4)
+    -- Inset each edge to avoid sampling the adjacent portrait at small sizes.
+    local pad=.02
+    art(c,"Portraits",x,y,size,size,"white",-3):SetTexCoord(
+        (col+pad)/4,(col+1-pad)/4,(row+pad)/5,(row+1-pad)/5)
+    corners(c,x,y,size,size,floor(size/8),bg,-2)
+end
+
 local function sidebar(c,v)
     local p=v.page
     c:rect(0,0,208,v.h,"nav",-8)
@@ -296,10 +317,9 @@ local function sidebar(c,v)
     y=662
     item("Settings","Settings",function() v.settings(1) end,p=="settings")
     rule(c,19,706,168)
-    c:art("Disc",18,726,32,32,"active")
-    c:icon("Characters",26,734,16,"accent"):SetDrawLayer("ARTWORK",2)
-    fit(c,58,719,133,23,v.name,15)
-    c:label(58,742,116,21,(v.offline and "Saved  •  " or "").."Rank "..(v.rank or "—"),13,"dim")
+    U.portrait(c,14,722,40,v.selectedCharacter,"nav")
+    fit(c,62,719,129,23,v.name,15)
+    c:label(62,742,112,21,(v.offline and "Saved  •  " or "").."Rank "..(v.rank or "—"),13,"dim")
     c:icon("Right",176,746,12,"dim")
     c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
 end

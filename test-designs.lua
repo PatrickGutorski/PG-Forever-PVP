@@ -31,6 +31,8 @@ local alt={displayName="Offline",team=0,matches={},favorites={},rank=14}
 ForeverPvPDB=specific and {version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design="original"}} or nil
 local tickers=0
 C_Timer.NewTicker=function(delay,fn) if fn==P.tick then tickers=tickers+1 end end
+UnitRace=function() return "Night Elf","NightElf",4 end
+UnitSex=function() return 3 end
 event("PLAYER_LOGIN")
 if not specific then
     character=P.d
@@ -591,7 +593,14 @@ local function checkColumns(y,firstRow,left,right,keys)
     end
 end
 local function checkMatchRow()
-    local row=labelFor("WG-23")
+    local row
+    if model.page=="history" then
+        row=labelFor("WG-23")
+    else
+        row=labelFor("Warsong Gulch",249,630)
+        assert(row.width==316 and row.x==249)
+        for _,id in ipairs({"WG-23","AB-22","AV-21"}) do assert(not pcall(labelFor,id)) end
+    end
     local pools=P.window.ui.pools
     local expected={[660]="killingBlows",[790]="honorGained",[920]="rp"}
     for i=1,pools.text.used do
@@ -676,6 +685,9 @@ local function checkStudio()
     checkReports()
     checkCards(false)
     checkMatchRow()
+    click(495,650)
+    assert(model.m==character.matches[23])
+    model.back()
     click(1190,353)
     checkCards(true)
     local compare=labelFor("Compare battlegrounds")
@@ -1355,11 +1367,59 @@ local function checkHonorBar()
     home()
 end
 
+local function checkPortraits()
+    local races={"Human","Dwarf","NightElf","Gnome","Orc","Troll","Tauren","Scourge","Skyborne","Skyborne"}
+    for i,race in ipairs(races) do
+        for sex=2,3 do
+            local name=string.format("Avatar %02d",2*(i-1)+sex-2)
+            local class=P.UI.classes[1+(2*(i-1)+sex-2)%#P.UI.classes]
+            P.db.characters[name]={matches={},race=race,sex=sex,team=(i<=4 or i==9) and 1 or 0,classToken=class}
+        end
+    end
+    local function verify(x,y,size,index)
+        local tex=P.window.ui.pools.tex
+        for i=1,tex.used do
+            local t=tex[i]
+            if t.x==x and t.y==-y and t.texturePath:match("Portraits%.tga$") then
+                local l,r,top,bottom=unpack(t.uv)
+                local col,row=index%4,math.floor(index/4)
+                assert(t.width==size and t.height==size and t.tint=="ffffff")
+                assert(l>col/4 and r<(col+1)/4 and r-l>.23)
+                assert(top>row/5 and bottom<(row+1)/5 and bottom-top>.18)
+                return
+            end
+        end
+        error("Missing character portrait "..index)
+    end
+    home()
+    verify(14,722,40,5)
+    click(30,742)
+    assert(model.page=="characters")
+    for index=0,19 do
+        if index==15 then click(1280,741) end
+        local slot=index%15
+        local x,y=236+slot%3*360,150+math.floor(slot/3)*112
+        verify(x+12,y+12,72,index)
+        local class=1+index%#P.UI.classes
+        local label=labelFor(P.UI.classNames[class],x+100,y+50)
+        assert(label.x==x+100 and label.y==-(y+50) and label.rgb==P.UI.classColors[class])
+    end
+    labelFor("Class unknown",236,150)
+    click(640,295) -- Horde Skyborne woman on page two.
+    assert(model.offline and model.name=="Avatar 19")
+    verify(14,722,40,19)
+    for _,p in ipairs(model.characters) do if p.name==character.displayName then p.choose(); break end end
+    assert(not model.offline)
+    for i=0,19 do P.db.characters[string.format("Avatar %02d",i)]=nil end
+    home()
+end
+
 local function checkStudioUI()
     home()
     assert(P.window.width==P.studio.width and P.window.height==P.studio.height)
     assert(P.window.ui.pools.text[1].fontPath==(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"))
     assert(P.UI.palette.shade)
+    checkPortraits()
     checkHeader()
     checkHonorBar()
     inspectMatch()
@@ -1490,6 +1550,9 @@ local function checkStudioUI()
     assert(model.page=="home")
     for _,p in ipairs(model.characters) do if not p.selected then p.choose(); break end end
     assert(model.offline and P.d==character and model.s.n==0)
+    -- An older profile with no saved race or body type must not reuse the last portrait.
+    local textures=P.window.ui.pools.tex
+    for i=1,textures.used do assert(not textures[i].texturePath:match("Portraits%.tga$")) end
     assert(not model.sessionHonorHour and not model.sessionRPHour)
     assert(-labelFor("Maximum",208).y<64)
     assert(labelFor("—",334).y==-9 and labelFor("—",554).y==-9)

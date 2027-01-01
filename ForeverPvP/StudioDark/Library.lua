@@ -19,7 +19,8 @@ local function code(v,m)
 end
 local function hint(v,m)
     local units=v.page~="history" and "|nKB = Killing blows    •    RP = Rank points" or ""
-    return code(v,m).."    •    "..v.stamp(m.ended).."|n"..v.clock(m.wait).." queue    •    "..v.clock(m.duration).." elapsed"..units.."|nOpen battle report"
+    local id=v.page=="history" and code(v,m).."    •    " or ""
+    return id..v.stamp(m.ended).."|n"..v.clock(m.wait).." queue    •    "..v.clock(m.duration).." elapsed"..units.."|nOpen battle report"
 end
 local statTips={
     killingBlows="Killing blows (KB)|nEnemy players you dealt the last hit to.",
@@ -49,8 +50,9 @@ function U.row(c,v,y,m,open)
         c:rect(236,y,1064,h,"nav")
         mid(c,576,y,73,h,"Result",13,"dim")
     end
-    fit(c,249,y,208,h,m and m.map or "Battleground",m and 15 or 13,m and "text" or "dim")
-    fit(c,469,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER")
+    local library=v.page=="history"
+    fit(c,249,y,library and 208 or 316,h,m and m.map or "Battleground",m and 15 or 13,m and "text" or "dim")
+    if library then fit(c,469,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER") end
     for _,col in ipairs(matchColumns) do
         local x,w,key,title,unit=unpack(col)
         if not m then

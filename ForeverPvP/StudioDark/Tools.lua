@@ -265,11 +265,12 @@ function pages.characters(c,v)
     for i=a,b do
         local p,x,y=rows[i],236+(i-a)%3*360,150+floor((i-a)/3)*112
         local on=p.active or p.selected
-        frame(c,x,y,344,96,on and "paper" or "card",on and "soft" or "track")
-        c:icon(p.icon or "Characters",x+19,y+36,23,on and "accent" or "sub")
-        fit(c,x+58,y+18,234,32,p.name or p.title,17)
-        fit(c,x+58,y+50,266,26,p.caption or (on and "Viewing profile" or "Switch character"),14,"dim")
-        c:icon(on and "Check" or "Right",x+310,y+27,14,"accent")
-        c:hit(x,y,344,96,p.choose)
+        local bg=on and "paper" or "card"
+        frame(c,x,y,344,96,bg,on and "soft" or "track")
+        U.portrait(c,x+12,y+12,72,p,bg)
+        fit(c,x+100,y+18,198,32,p.name or p.title,17)
+        fit(c,x+100,y+50,198,26,p.className or "Class unknown",14,p.classColor or "dim")
+        c:icon(on and "Check" or "Right",x+310,y+41,14,"accent")
+        c:hit(x,y,344,96,p.choose,p.name.."|n"..(on and "Viewing profile" or "Switch character"))
     end
 end

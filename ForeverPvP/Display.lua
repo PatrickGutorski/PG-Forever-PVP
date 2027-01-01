@@ -1181,9 +1181,11 @@ function G.snapshot()
     local remaining=r.threshold and r.step and math.max(0,r.threshold-r.step)
     local tip=remaining and digits(remaining).." rank points remaining" or "Rank progress unavailable"
     if r.rank and r.rank>=14 then tip,remaining="Highest rank reached",nil end
-    local characters={}
+    local characters,selectedCharacter={}
     for key,entry in pairs(P.db.characters) do
-        characters[#characters+1]={team=entry.team,name=displayName(entry,key),selected=entry==d,
+        local class=classIndex[entry.classToken]
+        local row={team=entry.team,race=entry.race,sex=entry.sex,name=displayName(entry,key),selected=entry==d,
+            className=classNames[class],classColor=classColors[class],
             choose=function()
                 if entry==character() then P.refresh(); return end
                 profile,profileKey=nil,nil
@@ -1191,6 +1193,8 @@ function G.snapshot()
                 gear=nil
                 I.characterChanged()
             end}
+        characters[#characters+1]=row
+        if row.selected then selectedCharacter=row end
     end
     table.sort(characters,function(a,b) return a.name<b.name end)
     local rows,active,completed,unknown=G.readQuests()
@@ -1200,7 +1204,7 @@ function G.snapshot()
         row.reward=points and "+"..digits(points).." RP" or "—"
     end
     return {
-        name=displayName(d,profileKey or P.key),characters=characters,d=d,offline=not not profile,
+        name=displayName(d,profileKey or P.key),characters=characters,selectedCharacter=selectedCharacter,d=d,offline=not not profile,
         session=not profile and A.summary(1) or nil,sessionStarted=elapsed~=nil,
         sessionHonorHour=hourly(P.earned,elapsed),sessionRPHour=hourly(P.earnedRP,elapsed),
         filterMenu=G.filterMenu,
