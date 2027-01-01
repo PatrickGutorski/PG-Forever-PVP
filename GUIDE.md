@@ -1,4 +1,4 @@
-# Forever PvP 0.3.120
+# Forever PvP 0.3.121
 
 For World of Warcraft Forever 1.60.1. Copy the ForeverPvP folder into the Forever client's Interface/AddOns folder and enable it at character select. Restart the client if the addon isn't listed.
 
@@ -28,7 +28,7 @@ In a capital, **Plan your loadout** shows wishlist costs, currency shortages and
 
 Select **View progress** on the Field report or Session recap for your rank goal, estimated battle time, personal records and reputation. Select a reputation row to open its battleground, or select **Activity** to review recorded totals. Changing activity leaves an open report or search in place.
 
-During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, recent battle events appear under the two factions. Hover over a row for the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Click **Roster** to see both teams or select a class to compare those players. Use the battle HUD to send objective calls.
+During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, recent battle events appear under the two factions. Hover over a truncated row to read the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Click **Roster** to see both teams or select a class to compare those players. Use the battle HUD to send objective calls.
 
 On **Now**, battleground cards show games, wins, win rate, honor and RP per hour of battle time, and reputation progress. **Compare maps** also shows queue times and marks. Toggle **Including queues** there to change the comparison rates.
 
@@ -118,7 +118,7 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 Turn on **Settings → Battle Alerts → Announce missing buffs** to post one summary in instance chat. The switch defaults to off and works even with the panel hidden. **Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. Counts show how many players need each buff. The addon skips estimated countdowns, groups with full coverage and late joins after the selected time. An earlier summary in instance chat suppresses later reminders.
 
-Players with this version and reminders enabled use private addon messages to choose one sender per team. Enable the setting before the countdown reaches 15 seconds to participate. Clients that cannot coordinate skip the reminder. Older versions can still post independently.
+Players with the same reminder time use private addon messages to choose one sender per team. Enable reminders before the countdown reaches your chosen time. If coordination is unavailable, the addon waits up to 1.5 seconds so another player's message can suppress a duplicate. Older versions can still post independently.
 
 The check covers visible, connected, living players with readable buffs. It checks Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One Paladin means one blessing per player. With two or more Paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.121
+
+- PvP sessions start on your first battleground entry and survive UI reloads. Reconnecting on the same character within 15 minutes can restore a saved session.
+- The dashboard shows live honor and rank points per hour. Honor progress tracks your wishlist or the honor cap, and Wishlist breaks down missing costs and unlocks.
+- Compare mirrored team rosters by class or rank, see average ranks, and switch characters using portraits, class colors, and saved ranks.
+- Set missing-buff reminders 5–30 seconds before the gates open. Choose Original, Boosted, Double Ping, or Rising Ping for battle alerts.
+- Updated colors, typography, and tooltips across the journal and HUD. Truncated text still appears on hover.
+
 ## 0.3.120
 
 - Studio Dark is now the only interface. One Forever PvP addon includes the dashboard, match library, bookmarks, and battle reports.
