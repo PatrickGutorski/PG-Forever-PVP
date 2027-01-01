@@ -1537,8 +1537,11 @@ end
 local buffButton
 function O.updateBuffReminder()
     local m=P.d.live
-    local text=not P.uiHidden and not P.layout.draft and RegisterStateDriver and P.buffReport(m)
-    if not text then
+    local text,covered
+    if not P.uiHidden and not P.layout.draft and RegisterStateDriver then
+        text,covered=P.buffReport(m)
+    end
+    if not text and not covered then
         if buffButton and buffButton:IsShown() then
             buffButton:Hide()
             buffButton.match=nil
@@ -1564,16 +1567,17 @@ function O.updateBuffReminder()
         b:SetScript("PostClick",function(self,button,down)
             if button~="LeftButton" or down or InCombatLockdown() then return end
             if self:GetAttribute("macrotext1") then self.match.buffChecked=true end
-            self:Hide()
-            self.match=nil
-            setReportText(self,nil)
+            -- The last missing buff may have arrived between drawing and clicking.
+            O.updateBuffReminder()
         end)
     end
     local b=buffButton
     b.match,b.tip=m,text
-    b.summary:SetText(text)
+    b.summary:SetText(text or "No buffs missing")
     P.UI.fitHudText(b.summary,13)
     setReportText(b,text)
+    if text then b:Enable() else b:Disable() end
+    b:SetAlpha(text and 1 or .6)
     b:Show()
 end
 local function reportHit(c,m,x,y,w,h,build,tip,reportKey)

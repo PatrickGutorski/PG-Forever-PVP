@@ -1173,6 +1173,8 @@ do
     check(nil)
     buffs.raid3={secret}
     check(nil)
+    local text,covered=P.buffReport({waiting=true,startsAt=now+10})
+    assert(not text and not covered)
     IsInRaid=const(false)
     GetNumSubgroupMembers=const(2)
     roster.player,roster.party1,roster.party2="MAGE","DRUID","ROGUE"
@@ -2466,9 +2468,11 @@ RegisterStateDriver=function(frame,key,condition)
     assert(not locked and key=="visibility" and condition=="[combat] hide; show")
     frame.hideInCombat=true
 end
+function widget:Enable() assert(not locked); self.enabled=true end
+function widget:Disable() assert(not locked); self.enabled=false end
 local function reportClick(b,button)
     assert(b.menu.hideInCombat==true)
-    if locked or not b.visible then return end
+    if locked or not b.visible or b.enabled==false then return end
     b.scripts.PreClick(b,button)
     local text=b:GetAttribute("macrotext1")
     assert(b:GetAttribute("type1")=="macro")
@@ -2613,11 +2617,17 @@ do
     locked=false
     covered.raid1,covered.raid2=true,true
     reportClick(b,"LeftButton")
-    assert(#messages==0 and not b:IsShown() and not game.buffChecked)
+    assert(#messages==0 and b:IsShown() and not game.buffChecked)
+    assert(b.enabled==false and b.alpha<1 and b.summary.text=="No buffs missing")
+    assert(not b:GetAttribute("macrotext1"))
+    reportClick(b,"LeftButton")
+    P.render()
+    assert(#messages==0 and b:IsShown() and b.enabled==false)
     covered.raid1,covered.raid2=nil,nil
     P.buffReport(game,true)
     P.render()
-    assert(b:IsShown())
+    assert(b:IsShown() and b.enabled==true and b.alpha==1)
+    assert(b:GetAttribute("macrotext1")=="/i Please buff: Fortitude (2)")
     game.startsAt=time()
     reportClick(b,"LeftButton")
     assert(#messages==0 and not b:IsShown())

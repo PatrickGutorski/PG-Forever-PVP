@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.123
+
+- New installations now start with a ten-step HUD tutorial. Practice callouts, targeting, pings and minimap controls without sending real messages or changing settings. Existing players can choose **Replay tutorial** in Settings or type `/fpvp tutorial`.
+- Shift-left-click a weekly quest to insert its link into chat. Press Enter to send it.
+- Missing-buff reminders now show a **Post missing buffs to instance chat** button at the selected time. Click to refresh the counts and post once. The button is disabled when no buffs are missing. Nothing posts automatically.
+
 ## 0.3.122
 
 - Post-battleground stat cards now show each label and value on one line. The expanded HUD is 32 pixels shorter at default scale. Hover over KB or HK for details.

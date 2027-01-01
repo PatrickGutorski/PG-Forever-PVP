@@ -73,6 +73,7 @@ local function report()
     if not (classes.PRIEST or classes.DRUID or classes.MAGE or required>0) then return end
     local keys=spellKeys()
     local stam,mark,int,bless=0,0,0,0
+    local readable=true
     for unit,class in pairs(members) do
         local ok,b=pcall(coverage,unit,keys)
         if ok and b then
@@ -84,6 +85,8 @@ local function report()
                 for _,s in ipairs(blessings) do if b[s[1]] then have=have+1 end end
                 if have<required then bless=bless+1 end
             end
+        else
+            readable=false
         end
     end
     local missing={}
@@ -95,6 +98,8 @@ local function report()
     add("Intellect",int)
     add("Blessings",bless)
     if #missing>0 then return reminderPrefix..table.concat(missing,", ") end
+    -- Only a complete scan can distinguish full coverage from unavailable data.
+    return nil,readable
 end
 
 function P.buffSeconds(step)
@@ -105,7 +110,7 @@ end
 
 -- The HUD redraws on each countdown tick and often between ticks. Scan
 -- once per second for the prompt, then read the live auras again on click.
-local scanned,scannedAt,summary
+local scanned,scannedAt,summary,covered
 function P.buffReport(m,refresh)
     if not P.cfg.buffReminder or not m or not m.waiting or not m.startsAt or m.estimatedStart
         or m.engaged or m.ended or m.result or m.buffChecked then return end
@@ -113,7 +118,7 @@ function P.buffReport(m,refresh)
     local due=m.startsAt-P.buffSeconds()
     if now<due or now>=m.startsAt or (m.at and m.at>due) then return end
     if refresh or scanned~=m or scannedAt~=now then
-        scanned,scannedAt,summary=m,now,report()
+        scanned,scannedAt,summary,covered=m,now,report()
     end
-    return summary
+    return summary,covered
 end

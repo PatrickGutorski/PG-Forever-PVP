@@ -1,4 +1,4 @@
-# Forever PvP 0.3.122
+# Forever PvP 0.3.123
 
 For World of Warcraft Forever 1.60.1. Copy the ForeverPvP folder into the Forever client's Interface/AddOns folder and enable it at character select. Restart the client if the addon isn't listed.
 
@@ -138,7 +138,7 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 Turn on **Settings → Battle Alerts → Announce missing buffs** to show a **Post missing buffs to instance chat** button above the center of the screen before the gates open. It works with either HUD panel hidden. Review the counts and left-click to post with `/i`. The button checks buffs again when clicked. Nothing posts automatically.
 
-**Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. The button stays hidden in combat, during estimated countdowns, when everyone has coverage or when you joined after the selected time. It disappears when you post, a teammate posts a reminder in instance chat, or the battle starts.
+**Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. When everyone has coverage, the button dims and shows **No buffs missing**. It becomes clickable again if a buff expires. The button stays hidden in combat, during estimated countdowns or when you joined after the selected time. It disappears when you post, a teammate posts a reminder in instance chat, or the battle starts.
 
 The check covers visible, connected, living players with readable buffs. It checks Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One Paladin means one blessing per player. With two or more Paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
 
