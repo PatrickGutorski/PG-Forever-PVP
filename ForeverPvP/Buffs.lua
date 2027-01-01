@@ -97,104 +97,23 @@ local function report()
     if #missing>0 then return reminderPrefix..table.concat(missing,", ") end
 end
 
--- Use the same GUID ordering on every client, independent of raid order
--- and realm names. Never persist other players' bids in match history.
-local prefix="FPvPBuff1"
-local registered,match,peers,round,target,bid
 function P.buffSeconds(step)
     local seconds=P.cfg.buffSeconds
     if type(seconds)~="number" or seconds<5 or seconds>30 or seconds%5~=0 then seconds=10 end
     return 5+(seconds-5+(step or 0)*5)%30
 end
-local function success(result,kind)
-    local codes=Enum and Enum[kind]
-    return result==true or result==(codes and codes.Success or 0)
-end
 
-local function remaining(m)
-    if m and m.waiting and m.startsAt and not m.estimatedStart and not m.engaged
-        and not m.ended and not m.buffChecked then return m.startsAt-time() end
-end
-
-function P.buffMessage(m,tag,message,channel)
-    if tag~=prefix or channel~="INSTANCE_CHAT" or type(message)~="string" then return end
-    local left=remaining(m)
-    if m~=match or not left or left>target+14 or left<=0 then return end
-    -- Keep the original wire format for clients using the 10-second default.
-    local action,id,seconds=message:match("^([+-])([%w%-]+):(%d+)$")
-    if not action then action,id=message:match("^([+-])([%w%-]+)$") end
-    if (tonumber(seconds) or 10)~=target then return end
-    if id and id~=P.guid then peers[id]=action=="+" or nil end
-end
-
-local function announce(action)
-    local suffix=target==10 and "" or ":"..target
-    local result=read(C_ChatInfo and C_ChatInfo.SendAddonMessage or SendAddonMessage,
-        prefix,action..P.guid..suffix,"INSTANCE_CHAT")
-    return success(result,"SendAddonMessageResult")
-end
-
-local function anotherSenderHasPriority()
-    local raid=read(IsInRaid)
-    local count=read(raid and GetNumGroupMembers or GetNumSubgroupMembers) or 0
-    for i=1,math.min(count,raid and 40 or 4) do
-        local unit=(raid and "raid" or "party")..i
-        local id=read(UnitGUID,unit)
-        if id and peers[id] and id<P.guid and read(UnitIsConnected,unit) then return true end
+-- The HUD redraws on each countdown tick and often between ticks. Scan
+-- once per second for the prompt, then read the live auras again on click.
+local scanned,scannedAt,summary
+function P.buffReport(m,refresh)
+    if not P.cfg.buffReminder or not m or not m.waiting or not m.startsAt or m.estimatedStart
+        or m.engaged or m.ended or m.result or m.buffChecked then return end
+    local now=time()
+    local due=m.startsAt-P.buffSeconds()
+    if now<due or now>=m.startsAt or (m.at and m.at>due) then return end
+    if refresh or scanned~=m or scannedAt~=now then
+        scanned,scannedAt,summary=m,now,report()
     end
-    return false
-end
-
-local function post(m)
-    m.buffChecked=true
-    if P.guid and anotherSenderHasPriority() then return end
-    local text=report()
-    if not text then return end
-    local send=C_ChatInfo and C_ChatInfo.SendChatMessage or SendChatMessage
-    local ok,result=pcall(send,text,"INSTANCE_CHAT")
-    if not ok or result==false then print("Forever PvP • Could not post in instance chat. "..text) end
-end
-
-function P.checkBuffs(m)
-    local left=remaining(m)
-    if not left or left<=0 then return end
-    local seconds=P.buffSeconds()
-    local delta=left-seconds
-    if match~=m or target~=seconds or delta>14 or not P.cfg.buffReminder then
-        if match==m and bid then announce("-") end
-        match,peers,round,target,bid=nil,nil,nil,nil,nil
-        if delta>14 or not P.cfg.buffReminder or delta<0 then return end
-        match,peers,target=m,{},seconds
-    end
-
-    -- Coordinate when possible, but a missed bid or unavailable addon
-    -- channel must not prevent a reminder from reaching instance chat.
-    if P.guid and not registered then
-        local result=read(C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix or RegisterAddonMessagePrefix,prefix)
-        registered=success(result,"RegisterAddonMessagePrefixResult")
-    end
-    if delta>0 then
-        if registered and P.guid and delta<=10 then
-            local phase=delta<=2 and 3 or delta<=4 and 2 or 1
-            if phase~=round then
-                round=phase
-                if phase<3 or not anotherSenderHasPriority() then bid=announce("+") or bid end
-            end
-        end
-        return
-    end
-    -- Only catch up if this client was already tracking the countdown.
-    if delta < -2 then return end
-    if not bid then
-        -- Stagger uncoordinated clients so the first instance-chat echo
-        -- can cancel the others before they send.
-        if round=="pending" then return end
-        round="pending"
-        C_Timer.After(math.random() * 1.5,function()
-            local remainingTime=remaining(m)
-            if match==m and round=="pending" and P.cfg.buffReminder and P.buffSeconds()==seconds
-                and remainingTime and remainingTime>0 and remainingTime<=seconds
-                and (not P.d or P.d.live==m) then post(m) end
-        end)
-    else post(m) end
+    return summary
 end

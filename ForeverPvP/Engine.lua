@@ -211,17 +211,6 @@ local function countdown(m,deadline,estimated)
     m.estimatedStart=estimated
     m.waiting,m.opening,m.duration=true,true,0
     m.engaged,m.startedAt,m.joinedLate=nil,nil,nil
-    -- Target the server warning directly. The ordinary tick also covers
-    -- reloads and reminders enabled partway through preparation.
-    local delay=deadline-time()-P.buffSeconds()
-    if not estimated and delay>=0 and P.cfg.buffReminder and not m.buffChecked then
-        local function check()
-            if P.d.live~=m or m.startsAt~=deadline then return end
-            local map,kind,_,_,_,_,_,id=GetInstanceInfo()
-            if kind=="pvp" and map==m.map and id==m.instance then P.checkBuffs(m) end
-        end
-        if delay==0 then check() else C_Timer.After(delay,check) end
-    end
 end
 local function started(m)
     m.startsAt,m.estimatedStart,m.waiting=nil,nil,nil
@@ -714,8 +703,7 @@ local function sync()
     battlefield(m)
     P.objectives.update(m,true)
     local winner=read(GetBattlefieldWinner)
-    if winner==0 or winner==1 then finish(winner)
-    else P.checkBuffs(m) end
+    if winner==0 or winner==1 then finish(winner) end
 end
 
 local f=CreateFrame("Frame")
@@ -732,7 +720,7 @@ for _,channel in ipairs({"INSTANCE_CHAT","INSTANCE_CHAT_LEADER","RAID","RAID_LEA
     if pcall(f.RegisterEvent,f,event) then groupChat[event]=true
     elseif not channel:find("^BATTLEGROUND") then table.insert(P.unavailable,event) end
 end
-for _,event in ipairs({"PLAYER_CAMPING","PLAYER_QUITING","LOGOUT_CANCEL","CHAT_MSG_ADDON","ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","MERCHANT_SHOW","MERCHANT_UPDATE","PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING","GLOBAL_MOUSE_DOWN","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_ENTERING_WORLD","ITEM_DATA_LOAD_RESULT","AREA_POIS_UPDATED","UPDATE_UI_WIDGET","START_TIMER","PVP_MATCH_COMPLETE","PVP_MATCH_ACTIVE",
+for _,event in ipairs({"PLAYER_CAMPING","PLAYER_QUITING","LOGOUT_CANCEL","ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","MERCHANT_SHOW","MERCHANT_UPDATE","PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING","GLOBAL_MOUSE_DOWN","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_ENTERING_WORLD","ITEM_DATA_LOAD_RESULT","AREA_POIS_UPDATED","UPDATE_UI_WIDGET","START_TIMER","PVP_MATCH_COMPLETE","PVP_MATCH_ACTIVE",
     "UPDATE_BATTLEFIELD_SCORE","PLAYER_DEAD","CURRENCY_DISPLAY_UPDATE","UPDATE_BATTLEFIELD_STATUS",
     "CHAT_MSG_MONSTER_YELL","CHAT_MSG_RAID_BOSS_EMOTE","CHAT_MSG_BG_SYSTEM_ALLIANCE","CHAT_MSG_BG_SYSTEM_HORDE","CHAT_MSG_BG_SYSTEM_NEUTRAL",
     "DUEL_INBOUNDS","DUEL_FINISHED","CHAT_MSG_SYSTEM","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do
@@ -901,9 +889,7 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         end
         return
     end
-    if event=="CHAT_MSG_ADDON" then
-        P.buffMessage(m,clean(a),clean(b),clean(select(1,...)))
-    elseif groupChat[event] then
+    if groupChat[event] then
         if m then
             local text,guid=clean(a),clean(select(10,...))
             if type(text)~="string" then metrics.chatHidden=metrics.chatHidden+1; return end
@@ -911,6 +897,7 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
             local sender=clean(b)
             if m.waiting and P.isBuffReminder(text) and event:find("^CHAT_MSG_INSTANCE_CHAT") then
                 m.buffChecked=true
+                schedule(m,"chat")
             end
             local own=guid and guid==P.guid or (not guid or guid=="") and sender and (sender==P.key or sender==UnitName("player"))
             local confirmed=P.objectives.echo(m,text,guid)

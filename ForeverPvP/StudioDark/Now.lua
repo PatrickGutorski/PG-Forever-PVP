@@ -31,7 +31,7 @@ local function nextUp(c,v)
     local current=v.currentQuest
     step(206,"Season","accent",current and current.title or "Weekly quests",
         current and current.status.."    •    "..statText("rp",current.reward) or v.questSummary,
-        function() v.go("quests") end,v.questSummary)
+        v.openQuests,v.questSummary..v.questLinkHint)
     rule(c,998,258,280)
     step(267,"Bolt",c.statColors.honorGained,v.queued and "Best honor/h incl. queues" or "Best honor per hour",
         v.bestHonor,function() v.map() end,v.periods[v.period].." • "..(v.queued and "Including queues" or "Play time only"))

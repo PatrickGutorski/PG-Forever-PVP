@@ -569,8 +569,42 @@ local function checkQuests()
         assert(math.abs(width-180*(pct or 0))<.01)
     end
     checkBar("Arena kills  0/25",0)
+    local shift,getLink,insert,util,worldMap=IsShiftKeyDown,GetQuestLink,ChatEdit_InsertLink,ChatFrameUtil,OpenWorldMap
+    local linked,opened,map,questID
+    local link="|cffffff00|Hquest:96919:60|h[Field of Honor]|h|r"
+    GetQuestLink=function(id) questID=id; if id==96919 then return link end end
+    IsShiftKeyDown=function() return true end
+    ChatEdit_InsertLink=function(value) linked=value; return true end
+    OpenWorldMap=function(id) map=id end
+    click(1010,32)
+    assert(linked==link and model.page=="home")
+    linked=nil
+    local summary=P.summary
+    P.summary=character.matches[23]
+    P.refresh()
+    labelFor("Up next")
+    click(1050,215)
+    assert(linked==link and model.page=="home")
+    P.summary=summary
+    P.refresh()
+    IsShiftKeyDown=shift
     click(1010,32)
     assert(model.page=="quests")
+    local y=150+7*48+20
+    IsShiftKeyDown=function() return true end
+    ChatFrameUtil={InsertLink=function() return false end,OpenChat=function(value) opened=value end}
+    click(450,y)
+    assert(opened==link and not map)
+    opened=nil
+    click(450,y+48)
+    assert(questID==96920 and not opened and not map)
+    ChatFrameUtil.GetActiveWindow=function() return {} end
+    click(450,y)
+    assert(questID==96919 and not opened and not map)
+    IsShiftKeyDown=shift
+    click(450,y)
+    assert(map==1446)
+    GetQuestLink,ChatEdit_InsertLink,ChatFrameUtil,OpenWorldMap=getLink,insert,util,worldMap
     labelFor("Field of Honor     /     7 / 10 completed")
     labelFor("Show quest giver")
     assert(not P.world.search:IsShown())

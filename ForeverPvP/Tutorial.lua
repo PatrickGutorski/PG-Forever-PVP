@@ -22,10 +22,9 @@ local steps={
         why="Three enemies are heading for Stables.\nWarn your team with the callout wheel.",
         action="Left-click Stables, then press 3\nor click 3 at the top of the wheel.",
         mouse="Left-click Stables, then click 3\nat the top of the wheel."},
-    {view=2,target="Stables",choice=6,title="Give the all clear",
+    {view=2,target="Stables",choice=6,requiredKey="C",title="Give the all clear",
         why="Stables is safe again. Clear replaces\nthe incoming warning in Battle Alerts.",
-        action="Left-click Stables again, then press C\nor click Clear on the wheel.",
-        mouse="Left-click Stables again, then click\nClear at the bottom of the wheel."},
+        action="Left-click Stables again, then press C\non your keyboard to call Clear."},
     {target="mute",title="Battle Alerts",panel="Battle Alerts",
         why="The newest call appears at the top.\nMuting pings keeps all calls visible.",
         action="Click the bell beside Battle Alerts\nto mute pings.",
@@ -39,7 +38,7 @@ local steps={
         action="Left-click Bloodrage to select\nthe warrior targeting you.",
         after="Outside combat, click your target\nagain to send an information ping."},
 }
-local complete={view=2,title="Ready for battle",
+local complete={panel="Threat Tracker",title="Ready for battle",
     why="Open the journal with the minimap\nhelmet or /fpvp. Use /fpvp edit to\narrange your HUD outside combat."}
 local width,height=766,450
 local index,unlock,followUp,returnToWindow
@@ -57,35 +56,35 @@ local function close()
         P.refresh()
     end
 end
--- A local preview replaces the footer briefly, leaving the next prompt
--- and all wheel shortcuts visible. Reuse the same frame for rapid calls.
+-- Show feedback in place of the right-hand heading, above the practice HUD.
+-- Leave room for the replay close button and keep the instructions visible.
 local function animatePreview(f,elapsed)
     f.age=f.age+elapsed
     if f.age>=5 then
         f:Hide()
-        T.footer:Show()
+        T.heading:Show()
         return
     end
     local entry=math.min(1,f.age/.2)
-    if f.age-elapsed<.2 then f:SetPoint("TOPLEFT",24-12*(1-entry)^2,-376) end
+    if f.age-elapsed<.2 then f:SetPoint("TOPLEFT",374-12*(1-entry)^2,-4) end
     f:SetAlpha(math.min(entry,(5-f.age)/.4,1))
-    f.progress:SetWidth(math.max(1,278*(1-f.age/5)))
+    f.progress:SetWidth(math.max(1,312*(1-f.age/5)))
 end
 local function preview(message,ping)
     local f=T.preview
     local c=f.ui
     c:begin()
-    c:card(0,0,302,68,"paper")
-    c:icon(ping and "ThreatTracker" or "Chat",12,5,14,"gold")
-    c:label(34,2,256,20,ping and "Practice ping" or "Instance chat preview",13,"gold")
+    c:card(0,0,336,54,"paper")
+    c:icon(ping and "ThreatTracker" or "Chat",12,4,12,"gold")
+    c:label(30,1,294,17,ping and "Practice ping" or "Instance chat preview",13,"gold")
     local first,last=message:match("^(.-) %- (%d+:%d+ remaining)$")
     if first then
-        U.fit(c,12,22,278,18,first,14,"text")
-        U.fit(c,12,40,278,18,last,14,"text")
-    else U.fit(c,12,22,278,34,message,16,"text") end
-    f.progress=c:rect(12,61,278,2,"gold")
+        U.fit(c,12,18,312,15,first,14,"text")
+        U.fit(c,12,33,312,15,last,14,"text")
+    else U.fit(c,12,18,312,30,message,16,"text") end
+    f.progress=c:rect(12,50,312,2,"gold")
     c:finish()
-    T.footer:Hide()
+    T.heading:Hide()
     f.age=0
     animatePreview(f,0)
     f:Show()
@@ -95,33 +94,44 @@ local function advance(message)
     followUp=false
     index=index+1
     if unlock then P.db.tutorialStep=index end
+    T.preview:Hide()
     draw()
     if message then preview(message,ping) end
 end
-local function choose(i)
+local function choose(i,key)
     local step=steps[index]
     if not T.active or not step or not step.choice or not T.wheel.menu:IsShown() then return end
+    if i==step.choice and step.requiredKey and key~=step.requiredKey then
+        -- Keep the wheel open so a mouse click can be corrected immediately.
+        T.wheel.detail:SetText("Press "..step.requiredKey)
+        return
+    end
     T.wheel.menu:Hide()
     if i==step.choice then advance(T.wheel.message)
     else draw(i~=7) end
 end
 
--- Practice never changes bindings. Only the visible wheel consumes an
--- unmodified shortcut, and it uses the same validation as a mouse click.
+-- A required key applies only to its practice wheel, even in mouse-only
+-- replays. Leave the live bindings and saved preference untouched.
 local wheelKeys={"1","2","3","4","5","C"}
-local function keyboardEnabled()
-    return not P.cfg.wheelMouseOnly and type(T.wheel.menu.SetPropagateKeyboardInput)=="function"
+local function keyboardEnabled(step)
+    return step.requiredKey~=nil or not P.cfg.wheelMouseOnly and type(T.wheel.menu.SetPropagateKeyboardInput)=="function"
 end
 local function wheelKey(menu,key)
     if not T.active or not menu:IsShown() or not T.frame:IsShown() or P.read(InCombatLockdown) then return end
+    local step=steps[index]
     local choice
-    if keyboardEnabled() and not P.read(IsModifierKeyDown) and not P.read(GetCurrentKeyBoardFocus) then
-        for i,k in ipairs(wheelKeys) do
-            if key==k then choice=i; break end
+    if step and keyboardEnabled(step) and not P.read(IsModifierKeyDown) and not P.read(GetCurrentKeyBoardFocus) then
+        if step.requiredKey then
+            if key==step.requiredKey then choice=step.choice end
+        else
+            for i,k in ipairs(wheelKeys) do
+                if key==k then choice=i; break end
+            end
         end
     end
-    menu:SetPropagateKeyboardInput(not choice)
-    if choice then choose(choice) end
+    if menu.SetPropagateKeyboardInput then menu:SetPropagateKeyboardInput(not choice) end
+    if choice then choose(choice,key) end
 end
 
 -- Anchor a single border to the active button, including wheel choices
@@ -150,6 +160,12 @@ local function highlight(button)
     T.outline:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",2,-2)
 end
 
+-- Buttons can move out from under the pointer during a click. Restore the
+-- ordinary pointer without cancelling a carried item or a targeting spell.
+local function restorePointer()
+    if not P.read(GetCursorInfo) and not P.read(SpellIsTargeting) then P.read(ResetCursor) end
+end
+
 -- Read-only canvases ignore all live actions. Only the requested control
 -- gets a plain mouse button, positioned by the production renderer.
 local function practice(c,key,x,y,w,h,message)
@@ -162,21 +178,24 @@ local function practice(c,key,x,y,w,h,message)
             T.wheel.message=message
             menu:ClearAllPoints()
             menu:SetPoint("CENTER",c.frame,"TOPLEFT",x+w/2,-y-h/2)
-            local keys=keyboardEnabled()
+            local keys=keyboardEnabled(step)
             menu:EnableKeyboard(keys)
-            if keys then menu:SetPropagateKeyboardInput(true) end
+            if keys and menu.SetPropagateKeyboardInput then menu:SetPropagateKeyboardInput(true) end
+            T.wheel.detail:SetText("")
             T.wheel.choices[6].shortcut:SetText(keys and "C" or "")
             menu:Show()
-            highlight(T.wheel.choices[step.choice])
+            highlight(step.requiredKey and T.keycap or T.wheel.choices[step.choice])
         elseif step.after and not followUp then
             followUp=true
             draw()
         else advance(message) end
+        restorePointer()
     end))
 end
 local function samplePanel(w,h)
     local f=CreateFrame("Frame",nil,T.frame)
     local scale=h and math.min(1,(height-74)/h) or 1
+    f:EnableMouse(true)
     f:SetScale(scale)
     f:SetPoint("TOP",T.frame,"TOP",175/scale,-62/scale)
     f:SetSize(w,h or 1)
@@ -212,18 +231,63 @@ local function showTeams()
     c:finish()
     T.teams:Show()
 end
+local function animateTarget(f,elapsed)
+    f.age=f.age+elapsed
+    local entry=math.min(1,f.age/.25)
+    f:SetPoint("TOPLEFT",374,-f.anchorY-10*(1-entry)^2)
+    f:SetAlpha(entry)
+    if entry==1 then f:SetScript("OnUpdate",nil) end
+end
+local function showTarget(enemy,top)
+    local f=T.target
+    local c=f.ui
+    c:begin()
+    c:card(0,0,368,78,"bg")
+    c:icon("ThreatTracker",17,23,32,"mint")
+    c:label(66,8,135,20,"Your target",13,"mint")
+    c:label(201,8,151,20,"Level "..enemy.level.." "..P.world.classLabel(enemy),13,"sub","RIGHT")
+    c:label(66,28,230,25,enemy.name,18,P.world.color(enemy))
+    c:label(296,28,56,25,"100%",13,"text","RIGHT")
+    c:bar(66,58,286,6,1,"red")
+    c:finish()
+    f.anchorY,f.age=top,0
+    animateTarget(f,0)
+    f:SetScript("OnUpdate",animateTarget)
+    f:Show()
+end
+local function animatePing(f,elapsed)
+    f.age=f.age+elapsed
+    if f.age>=8 then f:Hide(); return end
+    local phase=f.age<2.4 and f.age/.8%1 or 1
+    local size=20+30*phase
+    f.pulse:SetSize(size,size)
+    f.pulse:SetAlpha(.7*(1-phase))
+    f:SetAlpha(math.min(1,(8-f.age)/.4))
+end
+local function showPing(x,y)
+    local f=T.ping
+    f:SetPoint("CENTER",T.hud,"TOPLEFT",x,-y)
+    f.age=0
+    animatePing(f,0)
+    f:Show()
+end
 local function scene(step)
-    T.hud:Hide()
-    T.alerts:Hide()
+    local teams=step.target=="teams" and followUp
+    if teams or step.target=="mute" then T.hud:Hide() end
+    if step.target~="mute" then T.alerts:Hide() end
+    if teams then return showTeams() end
     T.teams:Hide()
-    if step.target=="teams" and followUp then return showTeams() end
     local hud=T.hud.ui
     hud.practiceChoice=step.choice
-    if step.target=="threat" then
+    if step.target=="threat" or step==complete then
+        local selected=followUp or step==complete
         hud:begin()
-        T.hud:SetSize(hud.panelWidth,P.world.drawPractice(hud,followUp))
+        local h,enemy,x,y=P.world.drawPractice(hud,selected)
+        T.hud:SetSize(hud.panelWidth,h)
         hud:finish()
         T.hud:Show()
+        if selected and not T.target:IsShown() then showTarget(enemy,62+h+16) end
+        if step==complete then showPing(x,y) end
         return
     end
     local m={map="Arathi Basin",duration=812,bars="1240 / 980",honorGained=380,layout={},events={}}
@@ -269,11 +333,18 @@ local function instruction(c,text)
     end
 end
 local function shortcuts(c,step)
+    if step.requiredKey then
+        T.keycap=c:card(26,299,48,42,"gold")
+        c:label(26,299,48,42,step.requiredKey,21,"dark","CENTER")
+        U.fit(c,88,298,238,22,"Keyboard required",15,"text")
+        U.fit(c,88,320,238,22,"Press C while the wheel is open.",13,"sub")
+        return
+    end
     if P.cfg.wheelMouseOnly then
         lines(c,296,"Mouse-only wheel is on. Turn it off in\nBattle Alerts to use 1–5 and C.",13,"sub")
         return
     end
-    local title=keyboardEnabled() and "Keyboard shortcuts while the wheel is open" or "Keyboard shortcuts for the live wheel"
+    local title=keyboardEnabled(step) and "Keyboard shortcuts while the wheel is open" or "Keyboard shortcuts for the live wheel"
     U.fit(c,26,280,300,20,title,13,"sub")
     for i,key in ipairs(wheelKeys) do
         local x=26+(i-1)*51
@@ -304,7 +375,7 @@ draw=function(retry)
     else
         local action=followUp and step.after or step.action
         if step.choice then
-            if not keyboardEnabled() then action=step.mouse end
+            if not keyboardEnabled(step) then action=step.mouse end
             shortcuts(c,step)
         end
         instruction(c,action)
@@ -313,11 +384,9 @@ draw=function(retry)
     U.rule(c,24,370,302)
     local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /fpvp tutorial."
     if index==1 then hint="Follow the red border to get started." end
-    local footer=T.footer.ui
-    footer:begin()
-    lines(footer,8,hint.."\nPractice calls never go to chat.",13,"dim")
-    footer:finish()
-    c:label(374,18,282,26,(step.panel or "Battle HUD").." practice",16,"text")
+    lines(c,384,hint.."\nPractice calls never go to chat.",13,"dim")
+    T.heading=c:label(374,18,282,26,(step.panel or "Battle HUD").." practice",16,"text")
+    if T.preview:IsShown() then T.heading:Hide() end
     if not unlock then
         U.icon(c,718,16,"Close",close,"Close practice")
     end
@@ -346,28 +415,47 @@ local function setup()
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart",function(self) self:StartMoving() end)
-    f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
+    local title=CreateFrame("Frame",nil,f)
+    title:SetPoint("TOPLEFT")
+    title:SetSize(350,54)
+    title:EnableMouse(true)
+    title:RegisterForDrag("LeftButton")
+    title:SetScript("OnDragStart",function() f:StartMoving() end)
+    title:SetScript("OnDragStop",function() f:StopMovingOrSizing() end)
     f.ui=UI.canvas(f)
-    T.footer=CreateFrame("Frame",nil,f)
-    T.footer:SetSize(350,68)
-    T.footer:SetPoint("TOPLEFT",0,-376)
-    T.footer.ui=UI.canvas(T.footer)
     T.preview=CreateFrame("Frame",nil,f)
-    T.preview:SetSize(302,68)
+    T.preview:SetSize(336,54)
     T.preview.ui=UI.canvas(T.preview)
     T.preview:SetScript("OnUpdate",animatePreview)
     T.hud=samplePanel(368)
+    T.target=CreateFrame("Frame",nil,f)
+    T.target:SetSize(368,78)
+    T.target.ui=UI.canvas(T.target)
+    local ping=CreateFrame("Frame",nil,T.hud)
+    T.ping=ping
+    ping:SetSize(20,20)
+    ping:EnableMouse(false)
+    local c=UI.canvas(ping)
+    ping.pulse=c:art("Disc",0,0,20,20,"gold",-2)
+    ping.pulse:ClearAllPoints()
+    ping.pulse:SetPoint("CENTER")
+    local atlas="Ping_Marker_Icon_NonThreat"
+    if P.read(C_Texture and C_Texture.GetAtlasInfo,atlas) then
+        c:art("Chat",0,0,20,20,"white"):SetAtlas(atlas,false)
+    else
+        c:art("Disc",0,0,20,20,"gold")
+        c:label(0,0,20,20,"!",16,"dark","CENTER")
+    end
+    ping:SetScript("OnUpdate",animatePing)
     T.alerts=samplePanel(368)
     T.teams=samplePanel(P.studio.compactWidth,P.studio.compactHeight)
     T.outline=makeOutline()
     T.wheel=O.practiceWheel(T.hud)
     T.wheel.title:SetText("ST")
-    if T.wheel.menu.SetPropagateKeyboardInput then T.wheel.menu:SetScript("OnKeyDown",wheelKey) end
+    T.wheel.menu:SetScript("OnKeyDown",wheelKey)
     for i,b in ipairs(T.wheel.choices) do
         b:RegisterForClicks("LeftButtonUp")
-        b:SetScript("OnClick",function() choose(i) end)
+        b:SetScript("OnClick",function() choose(i); restorePointer() end)
     end
     f:RegisterEvent("PLAYER_REGEN_DISABLED")
     f:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -388,7 +476,8 @@ function T.start(startAddon)
     if not steps[index] and index~=#steps+1 then index=1 end
     T.wheel.menu:Hide()
     T.preview:Hide()
-    T.footer:Show()
+    T.target:Hide()
+    T.ping:Hide()
     draw()
     T.focus()
 end

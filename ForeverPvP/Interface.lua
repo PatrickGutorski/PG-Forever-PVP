@@ -324,7 +324,7 @@ local function options(v)
             end)
         end
     elseif i==2 then
-        switch("buffReminder","Announce missing buffs","Post one missing-buff summary in instance chat before the start.")
+        switch("buffReminder","Announce missing buffs","Show a button before the gates open. Click to post missing buffs in instance chat.")
         add("Buff reminder time","Seconds before the gates open. Click to change by 5 seconds.",P.buffSeconds().."s",function(button)
             cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
         end)
@@ -698,6 +698,10 @@ function I.draw(f,v)
         go(page)
         if (page=="find" or focusSearch) and W.search:IsShown() then W.search:SetFocus() end
     end
+    v.openQuests=function(button)
+        if not v.linkQuest(v.currentQuest,button) then v.go("quests") end
+    end
+    v.questLinkHint=v.currentQuest and P.UI.tooltip.action("Shift-left-click to link in chat") or ""
     v.close=function() f:Hide() end
     v.back,v.refresh,v.slice,v.search=back,P.refresh,slice,search
     v.resetPages=redraw

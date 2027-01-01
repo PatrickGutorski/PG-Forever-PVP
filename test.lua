@@ -1110,19 +1110,9 @@ do
     local roster={raid1="PRIEST",raid2="PALADIN",raid3="WARRIOR"}
     local buffs={raid1={"Prayer of Fortitude","Blessing of Kings"},raid2={"Power Word: Fortitude","Greater Blessing of Might"},
         raid3={"Blessing of Wisdom"}}
-    local calls,scans={},0
-    local network={}
-    C_ChatInfo={RegisterAddonMessagePrefix=function(prefix)
-        assert(prefix=="FPvPBuff1")
-        return 0
-    end,SendAddonMessage=function(prefix,text,channel)
-        assert(prefix=="FPvPBuff1" and channel=="INSTANCE_CHAT")
-        network[#network+1]=text
-        return true
-    end,SendChatMessage=function(text,channel)
-        assert(channel=="INSTANCE_CHAT")
-        calls[#calls+1]=text
-    end}
+    local scans=0
+    local function forbidden() error("Buff reminder sent automatically") end
+    C_ChatInfo={SendChatMessage=forbidden,SendAddonMessage=forbidden}
     IsInRaid=const(true)
     GetNumGroupMembers=const(6)
     UnitClass=function(u) return u,roster[u] end
@@ -1135,140 +1125,39 @@ do
         if name then return {name=name} end
     end}
     P.cfg.buffReminder=true
-    local after,timers=C_Timer.After,{}
-    C_Timer.After=function(delay,fn) timers[delay]=fn end
-    P.cfg.buffSeconds=20
-    event("START_TIMER",0,29)
-    assert(timers[9])
-    P.cfg.buffSeconds=10
-    event("START_TIMER",0,29)
+    local match=P.d.live
     event("START_TIMER",0,30)
-    C_Timer.After=after
-    now=now+10; P.tick()
-    now=now+6; P.tick()
-    assert(#network==2)
-    now=now+3; timers[19](); P.tick()
-    assert(scans==0)
-    now=now+1; timers[20]()
-    assert(#calls==1)
-    P.tick(); P.tick()
-    assert(#calls==1 and calls[1]=="Please buff: Fortitude (1)")
+    now=now+9; P.tick()
+    P.cfg.buffSeconds=20
+    assert(not P.buffReport(match) and scans==0)
     now=now+1; P.tick()
+    assert(P.buffReport(match)=="Please buff: Fortitude (1)")
+    local readCount=scans
+    assert(readCount>0 and P.buffReport(match) and scans==readCount)
+    P.cfg.buffSeconds=10
+    now=now+9; P.tick()
+    assert(not P.buffReport(match))
+    now=now+1; P.tick()
+    assert(P.buffReport(match)=="Please buff: Fortitude (1)" and scans>readCount)
+    now=now+1; P.tick()
+    assert(P.isBuffReminder(P.buffReport(match)))
+    assert(P.isBuffReminder("Missing buffs (players): Fortitude (1)"))
     local function check(expected,options)
         local m=options or {}
         m.waiting=true
-        if not m.startsAt then
-            for _,seconds in ipairs({20,14,10}) do
-                m.startsAt=now+seconds
-                if seconds>10 then P.checkBuffs(m) end
-            end
-        end
-        local before=#calls
-        P.checkBuffs(m)
-        P.checkBuffs(m)
-        assert(#calls==before+(expected and 1 or 0))
-        if expected then assert(calls[#calls]=="Please buff: "..expected,calls[#calls]) end
+        m.startsAt=m.startsAt or now+10
+        local text=P.buffReport(m)
+        assert(text==(expected and "Please buff: "..expected or nil),text)
     end
     check(nil,{estimatedStart=true})
-    check(nil,{startsAt=now+9})
+    check(nil,{startsAt=now+9,at=now})
     check(nil,{engaged=true})
+    check(nil,{startsAt=now})
+    check(nil,{ended=now})
+    check(nil,{buffChecked=true})
     P.cfg.buffReminder=false
     check(nil)
     P.cfg.buffReminder=true
-    assert(#calls==1)
-    -- Simulate separate addon copies with independent election state.
-    local oldGUID=UnitGUID
-    UnitGUID=function(u) return ({raid1="Player-3",raid2="Player-1",raid3="Player-2"})[u] end
-    local function election(disable,disconnect,fail,drop)
-        local clients={}
-        for i=1,3 do
-            local client={guid="Player-"..i,cfg={buffReminder=true},read=P.read}
-            assert(loadfile("ForeverPvP/Buffs.lua"))("ForeverPvP",client)
-            client.m={waiting=true}
-            clients[i]=client
-        end
-        local before=#calls
-        local send=C_ChatInfo.SendAddonMessage
-        local delayed={}
-        if fail then
-            C_ChatInfo.SendAddonMessage=function() return false end
-            C_Timer.After=function(delay,fn) delayed[#delayed+1]=fn end
-        end
-        for _,seconds in ipairs({30,20,14,12,10}) do
-            network={}
-            if seconds==12 and disable then clients[1].cfg.buffReminder=false end
-            if seconds==12 and disconnect then
-                UnitIsConnected=function(u) return u~="raid2" end
-                clients[1].m.ended=true
-            end
-            for i=3,1,-1 do
-                local client=clients[i]
-                client.m.startsAt=now+seconds
-                local n=#calls
-                client.checkBuffs(client.m)
-                if #calls>n then assert(seconds==10 and i==((disable or disconnect) and 2 or 1)) end
-            end
-            for _,msg in ipairs(network) do
-                for _,client in ipairs(clients) do
-                    if not (drop and seconds>12 and client==clients[2]) then
-                        client.buffMessage(client.m,"FPvPBuff1",msg,"INSTANCE_CHAT")
-                    end
-                end
-            end
-        end
-        if fail then
-            assert(#delayed==3)
-            for _,fn in ipairs(delayed) do
-                fn()
-                if #calls>before then
-                    for _,client in ipairs(clients) do client.m.buffChecked=true end
-                end
-            end
-            C_Timer.After=after
-        end
-        assert(#calls==before+1)
-        C_ChatInfo.SendAddonMessage=send
-        UnitIsConnected=function(u) return u~="raid5" end
-    end
-    election()
-    election(true)
-    election(false,true)
-    election(false,false,true)
-    election(false,false,false,true)
-    -- A lower GUID requesting a later reminder must not silence an earlier one.
-    local early={guid="Player-2",cfg={buffReminder=true,buffSeconds=20},read=P.read}
-    assert(loadfile("ForeverPvP/Buffs.lua"))("ForeverPvP",early)
-    local mixed={waiting=true,startsAt=now+24}
-    early.checkBuffs(mixed)
-    assert(network[#network]=="+Player-2:20")
-    early.buffMessage(mixed,"FPvPBuff1","+Player-1","INSTANCE_CHAT")
-    mixed.startsAt=now+20
-    local previous=#calls
-    early.checkBuffs(mixed)
-    assert(#calls==previous+1)
-    UnitGUID=oldGUID
-    local live=P.d.live
-    P.d.live={startsAt=now+10}
-    check("Fortitude (1)",P.d.live)
-    P.d.live=live
-    P.cfg.buffSeconds=20
-    local late={waiting=true,startsAt=now+23}
-    P.checkBuffs(late)
-    late.startsAt=now+19
-    check("Fortitude (1)",late)
-    local register=C_ChatInfo.RegisterAddonMessagePrefix
-    C_ChatInfo.RegisterAddonMessagePrefix=function() return false end
-    local solo={guid="Player-1",cfg={buffReminder=true,buffSeconds=20},read=P.read}
-    assert(loadfile("ForeverPvP/Buffs.lua"))("ForeverPvP",solo)
-    local fallback={waiting=true,startsAt=now+20}
-    local before=#calls
-    solo.checkBuffs(fallback)
-    solo.checkBuffs(fallback)
-    assert(#calls==before+1)
-    C_ChatInfo.RegisterAddonMessagePrefix=register
-    P.cfg.buffSeconds=10
-    assert(P.isBuffReminder(calls[#calls]))
-    assert(P.isBuffReminder("Missing buffs (players): Fortitude (1)"))
     roster.raid3,roster.raid4="MAGE","DRUID"
     check("Fortitude (2), Mark (4), Intellect (4), Blessings (1)")
     roster.raid3,roster.raid4="WARRIOR",nil
@@ -2587,6 +2476,7 @@ local function reportClick(b,button)
         assert(text:sub(1,3)=="/i ")
         messages[#messages+1]=text:sub(4)
     end
+    if b.scripts.PostClick then b.scripts.PostClick(b,button,false) end
 end
 InCombatLockdown=function() return locked end
 SecureHandlerWrapScript=function(frame,event,control,body)
@@ -2689,6 +2579,66 @@ do
     P.render()
     assert(#messages==0 and not timerHit())
     node.ends=ends
+    P.render()
+end
+-- A timed buff reminder uses the same protected button as objective
+-- reports. It rechecks current coverage, timing, and teammate chat on click.
+do
+    local raid,count,class,visible,connected,auras=IsInRaid,GetNumGroupMembers,UnitClass,UnitIsVisible,UnitIsConnected,C_UnitAuras
+    local game=P.d.live
+    local hidden,alerts=P.cfg.hidden,P.cfg.showAnnouncements
+    local original=game.startsAt
+    local covered={}
+    IsInRaid,GetNumGroupMembers=const(true),const(2)
+    UnitClass=function(unit) return unit,unit=="raid1" and "PRIEST" or "ROGUE" end
+    UnitIsVisible,UnitIsConnected=const(true),const(true)
+    C_UnitAuras={GetAuraDataByIndex=function(unit,i)
+        if i==1 and covered[unit] then return {name="Prayer of Fortitude"} end
+    end}
+    game.waiting,game.startsAt=true,time()+11
+    P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=true,true,false
+    P.render()
+    local n=#reports
+    game.startsAt=time()+10
+    P.render()
+    assert(#reports==n+1 and #messages==0)
+    local b=reports[#reports]
+    assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
+    reportClick(b,"RightButton")
+    assert(#messages==0 and b:IsShown())
+    locked=true
+    P.render()
+    reportClick(b,"LeftButton")
+    assert(#messages==0)
+    locked=false
+    covered.raid1,covered.raid2=true,true
+    reportClick(b,"LeftButton")
+    assert(#messages==0 and not b:IsShown() and not game.buffChecked)
+    covered.raid1,covered.raid2=nil,nil
+    P.buffReport(game,true)
+    P.render()
+    assert(b:IsShown())
+    game.startsAt=time()
+    reportClick(b,"LeftButton")
+    assert(#messages==0 and not b:IsShown())
+    game.startsAt=time()+9
+    P.render()
+    assert(b:IsShown())
+    event("CHAT_MSG_INSTANCE_CHAT_LEADER","Please buff: Fortitude (1)","Leader")
+    reportClick(b,"LeftButton")
+    assert(#messages==0 and game.buffChecked and not b:IsShown())
+    game.buffChecked=nil
+    P.render()
+    assert(b:IsShown())
+    covered.raid2=true
+    reportClick(b,"LeftButton")
+    assert(#messages==1 and messages[1]=="Please buff: Fortitude (1)")
+    P.render()
+    assert(not b:IsShown() and game.buffChecked and not rawget(b,"macrotext1"))
+    messages[1]=nil
+    P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=false,hidden,alerts
+    game.waiting,game.startsAt,game.buffChecked=nil,original,nil
+    IsInRaid,GetNumGroupMembers,UnitClass,UnitIsVisible,UnitIsConnected,C_UnitAuras=raid,count,class,visible,connected,auras
     P.render()
 end
 assert(#launchers==5 and #choices==70)

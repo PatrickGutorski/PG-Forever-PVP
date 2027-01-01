@@ -407,7 +407,7 @@ local function questSummary(c,v)
     else
         headerProgress(c,x,w,v.questCompletion,v.questSummary,"questFill","violet")
     end
-    c:hit(x-12,5,w+24,53,function() v.go("quests") end,tip..T.action("Open weekly quests"))
+    c:hit(x-12,5,w+24,53,v.openQuests,tip..T.action("Open weekly quests")..v.questLinkHint)
 end
 
 local function honorSummary(c,v)

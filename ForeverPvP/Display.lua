@@ -1040,12 +1040,34 @@ function G.questStatus(id)
     return "—","sub"
 end
 
+-- Use the client's quest hyperlink and the player's current draft/channel.
+-- Never send a message or substitute a different week for a missing link.
+function G.linkQuest(q,button)
+    if not q or button~="LeftButton" or not read(IsShiftKeyDown) then return false end
+    local link=read(GetQuestLink,q.id)
+    if not link or link=="" then
+        print("Forever PvP • No quest link available. Check that the quest is in your log.")
+        return true
+    end
+    local chat=ChatFrameUtil or {}
+    local insert=chat.InsertLink or ChatEdit_InsertLink
+    local open=chat.OpenChat or ChatFrame_OpenChat
+    if insert and insert(link) then return true end
+    if open and not read(chat.GetActiveWindow or ChatEdit_GetActiveWindow) then
+        open(link)
+    else
+        print("Forever PvP • Open chat and make room for the quest link.")
+    end
+    return true
+end
+
 -- Read once per dashboard refresh so the header and quest page agree.
 function G.readQuests()
     local rows,active,completed,unknown={},nil,0,false
     for i in ipairs(G.weeks) do
-        local status,color,description,done,pct=G.questStatus(96911+i)
-        rows[i]={status=status,color=color,description=description,pct=status=="Ready to turn in" and 1 or pct}
+        local id=96911+i
+        local status,color,description,done,pct=G.questStatus(id)
+        rows[i]={id=id,status=status,color=color,description=description,pct=status=="Ready to turn in" and 1 or pct}
         if done then completed=completed+1
         elseif status=="Unknown" then unknown=true
         elseif not profile and status~="—" then
@@ -1224,7 +1246,7 @@ function G.snapshot()
             return n,w,l,rate,lifetime
         end,
         questCompletion=not profile and not unknown and completed/#rows or nil,
-        quests=rows,currentQuest=rows[active],questSummary=G.questSummary,questMap=G.openQuestMap,run=run,diagnostics=G.diagnostics,
+        quests=rows,currentQuest=rows[active],linkQuest=G.linkQuest,questSummary=G.questSummary,questMap=G.openQuestMap,run=run,diagnostics=G.diagnostics,
     }
 end
 

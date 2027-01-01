@@ -22,15 +22,15 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 On a fresh install, complete nine steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.
 
-Left-click **Stables** to open the callout wheel. Press **3** or click **3** to warn your team about three incoming enemies. Open the wheel again and press **C** or click **Clear**. The shortcuts work only while the wheel is open. If **Settings → Battle Alerts → Mouse-only wheel** is on, click the segments instead.
+Left-click **Stables** to open the callout wheel. Press **3** or click **3** to warn your team about three incoming enemies. For the Clear step, open the Stables wheel again and **press C on your keyboard**. Clicking Clear leaves the wheel open until you press C. This step requires C even when **Mouse-only wheel** is on. Your live wheel settings stay the same.
 
 **Battle Alerts** appears on its own in step seven. Click the bell to mute pings, then click it again to restore them. The calls stay visible while muted.
 
 In step eight, click the crossed swords in the HUD header to open **Team composition**. Compare player counts, average ranks and classes, then close the sample window using the X with the red border.
 
-In step nine, **Threat Tracker** shows three nearby enemies. Left-click **Bloodrage**, the warrior marked **Targets you**. Click the selected row again to practice an out-of-combat information ping. Select **Unlock Forever PvP** to start using the addon immediately.
+In step nine, **Threat Tracker** shows three nearby enemies. Left-click **Bloodrage**, the warrior marked **Targets you**. A target card appears below the tracker. Click the selected row again to practice an out-of-combat information ping. A marker pulses beside Bloodrage’s name. Select **Unlock Forever PvP** to start using the addon immediately.
 
-After a forecast, timer report, callout or ping, a five-second preview appears below the instructions. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
+After a forecast, timer report, callout or ping, a five-second preview appears above the HUD in the right practice panel. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
 
 Accounts with existing saved data can continue using the addon after an update. Select **Replay tutorial** beside **Edit HUD** on any Settings page, or type `/fpvp tutorial`. Closing or finishing a replay from Settings returns you to the same page.
 
@@ -67,6 +67,8 @@ See the [Studio previews](README.md#studio).
 Select your portrait at the bottom of the sidebar to browse profiles. Each card shows the character’s class in its class color and their PvP rank. The logged-in character uses the live rank. Offline characters show their last saved rank, or a dash if it is unknown. Portraits use the race and body type saved for each character. Skyborne portraits also reflect the character’s faction. If a profile still shows the generic icon, log in on that character once to refresh its details. Hover over the rank bar for points remaining and the estimated battle time. The estimate uses recorded matches with known rank gains and excludes queues. Offline profiles use the last logout snapshot. Log in and out once on each character to populate missing data. Exports and live tracking always use the logged-in character.
 
 Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Hover to see the active week and completion total. Quest progress is available for the logged-in character.
+
+**Shift-left-click** the current quest in the header or **Up next**, or a row in **Weekly quests**, to insert its quest link into chat. Press Enter to send it. If WoW has no link for that week, check that the quest is in your log.
 
 Header mark counts use your bags and exclude bank storage. Open **Settings** to configure the gameplay panels. Choose **Edit HUD** to arrange them.
 
@@ -132,9 +134,9 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 ### Missing buff reminders
 
-Turn on **Settings → Battle Alerts → Announce missing buffs** to post one summary in instance chat. The switch defaults to off and works even with the panel hidden. **Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. Counts show how many players need each buff. The addon skips estimated countdowns, groups with full coverage and late joins after the selected time. An earlier summary in instance chat suppresses later reminders.
+Turn on **Settings → Battle Alerts → Announce missing buffs** to show a **Post missing buffs to instance chat** button above the center of the screen before the gates open. It works with either HUD panel hidden. Review the counts and left-click to post with `/i`. The button checks buffs again when clicked. Nothing posts automatically.
 
-Players with the same reminder time use private addon messages to choose one sender per team. Enable reminders before the countdown reaches your chosen time. If coordination is unavailable, the addon waits up to 1.5 seconds so another player's message can suppress a duplicate. Older versions can still post independently.
+**Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. The button stays hidden in combat, during estimated countdowns, when everyone has coverage or when you joined after the selected time. It disappears when you post, a teammate posts a reminder in instance chat, or the battle starts.
 
 The check covers visible, connected, living players with readable buffs. It checks Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One Paladin means one blessing per player. With two or more Paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
 

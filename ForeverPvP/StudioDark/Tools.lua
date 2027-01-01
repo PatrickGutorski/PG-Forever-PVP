@@ -134,7 +134,9 @@ function pages.quests(c,v)
         fit(c,896,y,158,step,q.reward,16,q.reward=="—" and "dim" or c.statColors.rp,"RIGHT")
         fit(c,1070,y,212,step,q.status,14,status,"RIGHT")
         local tip=title:IsTruncated() and q.title..T.action("Show quest giver") or "Show quest giver"
-        c:hit(236,y,1064,step,v.questMap,tip)
+        c:hit(236,y,1064,step,function(button)
+            if not v.linkQuest(q,button) then v.questMap() end
+        end,tip..T.action("Shift-left-click to link in chat"))
     end
 end
 

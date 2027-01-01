@@ -1024,6 +1024,7 @@ end
 function O.beginCalls() used,reportCount=0,0 end
 function O.endCalls()
     if InCombatLockdown and InCombatLockdown() then return end
+    O.updateBuffReminder()
     for i=reportCount+1,#reportButtons do
         local b=reportButtons[i]
         if b.buildReport then
@@ -1228,6 +1229,7 @@ function O.report(m,text,_,sampleAge,source)
         if fresh~=false and not sampleAge and not source then P.ping(m,"playerPing") end
         return true
     end
+    if m.waiting and P.isBuffReminder(text) then return record(nil,text,"gold") end
     -- Match the score, estimate and timer macros as well as wheel messages.
     local eta,outcome=text:match("^Estimated (%d+:%d%d) left %(([%a ]+)%)%.")
     if eta and (outcome=="Win" or outcome=="Loss" or outcome=="Too close") then
@@ -1501,8 +1503,7 @@ local function factionScore(c,x,y,side,value,progress)
 end
 -- Configure the native action during rendering, just like wheel choices.
 -- Refresh only if the timer or match changed between the draw and click.
-local function updateReport(b)
-    local text=b.buildReport and b.buildReport()
+local function setReportText(b,text)
     local macro=text and "/i "..text or nil
     if b:GetAttribute("macrotext1")~=macro then b:SetAttribute("macrotext1",macro) end
 end
@@ -1521,7 +1522,7 @@ local function makeReportButton()
     b:SetAttribute("type1","macro")
     b:SetScript("PreClick",function(self,button,down)
         if button=="LeftButton" and not InCombatLockdown() then
-            updateReport(self)
+            setReportText(self,self.buildReport and self.buildReport())
             local macro=self:GetAttribute("macrotext1")
             if macro and not down then P.previewCall(P.d.live,macro:sub(4)) end
             if self.reportKey and macro then
@@ -1530,6 +1531,50 @@ local function makeReportButton()
         end
     end)
     return b
+end
+-- A separate report button keeps the reminder usable with either HUD
+-- panel hidden. The countdown only prepares it. Only a click runs /i.
+local buffButton
+function O.updateBuffReminder()
+    local m=P.d.live
+    local text=not P.uiHidden and not P.layout.draft and RegisterStateDriver and P.buffReport(m)
+    if not text then
+        if buffButton and buffButton:IsShown() then
+            buffButton:Hide()
+            buffButton.match=nil
+            setReportText(buffButton,nil)
+        end
+        return
+    end
+    if not buffButton then
+        local b=makeReportButton()
+        buffButton=b
+        b:SetSize(464,56)
+        b:SetPoint("CENTER",UIParent,"CENTER",0,160)
+        b.buildReport=function()
+            if b.match==P.d.live and not P.uiHidden and not P.layout.draft then
+                return P.buffReport(b.match,true)
+            end
+        end
+        local c=P.UI.canvas(b)
+        c:card(0,0,464,56,"bg")
+        c:icon("Chat",15,18,20,"gold")
+        c:label(48,5,402,22,"Post missing buffs to instance chat",15,"gold")
+        b.summary=c:label(48,27,402,22,"",13,"text")
+        b:SetScript("PostClick",function(self,button,down)
+            if button~="LeftButton" or down or InCombatLockdown() then return end
+            if self:GetAttribute("macrotext1") then self.match.buffChecked=true end
+            self:Hide()
+            self.match=nil
+            setReportText(self,nil)
+        end)
+    end
+    local b=buffButton
+    b.match,b.tip=m,text
+    b.summary:SetText(text)
+    P.UI.fitHudText(b.summary,13)
+    setReportText(b,text)
+    b:Show()
 end
 local function reportHit(c,m,x,y,w,h,build,tip,reportKey)
     if c.readOnly then return end
@@ -1551,7 +1596,7 @@ local function reportHit(c,m,x,y,w,h,build,tip,reportKey)
     reportButtons[reportCount]=b
     b.buildReport,b.tip,b.reportKey=current,tip,reportKey
     b.tipAnchor=reportKey and "ANCHOR_TOP" or nil
-    updateReport(b)
+    setReportText(b,current())
     local scale=hud:GetEffectiveScale()/UIParent:GetEffectiveScale()
     if b.reportX~=left+x or b.reportY~=top-y or b.reportScale~=scale then
         b.reportX,b.reportY,b.reportScale=left+x,top-y,scale
