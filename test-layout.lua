@@ -71,6 +71,37 @@ local function press(label)
     end
     error(label)
 end
+-- A local scale of 1 inherits WoW's scale, including when the game UI is scaled down.
+do
+    local effective=rawget(UIParent,"GetEffectiveScale")
+    function UIParent:GetEffectiveScale() return .8 end
+    local saved,dashboard=cfg.hudScale,cfg.dashboardScale
+    L.open(1)
+    local slider=L.window.ui.pools.sliders[1]
+    assert(slider:IsShown() and slider.min==50 and slider.max==200 and slider.step==1)
+    assert(slider.value==100 and hud.scale==1 and L.scale(1,{scale=1.1})==1.1)
+    slider:SetValue(137)
+    assert(slider.readout.text=="137%" and hud.scale==1.37 and enemies.scale==1.37 and calls.scale==1)
+    assert(cfg.hudScale==saved and cfg.dashboardScale==dashboard)
+    slider.scripts.OnMouseUp(slider,"LeftButton")
+    assert(field("Scale").value=="137%" and L.draft.hudScale==1.37)
+    editor.select(3)
+    assert(not slider:IsShown())
+    press("Separate")
+    assert(slider:IsShown() and slider.value==100)
+    slider:SetValue(85)
+    slider.scripts.OnMouseUp(slider,"LeftButton")
+    assert(enemies.scale==.85 and hud.scale==1.37)
+    editor.reset()
+    assert(not slider:IsShown() and hud.scale==1 and enemies.scale==1)
+    editor.select(1)
+    assert(slider:IsShown() and slider.value==100)
+    slider:SetValue(115)
+    slider.scripts.OnMouseUp(slider,"LeftButton")
+    editor.cancel()
+    assert(cfg.hudScale==saved and cfg.dashboardScale==dashboard)
+    UIParent.GetEffectiveScale=effective
+end
 L.open(2)
 assert(not has(hud,"Battle Alerts") and has(calls,"3 Incoming") and calls:IsShown())
 checkAlertRows(calls,0)
@@ -135,6 +166,13 @@ do
     assert(not calls.groupOutline:IsShown())
     editor.select(2)
     assert(not field("Attach to").change)
+    editor.select(1)
+    local slider=L.window.ui.pools.sliders[1]
+    slider:SetValue(135)
+    assert(hud.scale==1.35 and calls.scale==1.35 and enemies.scale==1.35)
+    slider:SetValue(100)
+    slider.scripts.OnMouseUp(slider,"LeftButton")
+    editor.select(2)
     calls.scripts.OnDragStart()
     calls.cx,calls.top=-445,220
     calls.scripts.OnDragStop()
@@ -184,7 +222,11 @@ end
 editor.cancel()
 assert(not L.draft and not cfg.callAttached)
 L.open(2)
-input("Scale",125)
+do
+    local slider=L.window.ui.pools.sliders[1]
+    slider:SetValue(125)
+    slider.scripts.OnMouseUp(slider,"LeftButton")
+end
 input("X",100)
 input("Y",200)
 editor.save()

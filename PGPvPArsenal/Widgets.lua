@@ -271,8 +271,9 @@ local function makeSlider(parent)
         if self.syncing then return end
         self.pending=math.floor(value+.5)
         paintPercent(self,self.pending)
+        if self.preview then self.preview(self.pending) end
     end)
-    -- Resize on release so the track stays under the pointer throughout a drag.
+    -- Commit on release so a dashboard resize cannot move the track during a drag.
     s:SetScript("OnMouseUp",function(self,button)
         if button~="LeftButton" or not self.pending then return end
         local value=self.pending
@@ -282,9 +283,9 @@ local function makeSlider(parent)
     s:SetScript("OnHide",function(self) self.pending=false end)
     return s
 end
-function UI:percentSlider(x,y,w,low,high,value,readout,commit)
+function UI:percentSlider(x,y,w,low,high,value,readout,commit,preview)
     local s=nextRegion(self,"sliders",makeSlider)
-    s.readout,s.commit,s.travel=readout,commit,w-18
+    s.readout,s.commit,s.preview,s.travel=readout,commit,preview,w-18
     self:rect(x+9,y+13,s.travel,6,"track",-2)
     s.fill=self:rect(x+9,y+13,s.travel,6,"accent",-1)
     -- An automatic refresh can reuse the canvas while the thumb is moving.

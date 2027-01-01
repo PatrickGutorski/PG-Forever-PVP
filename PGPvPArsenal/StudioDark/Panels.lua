@@ -145,12 +145,20 @@ function D.editor(c,v)
         c:label(20,y,196,42,f.label,15,"sub")
         local tip=f.label.."|n"..T.field("Current",f.value,"violet").."|n"..f.tip
         c:hit(18,y,198,42,nil,tip)
-        if f.change then
-            icon(c,222,y+6,f.edit and "Minus" or "Left",function() f.change("RightButton") end,tip)
-            icon(c,461,y+6,f.edit and "Plus" or "Right",function() f.change("LeftButton") end,tip)
+        local x,w=255,203
+        if f.slider then
+            local s=f.slider
+            x,w=425,68
+            local percent=c:label(x,y+5,w,33,f.value,16,"blue","CENTER")
+            c:percentSlider(222,y+5,198,s.low,s.high,s.value,percent,f.change,s.preview)
+        else
+            if f.change then
+                icon(c,222,y+6,f.edit and "Minus" or "Left",function() f.change("RightButton") end,tip)
+                icon(c,461,y+6,f.edit and "Plus" or "Right",function() f.change("LeftButton") end,tip)
+            end
+            fit(c,x,y+5,w,33,f.value,16,f.edit and "blue" or "violet","CENTER")
         end
-        fit(c,255,y+5,203,33,f.value,16,f.edit and "blue" or "violet","CENTER")
-        c:hit(255,y+5,203,33,f.edit and function() f.edit(255,y+5,203,33) end or f.change,tip)
+        c:hit(x,y+5,w,33,f.edit and function() f.edit(x,y+5,w,33) end or f.change,tip)
     end
     button(c,17,416,134,"Reset layout",v.reset)
     button(c,264,416,106,"Cancel",v.cancel)

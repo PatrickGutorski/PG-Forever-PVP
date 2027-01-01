@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Drag the **Scale** slider in **Edit HUD** to preview panel sizes from 50% to 200%. The default of 100% follows WoW’s UI scale.
 - Use `/pvpa` for all PvP Arsenal commands. Update any macros that used the previous commands. All subcommands are unchanged.
 
 ## 0.3.127

@@ -394,6 +394,12 @@ local function resetDraft()
     updateGrid(cfg)
 end
 
+local function scaleFollowers(i,scale)
+    for id=2,3 do
+        if id~=i and follows(id,i,L.draft) then L.frames[id]:SetScale(scale) end
+    end
+end
+
 local function editorControls(ui,change)
     local D,cfg,i=P.studio,L.draft,L.selected
     local p=panels[i]
@@ -421,6 +427,7 @@ local function editorControls(ui,change)
         local entry={label=label,value=tostring(value),tip=tip,change=fn and change(fn)}
         if key then entry.edit=function(x,y,w,h) editValue(key,x,y,w,h) end end
         v.fields[#v.fields+1]=entry
+        return entry
     end
     local anchored=attached(i,cfg)
     if i>1 then
@@ -442,9 +449,16 @@ local function editorControls(ui,change)
         end)
     else
         local percent=math.floor(L.scale(i,cfg)*100+.5)
-        field("Scale",percent.."%","50–200% • Shift-click for ±10",function(button)
-            cfg[p.scale]=panelScale(percent+delta(button))
-        end,"scale")
+        local function setScale(value)
+            cfg[p.scale]=panelScale(value)
+        end
+        local tip="100% follows WoW's UI scale. Drag the slider or click the percentage to type 50–200%."
+        local scale=field("Scale",percent.."%",tip,setScale,"scale")
+        scale.slider={low=minScale,high=maxScale,value=percent,preview=function(value)
+            setScale(value)
+            L.frames[i]:SetScale(cfg[p.scale])
+            scaleFollowers(i,cfg[p.scale])
+        end}
         local x,y=L.coordinates(L.frames[i])
         for n,label in ipairs({"X","Y"}) do
             field(label,string.format("%.0f",n==1 and x or y),"Shift-click for ±10",function(button)
@@ -666,9 +680,7 @@ local function resizeHandle(f,i)
             L.draft[p.scale]=nextScale
             L.draft[p.x],L.draft[p.y]=left/nextScale+w/2,top/nextScale
             L.place(f,i,L.draft,L.frames[1])
-            for id=2,3 do
-                if attached(id,L.draft) and follows(id,i,L.draft) then L.frames[id]:SetScale(nextScale) end
-            end
+            scaleFollowers(i,nextScale)
             controls()
         end)
     end)
