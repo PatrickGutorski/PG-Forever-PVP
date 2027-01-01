@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Renamed the addon to **PvP Arsenal**. [Copy your settings and match history](INSTALL.md#updating-and-saved-data) before launching WoW with the new `PGPvPArsenal` folder. Both `/pvparsenal` and `/fpvp` work.
+
 ## 0.3.126
 
 - Drag **Dashboard scale** in Settings to resize the dashboard independently of the HUD. The dashboard header now uses the minimap helmet.

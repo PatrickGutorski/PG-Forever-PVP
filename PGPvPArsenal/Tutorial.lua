@@ -39,12 +39,12 @@ local steps={
         after="Outside combat, click your target\nagain to send an information ping."},
     {view=1,target="minimap",title="Minimap controls",panel="Minimap",
         why="The helmet on the minimap controls\nyour dashboard and the whole HUD.",
-        action="Left-click the helmet to open\nthe Forever PvP dashboard.",
+        action="Left-click the helmet to open\nthe PvP Arsenal dashboard.",
         after="Right-click the helmet to hide\nthe dashboard and all HUD panels.",
         restore="Right-click the dimmed helmet again\nto bring everything back."},
 }
 local complete={view=1,title="Ready for battle",
-    why="You can replay HUD practice anytime\nwith /fpvp tutorial."}
+    why="You can replay HUD practice anytime\nwith /pvparsenal tutorial."}
 -- Keep the full Objectives HUD clear of the feedback area below it.
 local width,height=766,504
 local previewHeight=54
@@ -326,7 +326,7 @@ local function makeMinimap()
     dashboard.ui=c
     c:card(0,0,220,128,"bg",-8)
     c:helmet(4,4)
-    U.fit(c,38,8,172,24,"Forever PvP dashboard",14,"text")
+    U.fit(c,38,8,172,24,"PvP Arsenal dashboard",14,"text")
     U.landscape(c,{scene="Basin"},8,38,204,82,6,"bg")
     c:label(18,42,182,20,"NOW",11,"mint")
     c:label(18,62,182,25,"Arathi Basin",16,"text")
@@ -452,7 +452,7 @@ draw=function(retry)
     U.cover(c,{scene="Basin"},350,0,width-350,height,nil,nil,-7)
     c:rect(350,0,width-350,height,"dark",-6,.72)
     c:icon("BattleHUD",24,20,22,"gold")
-    c:label(54,18,174,26,"Forever PvP",17,"text")
+    c:label(54,18,174,26,"PvP Arsenal",17,"text")
     U.right(c,228,18,98,26,step==complete and "Complete" or ("Step "..index.." / "..#steps),13,"mint")
     local spacing=308/#steps
     for i=1,#steps do
@@ -461,7 +461,7 @@ draw=function(retry)
     U.fit(c,26,82,302,32,step.title,21,"text")
     lines(c,123,step.why,14,"sub")
     if step==complete then
-        highlight(U.button(c,26,206,298,unlock and "Unlock Forever PvP" or "Finish practice",close,true,nil,42))
+        highlight(U.button(c,26,206,298,unlock and "Unlock PvP Arsenal" or "Finish practice",close,true,nil,42))
     else
         local action=followUp=="hidden" and step.restore or followUp and step.after or step.action
         if step.choice then
@@ -473,7 +473,7 @@ draw=function(retry)
     if step==complete then
         U.button(c,26,260,298,"Edit HUD",editHUD,false,nil,42)
         local hint=unlock and "Both buttons unlock the addon." or "Edit HUD opens your saved layout."
-        lines(c,324,hint.."\nYou can also use /fpvp edit later.",13,"sub")
+        lines(c,324,hint.."\nYou can also use /pvparsenal edit later.",13,"sub")
     end
     if followUp=="hidden" then
         c:label(374,180,368,32,"HUD hidden",19,"text","CENTER")
@@ -481,7 +481,7 @@ draw=function(retry)
     end
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
     U.rule(c,24,height-80,302)
-    local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /fpvp tutorial."
+    local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /pvparsenal tutorial."
     if index==1 then hint="Follow the red border to get started."
     elseif step==complete then hint="All steps complete." end
     lines(c,height-66,hint.."\nPractice calls never go to chat.",13,"dim")
@@ -500,7 +500,7 @@ function T.focus()
     f:SetScale(math.min(1,(UIParent:GetWidth()-20)/width,(UIParent:GetHeight()-20)/height))
     if P.read(InCombatLockdown) then
         f:Hide()
-        print("Forever PvP • HUD practice will resume after combat.")
+        print("PvP Arsenal • HUD practice will resume after combat.")
     else
         f:Show()
         f:Raise()

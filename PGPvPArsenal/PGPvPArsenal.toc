@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Title: Forever PvP
-## X-Project-Name: PG Forever PVP
+## Title: PvP Arsenal
+## X-Project-Name: PvP Arsenal
 ## Notes: Adaptive battleground HUD, session analytics and gear catalog
 ## Version: 0.3.126
 ## SavedVariables: ForeverPvPDB

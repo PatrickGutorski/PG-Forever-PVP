@@ -571,7 +571,7 @@ local hud
 function P.drawHUD(c,m,mode,cfg)
     local d=P.d or {}
     local duel=not c.readOnly and (P.duel or P.encounter)
-    local title=m and m.map or duel and (P.duel and "Duel" or "World PvP") or "Forever PvP"
+    local title=m and m.map or duel and (P.duel and "Duel" or "World PvP") or "PvP Arsenal"
     local live=m and not m.result
     local bars=live and m.bars
     local view=(not m or mode==1) and 1 or (live and 2 or 3)
@@ -1046,7 +1046,7 @@ function G.linkQuest(q,button)
     if not q or button~="LeftButton" or not read(IsShiftKeyDown) then return false end
     local link=read(GetQuestLink,q.id)
     if not link or link=="" then
-        print("Forever PvP • No quest link available. Check that the quest is in your log.")
+        print("PvP Arsenal • No quest link available. Check that the quest is in your log.")
         return true
     end
     local chat=ChatFrameUtil or {}
@@ -1056,7 +1056,7 @@ function G.linkQuest(q,button)
     if open and not read(chat.GetActiveWindow or ChatEdit_GetActiveWindow) then
         open(link)
     else
-        print("Forever PvP • Open chat and make room for the quest link.")
+        print("PvP Arsenal • Open chat and make room for the quest link.")
     end
     return true
 end
@@ -1121,7 +1121,7 @@ function G.openQuestMap()
             return
         end
     end
-    print("Forever PvP • Wizzik Dustfizz — Gadgetzan, Tanaris (51.8, 27.2)")
+    print("PvP Arsenal • Wizzik Dustfizz — Gadgetzan, Tanaris (51.8, 27.2)")
 end
 
 -- Keep the menu separate from the page canvas so an automatic dashboard
@@ -1343,9 +1343,9 @@ local function minimapButton()
     end)
     b:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_CURSOR")
-        T.title(GameTooltip,"Forever PvP")
+        T.title(GameTooltip,"PvP Arsenal")
         T.pair(GameTooltip,"Left-click","Open journal","violet")
-        T.pair(GameTooltip,"Right-click",P.uiHidden and "Show Forever PvP" or "Hide Forever PvP","violet")
+        T.pair(GameTooltip,"Right-click",P.uiHidden and "Show PvP Arsenal" or "Hide PvP Arsenal","violet")
         T.pair(GameTooltip,"Drag","Move button","violet")
         GameTooltip:Show()
     end)
@@ -1462,9 +1462,10 @@ function G.diagnostics()
         out[#out+1]="Unavailable game events"
         for _,name in ipairs(P.unavailable) do out[#out+1]=name end
     end
-    copyReport("Forever PvP 0.3.126  •  Performance per minute, newest first",out)
+    copyReport("PvP Arsenal 0.3.126  •  Performance per minute, newest first",out)
 end
-SLASH_FOREVERPVPCONTROL1="/fpvp"
+SLASH_FOREVERPVPCONTROL1="/pvparsenal"
+SLASH_FOREVERPVPCONTROL2="/fpvp"
 SlashCmdList.FOREVERPVPCONTROL=function(input)
     local cmd=input:match("^(%S*)")
     if P.tutorial.active then return P.tutorial.focus() end
@@ -1476,7 +1477,7 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     end
     if L.draft and cmd~="minimap" then
         if cmd=="live" then return L.close(false,true) end
-        print("Forever PvP • Save or cancel your HUD changes first.")
+        print("PvP Arsenal • Save or cancel your HUD changes first.")
         return
     end
     if P.uiHidden and cmd=="export" then P.uiHidden=nil end
@@ -1489,18 +1490,18 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     elseif cmd=="testalert" then
         local m=P.d.live or alertSample
         if P.uiHidden or (P.d.live and not L.visible(2)) or P.cfg.showAnnouncements==false or m.result or m.ended then
-            print("Forever PvP • Battle Alerts is hidden here. Check Settings → Battle Alerts.")
+            print("PvP Arsenal • Battle Alerts is hidden here. Check Settings → Battle Alerts.")
             return
         end
         local samples={Basin="Farm 3 incoming",Pines="EFC mid",Isles="Ship 3 incoming",Frost="TP 3 incoming"}
         local text=samples[O.scene(m.map)]
         if not text or not O.report(m,text,nil,nil,"test") then
-            print("Forever PvP • No test alert is available for this map.")
+            print("PvP Arsenal • No test alert is available for this map.")
         end
     elseif cmd=="debug" then show("settings",8)
     elseif cmd=="settings" then show("settings")
     elseif cmd=="export" then export()
     elseif cmd=="gear" then show("gear")
-    else print("/fpvp  •  tutorial, hud, settings, debug, testalert, threats, edit, live, session, gear, export") end
+    else print("/pvparsenal  •  tutorial, hud, settings, debug, testalert, threats, edit, live, session, gear, export") end
     P.render()
 end

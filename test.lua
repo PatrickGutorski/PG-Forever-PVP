@@ -107,9 +107,9 @@ issecretvalue=function(x) return x==secret end
 local row={guid="ID",faction=1,honorGained=secret,damageDone=secret,name="Player"}
 C_PvP={GetScoreInfoByPlayerGuid=const(row),GetScoreInfo=function(i) if i==1 then return row end end}
 C_Item={}
-local addon="PGForeverPVP"
+local addon="PGPvPArsenal"
 for file in io.lines(addon.."/"..addon..".toc") do
-    if file:match("^## Title:") then assert(file=="## Title: Forever PvP") end
+    if file:match("^## Title:") then assert(file=="## Title: PvP Arsenal") end
     if file:match("^## SavedVariables:") then assert(file=="## SavedVariables: ForeverPvPDB") end
     file=file:gsub("\\","/")
     if file:match("%.lua$") then assert(loadfile(addon.."/"..file))(addon,P) end
@@ -201,6 +201,7 @@ assert(P.duel==now)
 event("DUEL_FINISHED")
 assert(not P.duel and P.d.log==nil)
 assert(P.d.displayName=="Player Example" and P.key=="Player-Realm")
+assert(SLASH_FOREVERPVPCONTROL1=="/pvparsenal" and SLASH_FOREVERPVPCONTROL2=="/fpvp")
 local cmd=SlashCmdList.FOREVERPVPCONTROL
 function P.checkPanelIcon(frame,index)
     if index~=1 then
@@ -766,7 +767,7 @@ do
         fields[left]=right
     end
     checkTooltip(P.minimap)
-    assert(GameTooltip.text=="Forever PvP" and fields["Left-click"]=="Open journal" and fields.Drag=="Move button")
+    assert(GameTooltip.text=="PvP Arsenal" and fields["Left-click"]=="Open journal" and fields.Drag=="Move button")
     local c=P.UI.canvas(CreateFrame())
     c:begin()
     local tip="Honor|n"..T.field("Current",1200,"honorGained").."|nDetails"..T.action("Open wishlist")

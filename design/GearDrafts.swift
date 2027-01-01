@@ -14,7 +14,7 @@ let img=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:2352,pixelsHigh:1428,bi
  let str=NSAttributedString(string:text,attributes:[.foregroundColor:color(tint),.font:NSFont.systemFont(ofSize:size,weight:bold ? .semibold:.regular)])
  str.draw(at:CGPoint(x:x-(right ? str.size().width:0),y:h-y-str.size().height/2))
  }
- func asset(_ name:String)->CGImage {NSImage(contentsOfFile:"PGForeverPVP/Media/"+name+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!}
+ func asset(_ name:String)->CGImage {NSImage(contentsOfFile:"PGPvPArsenal/Media/"+name+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!}
  func icon(_ name:String,_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ tint:Int){
  ctx.saveGState();ctx.clip(to:r(x,y,w,w),mask:asset(name));box(x,y,w,w,tint);ctx.restoreGState()
  }
@@ -37,7 +37,7 @@ func field(_ text:String,_ y:CGFloat,_ arrow:Bool=true){
 }
 box(0,0,1176,h,bg);box(0,0,184,h,nav);box(184,72,232,642,nav)
 art("Dusk",184,0,992,72);color(bg,0.68).setFill();r(184,0,992,72).fill()
-icon("Battle",21,23,26,mint);label("Forever PvP",57,36,17,white,true)
+icon("Battle",21,23,26,mint);label("PvP Arsenal",57,36,17,white,true)
 box(196,12,204,48,track);box(197,13,202,46,card)
 icon("Characters",207,25,22,mint);label("Odra Ultrarare",239,26,13,orange,true)
 label("Playing now",239,46,11,mint);label("⌄",380,34,15,sub)

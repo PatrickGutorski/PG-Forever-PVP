@@ -31,7 +31,7 @@ local function tooltip(tip,data)
     local entry=entries[id]
     if not entry then return end
     local spec=P.rewards.specialty[id]
-    local title="Forever PvP"
+    local title="PvP Arsenal"
     if spec then
         if spec=="Holy" or spec=="Restoration" then spec=spec.." (Healing)" end
         local icon=specIcon(id)

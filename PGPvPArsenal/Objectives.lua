@@ -1400,7 +1400,7 @@ local function deliver(m,pending)
     local open=(ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
     if open and pcall(open,"/i "..pending.message) then return end
     P.metrics.chatFailures=P.metrics.chatFailures+1
-    print("Forever PvP • /i "..pending.message)
+    print("PvP Arsenal • /i "..pending.message)
 end
 local function call(m,node,button)
     local now=GetTime()

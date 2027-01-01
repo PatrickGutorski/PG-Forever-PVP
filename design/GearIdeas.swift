@@ -14,7 +14,7 @@ let img=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:1800,pixelsHigh:940,bit
  let str=NSAttributedString(string:text,attributes:[.foregroundColor:color(tint),.font:NSFont.systemFont(ofSize:size,weight:bold ? .semibold:.regular)])
  str.draw(at:CGPoint(x:x-(right ? str.size().width:0),y:h-y-str.size().height/2))
  }
- func asset(_ name:String)->CGImage {NSImage(contentsOfFile:"PGForeverPVP/Media/"+name+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!}
+ func asset(_ name:String)->CGImage {NSImage(contentsOfFile:"PGPvPArsenal/Media/"+name+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!}
  func icon(_ name:String,_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ tint:Int){
  ctx.saveGState();ctx.clip(to:r(x,y,w,w),mask:asset(name));box(x,y,w,w,tint);ctx.restoreGState()
  }
@@ -35,7 +35,7 @@ box(x,y-16,32,32,tint,4);box(x+1,y-15,30,30,card,3);icon(name,x+6,y-10,20,tint)
 }
 box(0,0,900,h,bg)
 box(0,0,144,h,nav)
-icon("Battle",14,18,23,mint);label("Forever PvP",43,29,15,white,true)
+icon("Battle",14,18,23,mint);label("PvP Arsenal",43,29,15,white,true)
 for (i,title) in ["Overview","Maps","History","Scoreboard","Ledger","Ranks","Gear"].enumerated(){
 let y=CGFloat(78+i*36+(i>3 ? 21:0))
 let on=b ? i==1:i==6

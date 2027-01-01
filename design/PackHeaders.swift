@@ -16,5 +16,5 @@ for (name,top,depth,width,height) in [("Watch",104,438,1024,256),("AllianceSky",
             bytes.append(contentsOf:[pixels[at+2],pixels[at+1],pixels[at],255])
         }
     }
-    try Data(bytes).write(to:URL(fileURLWithPath:"PGForeverPVP/Media/"+name+".tga"))
+    try Data(bytes).write(to:URL(fileURLWithPath:"PGPvPArsenal/Media/"+name+".tga"))
 }

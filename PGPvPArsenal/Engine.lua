@@ -799,7 +799,7 @@ local function startAddon()
 end
 local function login()
     -- Only a fresh installation needs onboarding. Existing accounts keep their
-    -- settings and can replay the lesson with /fpvp tutorial.
+    -- settings and can replay the lesson with /pvparsenal tutorial.
     ForeverPvPDB=ForeverPvPDB or {version=1,characters={},settings={},tutorialStep=1}
     P.db=ForeverPvPDB
     P.cfg=P.db.settings
@@ -864,7 +864,7 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
             local name=clean(b) or "unknown action"
             if not reported[name] then
                 reported[name]=true
-                print("Forever PvP • "..event.." • "..name)
+                print("PvP Arsenal • "..event.." • "..name)
             end
         end
         return

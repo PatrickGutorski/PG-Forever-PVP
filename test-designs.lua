@@ -1453,7 +1453,7 @@ local function checkHeader()
         for i=1,labels.used do
             local l=labels[i]
             if -l.y<64 then
-                if l.x<208 then assert(l.text=="Forever PvP" and l.y==0 and l.height==63) end
+                if l.x<208 then assert(l.text=="PvP Arsenal" and l.y==0 and l.height==63) end
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
                 assert(l.text~="1,750")
                 if l.x>=664 and l.x<920 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
@@ -1461,7 +1461,7 @@ local function checkHeader()
             end
         end
         local header=table.concat(text,"|")
-        for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730 / 25,000","38.9%","Marks"}) do
+        for _,value in ipairs({"PvP Arsenal","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730 / 25,000","38.9%","Marks"}) do
             assert(header:find(value,1,true),value)
         end
         local rpRate,honorRate=labelFor("642 RP/h"),labelFor("2,468/h")

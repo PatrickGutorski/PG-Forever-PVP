@@ -57,8 +57,8 @@ end
 
 function P.playPingSample()
     if P.cfg.pingVolume==0 then
-        print("Forever PvP • Raise Ping volume to hear the sample.")
+        print("PvP Arsenal • Raise Ping volume to hear the sample.")
     elseif not play() then
-        print("Forever PvP • Check Sound Effects and volume in WoW's Audio options.")
+        print("PvP Arsenal • Check Sound Effects and volume in WoW's Audio options.")
     end
 end
