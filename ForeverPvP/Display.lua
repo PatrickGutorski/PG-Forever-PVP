@@ -1131,9 +1131,12 @@ function G.filterMenu(trigger,width,height)
 end
 G.filterKeys={"classIndex","spec","slot","afford","unlocked","ranks"}
 function G.book(state,filterKey)
+    local d=character()
+    local book=P.rewards.browser(d.team or P.team,reputationIDs,markIDs,markOrder)
+    -- Header lookups must leave the active gear filters untouched.
+    if not state then return book end
     gear=state
     if not gear.transient and P.cfg.remember~=false then
-        local d=character()
         filterKey=filterKey or "gearFilters"
         local filters=d[filterKey] or {}
         d[filterKey]=filters
@@ -1145,8 +1148,7 @@ function G.book(state,filterKey)
             for _,key in ipairs(G.filterKeys) do filters[key]=gear[key] end
         end
     end
-    local d=character()
-    return P.rewards.browser(d.team or P.team,reputationIDs,markIDs,markOrder)
+    return book
 end
 I.catalog={open=G.book,logic=G,entries=G.entries,selectedClass=selectedClass,classIndex=classIndex,
     classes=classes,classNames=classNames,slots=slots,tierNames=tierNames,coins=coins,requirement=requirement,vendor=vendor,favorite=favorite}
@@ -1202,7 +1204,7 @@ function G.snapshot()
         sessionHonorHour=hourly(P.earned,elapsed),sessionRPHour=hourly(P.earnedRP,elapsed),
         filterMenu=G.filterMenu,
         period=period,periods=periods,setPeriod=function(i) period=i; I.periodChanged() end,
-        rank=r.rank,step=r.step,threshold=r.threshold,honor=d.honor,rp=d.rp,weekly=amount,
+        rank=r.rank,step=r.step,threshold=r.threshold,honor=d.honor,honorCap=P.honorCap or 25000,rp=d.rp,weekly=amount,
         rankTip=G.rankTip(tip,remaining,amount,left),
         goal={title=title,progress=progress,reward=reward,estimate=estimate},
         s=s,maps=G.mapEntries(s),digits=digits,stamp=stamp,clock=clock,honorText=honorText,

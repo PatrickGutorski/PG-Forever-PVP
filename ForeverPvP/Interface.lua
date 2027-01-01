@@ -408,10 +408,22 @@ local function rankFilter(book,g,filter)
 end
 
 -- Compare the entire wishlist with the character's balances, regardless of active filters.
+local function wishlistItems(v,book)
+    local favorites,saved={},{}
+    for _,id in ipairs(v.d.favorites or {}) do
+        if book.byID[id] and not saved[id] then
+            saved[id]=true
+            favorites[#favorites+1]=book.byID[id]
+        end
+    end
+    v.wishlistTotals=P.rewards.favoriteTotals(v.d,favorites)
+    return favorites,saved
+end
+
 local markLabels={Frost="AV",Pines="WSG",Basin="AB",Isles="DI"}
 local function wishlistSummary(v,favorites,preview,gear)
     local catalog=I.catalog
-    local totals=P.rewards.favoriteTotals(v.d,favorites)
+    local totals=v.wishlistTotals
     v.favoriteCost=#favorites.." wishlisted   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
     if totals.money>0 then v.favoriteCost=v.favoriteCost.."   •   "..catalog.coins(totals.money) end
     if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
@@ -493,13 +505,7 @@ local function gearView(v,preview)
     local wishlist=g.scope=="favorites"
     local book=catalog.open(g,wishlist and "wishlistFilters" or "gearFilters")
     local G=catalog.logic
-    local favorites,saved={},{}
-    for _,id in ipairs(v.d.favorites or {}) do
-        if book.byID[id] and not saved[id] then
-            saved[id]=true
-            favorites[#favorites+1]=book.byID[id]
-        end
-    end
+    local favorites,saved=wishlistItems(v,book)
     local currency={}
     for _,map in ipairs(v.maps) do currency[map.id]=map end
     v.filters={}
@@ -688,6 +694,9 @@ function I.draw(f,v)
     elseif screen.page=="gear" then gearView(v)
     elseif screen.page=="world" then world(v)
     elseif screen.page=="settings" then options(v) end
+    if not v.wishlistTotals and v.d.favorites and #v.d.favorites>0 then
+        wishlistItems(v,I.catalog.open())
+    end
     v.matchCount=#v.d.matches
     v.d=nil
     v.w,v.h=D.width,D.height

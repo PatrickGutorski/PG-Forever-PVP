@@ -1125,6 +1125,7 @@ local function checkMarkCosts()
     local function verify()
         local item=model.items[1]
         assert(item.id==upgrade.id and item.short=="Missing 500 honor")
+        assert(labelFor("100 / 600",480).y==-33 and labelFor("16.7%",480).y==-33)
         assert(item.marks[1].count==10 and item.marks[1].short==7)
         assert(item.marks[2].count==4 and item.marks[2].short==4)
         assert(item.tip:find("Arathi Basin marks • 10 required • 7 missing",1,true))
@@ -1171,6 +1172,7 @@ local function checkMarkCosts()
     bag[base]=1
     P.refresh()
     item=model.items[1]
+    assert(labelFor("100 / 100",480).y==-33 and labelFor("100.0%",480).y==-33)
     assert(not item.short and item.marks[1].count==4 and item.marks[1].short==1)
     bag[20559]=nil
     P.refresh()
@@ -1182,6 +1184,7 @@ local function checkMarkCosts()
     bag[seal]=1
     P.refresh()
     assert(#model.items[1].marks==0 and model.items[1].price=="Both owned")
+    assert(labelFor("100 / 25,000",480).y==-33)
     C_Item.GetItemInfo=getInfo
     character.gearPrices,character.honor,character.favorites=prices,honor,favorites
     C_Item.GetItemCount,C_Item.GetItemIconByID,P.cfg.showShort=getCount,getIcon,showShort
@@ -1213,7 +1216,7 @@ local function checkHeader()
             end
         end
         local header=table.concat(text,"|")
-        for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
+        for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730 / 25,000","38.9%","Marks"}) do
             assert(header:find(value,1,true),value)
         end
         local rpRate,honorRate=labelFor("642 RP/h"),labelFor("2,468/h")
@@ -1221,7 +1224,7 @@ local function checkHeader()
         assert(honorRate.x>labelFor("Honor").x and honorRate.x+honorRate.width<664)
         assert(not header:find("Honor/h",1,true))
         assert(labelFor(model.periods[model.period],1132).width==62)
-        local progress,balance=labelFor("4,250 / 7,200"),labelFor("9,730")
+        local progress,balance=labelFor("4,250 / 7,200"),labelFor("9,730 / 25,000")
         assert(balance.font==progress.font and balance.y==progress.y)
         local marks,honor
         local bars,rateIcons={},{}
@@ -1243,6 +1246,7 @@ local function checkHeader()
         assert(marks.x-honor.x==labelFor("Marks").x-labelFor("Honor").x)
         assert(rateIcons[P.UI.palette.gold:lower()].x>464)
         assert(rateIcons[P.UI.palette.mint:lower()].x<464)
+        assert(bars[480].width==168 and bars[480].height==bars[224].height)
         assert(bars[224].width==224 and bars[224].height==bars[936].height)
         local items=P.window.ui.pools.item
         local edge,gap
@@ -1295,12 +1299,68 @@ local function checkHeader()
     home()
 end
 
+local function checkHonorBar()
+    local favorites,prices,honor=character.favorites,character.gearPrices,character.honor
+    local filters=character.wishlistFilters
+    character.wishlistFilters={afford=true}
+    character.favorites={272694,18241,272694}
+    character.gearPrices={[272694]={honor=12000,marks=0},[18241]={honor=8000,marks=0}}
+    character.honor=5000
+    local function verify(text,percent,fraction,tip)
+        local label=labelFor(text,480)
+        assert(label.x==488 and label.y==-33)
+        if percent then assert(labelFor(percent,480).y==label.y) end
+        local tex,hits=P.window.ui.pools.tex,P.window.ui.pools.hits
+        local width=0
+        for i=1,tex.used do
+            local t=tex[i]
+            if t.x==480 and t.y==-33 and t.drawOrder==-1 then width=t.width end
+        end
+        assert(math.abs(width-168*fraction)<.01)
+        for i=1,hits.used do
+            local h=hits[i]
+            if h.x==480 and h.y==-31 then
+                assert(h.tip:find(tip,1,true),h.tip)
+                return
+            end
+        end
+        error("Missing honor bar tooltip")
+    end
+    home()
+    verify("5,000 / 20,000","25.0%",.25,"15,000 honor still needed")
+    click(620,43)
+    assert(model.scope=="favorites" and #model.items==0)
+    verify("5,000 / 20,000","25.0%",.25,"Wishlist honor")
+    character.honor=21000
+    P.refresh()
+    verify("21,000 / 20,000","100.0%",1,"Honor cost covered")
+    character.gearPrices[272694].honor=22000
+    P.refresh()
+    verify("21,000 / 30,000","70.0%",.7,"Buy items in stages")
+    character.favorites={}
+    P.refresh()
+    verify("21,000 / 25,000","84.0%",.84,"4,000 honor until cap")
+    character.honor=24999
+    P.refresh()
+    verify("24,999 / 25,000","99.9%",24999/25000,"1 honor until cap")
+    character.honor=25000
+    P.refresh()
+    verify("25,000 / 25,000","100.0%",1,"Honor cap reached")
+    character.honor=nil
+    P.refresh()
+    verify("— / 25,000",nil,0,"Honor cap")
+    character.favorites,character.gearPrices,character.honor=favorites,prices,honor
+    character.wishlistFilters=filters
+    home()
+end
+
 local function checkStudioUI()
     home()
     assert(P.window.width==P.studio.width and P.window.height==P.studio.height)
     assert(P.window.ui.pools.text[1].fontPath==(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"))
     assert(P.UI.palette.shade)
     checkHeader()
+    checkHonorBar()
     inspectMatch()
     checkEquipment()
     checkQuests()

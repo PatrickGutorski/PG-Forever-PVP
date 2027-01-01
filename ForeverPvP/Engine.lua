@@ -90,6 +90,9 @@ local function wallet()
         if key=="rp" then
             P.cap=field(info,"maxWeeklyQuantity")
             P.week=field(info,"quantityEarnedThisWeek")
+        else
+            local limit=field(info,"maxQuantity")
+            if type(limit)=="number" and limit>0 then P.honorCap=limit end
         end
         if now then
             addBalance(key,now)

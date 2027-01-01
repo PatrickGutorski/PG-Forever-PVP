@@ -742,11 +742,13 @@ cmd("live") -- Dismiss the previous match before checking queue content.
 do
     local currency=C_CurrencyInfo.GetCurrencyInfo
     C_CurrencyInfo.GetCurrencyInfo=function(id)
+        if id==1792 then return {quantity=points,maxQuantity=30000,maxWeeklyQuantity=0} end
         if id==3468 then return {quantity=balance,quantityEarnedThisWeek=1200,maxWeeklyQuantity=4000} end
         return currency(id)
     end
     event("CURRENCY_DISPLAY_UPDATE")
     P.refresh()
+    assert(P.model.honorCap==30000)
     assert(P.model.weekly=="1,200 / 4,000" and P.model.rankTip:find("2,800 remaining",1,true))
     C_CurrencyInfo.GetCurrencyInfo=currency
     event("CURRENCY_DISPLAY_UPDATE")

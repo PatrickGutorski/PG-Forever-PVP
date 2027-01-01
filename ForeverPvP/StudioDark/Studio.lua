@@ -324,7 +324,10 @@ local function headerProgress(c,x,barWidth,pct,progress,short)
     c:bar(x,33,barWidth,20,pct,"187363",0)
     local label=c:label(x+8,33,barWidth-(pct and 66 or 16),20,progress,valueSize,"white")
     c.fitHudText(label,valueSize,short)
-    if pct then right(c,x+barWidth-58,33,50,20,string.format("%.1f%%",pct*100),valueSize,"white") end
+    if pct then
+        local percent=pct<1 and min(99.9,pct*100) or 100
+        right(c,x+barWidth-58,33,50,20,string.format("%.1f%%",percent),valueSize,"white")
+    end
 end
 
 local function sessionRates(c,v)
@@ -367,11 +370,33 @@ local function questSummary(c,v)
     c:hit(x-12,5,w+24,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
 end
 
-local function balances(c,v)
-    local honorX=480
-    headerLabel(c,honorX,68,"Honor","Honor","gold")
-    fit(c,honorX,33,68,20,v.digits(v.honor),valueSize,"gold")
-    c:hit(honorX-4,5,76,53,nil,"Current honor")
+local function honorSummary(c,v)
+    local x,w=480,168
+    local totals=v.wishlistTotals
+    local wishlist=totals and totals.honor>0
+    local goal=wishlist and totals.honor or v.honorCap
+    local balance,target=v.digits(v.honor),v.digits(goal)
+    local progress=balance.." / "..target
+    local short=progress:gsub("[, ]","")
+    local pct=v.honor and v.honor/goal
+    local tip="Current honor   "..balance.."|n"..(wishlist and "Wishlist honor" or "Honor cap").."   "..target
+    if pct then
+        local remaining=v.digits(goal-v.honor)
+        if wishlist then
+            tip=tip.."|n"..(pct>=1 and "Honor cost covered" or remaining.." honor still needed")
+            if goal>v.honorCap then tip=tip.."|nHonor cap   "..v.digits(v.honorCap).." • Buy items in stages." end
+        else
+            tip=tip.."|n"..(pct>=1 and "Honor cap reached" or remaining.." honor until cap")
+        end
+    end
+    if totals and totals.unknown>0 then tip=tip.."|nUnpriced items excluded." end
+    headerLabel(c,x,68,"Honor","Honor","gold")
+    headerProgress(c,x,w,pct,progress,short)
+    c:hit(x,5,74,26,nil,tip)
+    c:hit(x,31,w,27,function() v.rewards("favorites") end,tip.."|nOpen wishlist")
+end
+
+local function marksSummary(c,v)
     local left,width=680,224
     headerLabel(c,left,width,"Marks","Marks","blue")
     c:hit(left,9,80,20,nil,"Battleground marks|nHover over a count to see the battleground name.")
@@ -402,7 +427,8 @@ local function header(c,v)
     for _,x in ipairs({464,664,920,1132,1264}) do c:rect(x,12,1,40,"track") end
     sessionRates(c,v)
     rankSummary(c,v)
-    balances(c,v)
+    honorSummary(c,v)
+    marksSummary(c,v)
     questSummary(c,v)
     icon(c,1136,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
     fit(c,1167,15,62,34,v.periods[v.period],14,nil,"CENTER")
