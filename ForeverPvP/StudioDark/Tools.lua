@@ -139,8 +139,11 @@ function pages.gear(c,v)
     U.toolbar(c)
     local wishlist=v.scope=="favorites"
     if wishlist then
-        fit(c,236,84,875,34,v.favoriteCost,16,"accent")
-        c:hit(236,84,875,34,nil,v.favoriteTip)
+        local y=v.favoriteUnlocks and 68 or 77
+        fit(c,236,y,884,21,v.favoriteCost,14,"sub")
+        fit(c,236,y+21,884,21,v.favoriteNeed,15,"accent")
+        if v.favoriteUnlocks then fit(c,236,y+42,884,21,v.favoriteUnlocks,14,"gold") end
+        c:hit(236,68,884,63,nil,v.favoriteTip)
     else
         tabs(c,236,84,600,{"Rank","Honor","Epic sets","Faction"},({ranks=1,honor=2,sets=3,maps=4})[v.scope],
             function(i) v.rewards(({"ranks","honor","sets","maps"})[i]) end)

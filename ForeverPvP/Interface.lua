@@ -331,10 +331,13 @@ local function options(v)
         switch("playerPing","Player calls","Ping for player reports.")
         switch("gamePing","Game objective updates","Ping for assaults, defenses and captures.")
         toggle("Ping sound","Mute or restore battle alerts.",not P.announcementsMuted(),P.toggleAnnouncementAudio)
+        add("Ping style","Choose a sound for player calls and game updates.",P.pingStyle(),function(button)
+            P.pingStyle(button=="RightButton" and -1 or 1)
+        end)
         add("Ping volume","Left or right click to change volume.",(cfg.pingVolume or 100).."%",function(button)
             cfg.pingVolume=((cfg.pingVolume or 100)+(button=="RightButton" and -25 or 25))%125
         end)
-        add("Play ping","Preview the current volume.","Play",P.playPingSample)
+        add("Play ping","Preview the selected sound at the current volume.","Play",P.playPingSample)
     elseif i==4 then
         add("Visible rows","Limit the number of nearby enemies.",tostring(cfg.worldRows or 8),function(button)
             cfg.worldRows=4+((cfg.worldRows or 8)-4+(button=="RightButton" and -2 or 2))%8
@@ -405,52 +408,79 @@ local function rankFilter(book,g,filter)
 end
 
 -- Compare the entire wishlist with the character's balances, regardless of active filters.
-local function wishlistSummary(v,favorites,preview)
+local markLabels={Frost="AV",Pines="WSG",Basin="AB",Isles="DI"}
+local function wishlistSummary(v,favorites,preview,gear)
     local catalog=I.catalog
     local totals=P.rewards.favoriteTotals(v.d,favorites)
     v.favoriteCost=#favorites.." wishlisted   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
+    if totals.money>0 then v.favoriteCost=v.favoriteCost.."   •   "..catalog.coins(totals.money) end
     if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
-    local gaps={}
-    local function need(title,n,balance)
-        local gap=n==0 and 0 or balance and math.max(0,n-balance)
-        if not gap then gaps[#gaps+1]=title.." balance unknown"
-        elseif gap>0 then gaps[#gaps+1]=v.digits(gap).." "..(title=="Honor" and "honor" or title.." marks") end
-        return title.."   "..v.digits(n).."  ("..v.digits(gap).." missing)"
+    local gaps,costs,marks,unlocks={},{},{},{}
+    local function need(title,label,n,balance,format,list)
+        if n==0 then return end
+        local gap=balance and math.max(0,n-balance)
+        local status=gap and format(gap).." missing" or "balance unknown"
+        costs[#costs+1]=title.."   "..format(n).."  ("..status..")"
+        if not gap then list[#list+1]=(label~="" and label or title).." ?"
+        elseif gap>0 then list[#list+1]=format(gap)..(label~="" and " "..label or "") end
+        return gap
     end
-    local costs={need("Honor",totals.honor,v.honor)}
+    need("Honor","honor",totals.honor,v.honor,v.digits,gaps)
+    need("Money","",totals.money,gear.money,catalog.coins,gaps)
+    local missing,known=0,true
     for _,map in ipairs(v.maps) do
-        costs[#costs+1]=need(map.name,totals.byMark[map.id] or 0,map.marks)
+        local n=totals.byMark[map.id]
+        if n then
+            local gap=need(map.name.." marks",markLabels[map.scene],n,map.marks,v.digits,marks)
+            if gap then missing=missing+gap else known=false end
+        end
     end
-    local rank,tiers=0,{}
+    if #marks>0 then
+        gaps[#gaps+1]=(known and v.digits(missing).." marks" or "Marks").." ("..table.concat(marks,", ")..")"
+    end
+    local rank,level,tiers=0,0,{}
     for _,e in ipairs(favorites) do
         rank=math.max(rank,e.rank or 0)
+        level=math.max(level,e.level or 0)
         if e.tier and e.tier>=5 and e.tier<=8 then
             tiers[e.scene]=math.max(tiers[e.scene] or 0,e.tier)
         end
     end
-    if v.rank and rank>v.rank then
-        gaps[#gaps+1]="Rank "..rank
-        costs[#costs+1]="Requires Rank "..rank
+    local function requirement(label,target,current,full)
+        if target<=0 then return end
+        local unknown=not current or current<0
+        if unknown or current<target then
+            unlocks[#unlocks+1]=label..(unknown and " ?" or "")
+            costs[#costs+1]="Requires "..(full or label)..(unknown and " (current unknown)" or "")
+        end
     end
+    requirement("Rank "..rank,rank,v.rank)
+    requirement("Level "..level,level,gear.level)
     for _,map in ipairs(v.maps) do
         local tier=tiers[map.scene]
         if tier then
-            local current=catalog.logic.rewardStanding(map.scene)
-            local req=catalog.tierNames[tier].."  •  "..map.name
-            if current>=0 and current<tier then gaps[#gaps+1]=req end
-            costs[#costs+1]=req
+            local name=catalog.tierNames[tier]
+            requirement(markLabels[map.scene].." "..name,tier,catalog.logic.rewardStanding(map.scene),map.name.." "..name)
         end
     end
     if totals.unknown>0 then costs[#costs+1]=totals.unknown.." unpriced • known costs only" end
-    v.favoriteTip=table.concat(costs,"|n")
+    if #gaps>0 then
+        v.favoriteNeed="Still needed    "..table.concat(gaps,"   •   ")
+        if #unlocks>0 then v.favoriteUnlocks="Unlocks needed    "..table.concat(unlocks,"   •   ") end
+    elseif #unlocks>0 then
+        v.favoriteNeed="Still needed    "..table.concat(unlocks,"   •   ")
+    elseif #favorites==0 then v.favoriteNeed="Save gear to track the honor and marks you need."
+    elseif totals.unknown>0 then v.favoriteNeed="Known costs covered • some prices unavailable"
+    else v.favoriteNeed="No known shortfalls" end
+    v.favoriteTip=#costs>0 and table.concat(costs,"|n") or v.favoriteNeed
     if preview then
+        for _,label in ipairs(unlocks) do gaps[#gaps+1]=label end
         if #favorites==0 then
             v.favoriteCost="Your wishlist is empty"
             v.favoriteNeed="Save gear to track the honor and marks you need."
         elseif #gaps>0 then
             v.favoriteNeed="Still needed    "..gaps[1]..(#gaps>1 and "   +"..(#gaps-1).." more" or "")
-        elseif totals.unknown>0 then v.favoriteNeed="Some prices are unavailable"
-        else v.favoriteNeed="No honor or marks missing" end
+        end
     end
 end
 
@@ -508,7 +538,7 @@ local function gearView(v,preview)
     end
     local entries=catalog.entries(book,wishlist and favorites or nil)
     local result=G.filter(entries,g.scope=="ranks" and g.ranks)
-    if wishlist or preview then wishlistSummary(v,favorites,preview) end
+    if wishlist or preview then wishlistSummary(v,favorites,preview,g) end
     v.items={}
     for _,e in ipairs(result) do
         local name=read(C_Item and C_Item.GetItemInfo or GetItemInfo,e.id)

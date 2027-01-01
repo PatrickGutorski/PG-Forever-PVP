@@ -2116,6 +2116,28 @@ do
         assert(#played==6)
         P.toggleAnnouncementAudio()
         assert(cfg.pingVolume==100)
+        assert(P.pingStyle()=="Original")
+        for _,style in ipairs({{"Boosted","Boost"},{"Double Ping","Double"},{"Rising Ping","Rising"}}) do
+            press("Ping style")
+            assert(P.pingStyle()==style[1])
+            for _,volume in ipairs({25,50,75,100}) do
+                if volume==25 then press("Ping volume"); assert(cfg.pingVolume==0) end
+                press("Ping volume")
+                assert(cfg.pingVolume==volume)
+                press("Play ping")
+                assert(played[#played]==style[2]..volume..".wav")
+            end
+            for _,category in ipairs({"playerPing","gamePing"}) do
+                local before=#played
+                P.ping(m,category)
+                assert(#played==before+1 and played[#played]==style[2].."100.wav")
+            end
+        end
+        press("Ping style")
+        assert(P.pingStyle()=="Original")
+        press("Ping style","RightButton")
+        assert(P.pingStyle()=="Rising Ping")
+        press("Ping style")
         cfg.playerPing,cfg.gamePing=false,false
         P.d.live=nil
         PlaySoundFile=oldSound

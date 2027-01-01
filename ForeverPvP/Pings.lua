@@ -1,6 +1,18 @@
 local addon,P=...
 local folder="Interface\\AddOns\\"..addon.."\\Media\\Pings\\"
 local handle
+local styles={"Original","Boosted","Double Ping","Rising Ping"}
+local prefixes={"","Boost","Double","Rising"}
+
+function P.pingStyle(step)
+    local index=P.cfg.pingStyle
+    if not styles[index] then index=1 end
+    if step then
+        index=(index-1+step)%#styles+1
+        P.cfg.pingStyle=index
+    end
+    return styles[index],prefixes[index]
+end
 
 function P.initPings()
     local cfg=P.cfg
@@ -32,7 +44,9 @@ end
 local function play()
     local level=P.cfg.pingVolume or 100
     if level==0 or not PlaySoundFile then return end
-    local ok,id=PlaySoundFile(folder..level..(level==100 and ".wav" or ".ogg"),"SFX")
+    local _,prefix=P.pingStyle()
+    local extension=prefix=="" and level~=100 and ".ogg" or ".wav"
+    local ok,id=PlaySoundFile(folder..prefix..level..extension,"SFX")
     handle=id
     return ok
 end

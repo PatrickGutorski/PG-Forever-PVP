@@ -601,8 +601,9 @@ family("Elemental",{272486,273341,272648,273343,272487,273340,273353,273339,2726
 -- Sum catalog prices before applying display filters. Upgrades can have two currencies.
 function R.favoriteTotals(d,items)
     local stock={}
-    local total={honor=0,marks=0,byMark={},unknown=0}
+    local total={honor=0,marks=0,money=0,byMark={},unknown=0}
     local function add(price)
+        total.money=total.money+(price.money or 0)
         total.honor=total.honor+price.honor
         if price.marks>0 then
             total.marks=total.marks+price.marks

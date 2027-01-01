@@ -899,9 +899,12 @@ local function checkRanks()
     character.favorites={locked.id}
     model.rewards("favorites")
     assert(model.items[1].requirement==warning and model.items[1].short==locked.short)
+    assert(model.favoriteNeed:find("5,150 honor",1,true) and labelFor(model.favoriteNeed))
+    assert(model.favoriteUnlocks:find("Rank 2",1,true) and labelFor(model.favoriteUnlocks))
     P.rank=2
     P.refresh()
     assert(model.items[1].requirement=="Rank 2")
+    assert(not (model.favoriteUnlocks or ""):find("Rank 2",1,true))
     P.rank,character.honor,P.cfg.showShort,character.favorites=rank,honor,short,favorites
     model.rewards("ranks")
     local all=#model.items
@@ -989,6 +992,7 @@ local function checkReputationCosts()
     character.favorites={item.id}
     model.rewards("favorites")
     assert(model.items[1].requirement:find(warning,1,true))
+    assert((model.favoriteUnlocks or model.favoriteNeed):find("AV Friendly",1,true))
     for _,level in ipairs({5,8,false}) do
         tier=level
         P.refresh()
@@ -1053,6 +1057,8 @@ local function checkMarkCosts()
     verify()
     model.rewards("favorites")
     verify()
+    assert(labelFor(model.favoriteNeed) and model.favoriteNeed:find("11 marks",1,true))
+    assert(model.favoriteNeed:find("7 AB",1,true) and model.favoriteNeed:find("4 AV",1,true))
     P.cfg.showShort=false
     P.refresh()
     local item=model.items[1]
@@ -1071,6 +1077,7 @@ local function checkMarkCosts()
     bag[20559]=nil
     P.refresh()
     assert(not model.items[1].marks[1].short)
+    assert(model.favoriteNeed:find("AB ?",1,true))
     bag[20559]=4
     P.refresh()
     assert(not model.items[1].marks[1].short)
@@ -1194,17 +1201,23 @@ local function checkStudioUI()
         model.settings(i)
         assert(model.group==i and #model.options>0)
         if i==2 then
-            local duration=model.options[7]
+            local function option(label)
+                for _,row in ipairs(model.options) do
+                    if row.label==label then return row end
+                end
+                error("Missing option "..label)
+            end
+            local duration=option("Alert duration")
             assert(duration.label=="Alert duration" and duration.value=="10s")
             duration.change("LeftButton")
-            assert(model.options[7].value=="15s" and P.cfg.alertDuration==15)
-            model.options[7].change("RightButton")
-            assert(model.options[7].value=="10s" and P.cfg.alertDuration==10)
-            assert(model.options[8].label=="Visible alerts" and model.options[8].value=="5")
-            model.options[8].change("LeftButton")
-            assert(model.options[8].value=="6" and P.cfg.alertRows==6)
-            model.options[8].change("RightButton")
-            assert(model.options[8].value=="5" and P.cfg.alertRows==5)
+            assert(option("Alert duration").value=="15s" and P.cfg.alertDuration==15)
+            option("Alert duration").change("RightButton")
+            assert(option("Alert duration").value=="10s" and P.cfg.alertDuration==10)
+            assert(option("Visible alerts").label=="Visible alerts" and option("Visible alerts").value=="5")
+            option("Visible alerts").change("LeftButton")
+            assert(option("Visible alerts").value=="6" and P.cfg.alertRows==6)
+            option("Visible alerts").change("RightButton")
+            assert(option("Visible alerts").value=="5" and P.cfg.alertRows==5)
         end
         P.interface.scroll(-1)
     end
