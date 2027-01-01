@@ -256,7 +256,7 @@ Click the crossed swords in the battleground HUD or **Roster** on **Now** to com
 
 The center bars use the same scale for both teams. Select a class to filter both rosters. Select it again or click **All classes** to clear the filter. Counts and average ranks always describe the full teams.
 
-Each side fits 15 players per page. Names use class colors, your row is highlighted and players are sorted by rank within each class. Browse each team independently with the arrows below the list. Choose **Show groups** for collapsible class headings. Click a heading to fold or unfold that class on both sides, or use **Expand all** and **Collapse all**.
+Each side fits 15 players per page. Ranks line up beside the center bars, with class-colored names on the outer edges. Your row is highlighted and players are sorted by rank within each class. Browse each team independently with the arrows below the list. Choose **Show groups** for collapsible class headings. Click a heading to fold or unfold that class on both sides, or use **Expand all** and **Collapse all**.
 
 Choose **Summary** for a compact comparison. Select any class in Summary to open its roster, or use **Full roster** to return to the last filter. Drag the banner to move the window. Your layout, filter and group preferences are saved across matches and UI reloads.
 

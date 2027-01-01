@@ -1,7 +1,7 @@
 local _,P=...
 local D=P.studio
 local U=D.ui
-local mid,right,icon,button,rule=U.mid,U.right,U.icon,U.button,U.rule
+local mid,icon,button,rule=U.mid,U.icon,U.button,U.rule
 local floor,fit=math.floor,U.fit
 
 D.teamWidth,D.teamHeight=1062,572
@@ -68,14 +68,20 @@ end
 
 local function roster(c,v,i,x,w)
     local side=v.sides[i]
+    local left=i==1
+    -- Class markers and names face outward, ranks and fold controls face the center.
+    local markerX=left and x+6 or x+w-9
+    local nameX=left and x+17 or x+63
+    local rankX=left and x+w-58 or x+8
     local a,b,prev,more=v.slice(i,15)
     for j=a,b do
         local y,r=128+(j-a)*26,side.rows[j]
         if r.heading or r.own then c:rect(x,y,w,25,r.own and "active" or "raised",-5) end
-        c:rect(x+6,y+5,3,16,r.color,-3)
-        fit(c,x+17,y,w-80,26,r.name,14,r.color)
+        c:rect(markerX,y+5,3,16,r.color,-3)
+        fit(c,nameX,y,w-80,26,r.name,14,r.color,left and "LEFT" or "RIGHT")
         local rank=r.rank and "R"..r.rank or "—"
-        right(c,x+w-58,y,50,26,r.heading and (r.folded and "+" or "–") or rank,14,r.heading and "text" or "sub")
+        c:label(rankX,y,50,26,r.heading and (r.folded and "+" or "–") or rank,14,
+            r.heading and "text" or "sub",left and "RIGHT" or "LEFT")
         c:hit(x,y,w,26,r.toggle,r.tip)
     end
     if b<a then

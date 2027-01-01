@@ -298,6 +298,25 @@ local function checkLive(live,scene)
     checkRanks(20)
     click(1210,329)
     assert(P.teams:IsShown() and not teams.classes[3].selected and #teams.sides[2].rows==2)
+    local function checkMirror()
+        local pool=P.teams.ui.pools.text
+        local row={}
+        for i=1,pool.used do
+            local l=pool[i]
+            if l.text=="Two" or l.text=="Three" or l.text=="R10" or l.text=="R6" then row[l.text]=l end
+        end
+        local function mirrored(left,right)
+            assert(left.align=="LEFT" and right.align=="RIGHT")
+            assert(left.x==teams.w-right.x-right.width and left.y==right.y)
+        end
+        mirrored(row.Two,row.Three)
+        mirrored(row.R6,row.R10)
+        assert(row.Two.x<row.R10.x and row.R6.x<row.Three.x)
+    end
+    checkMirror()
+    teams.toggleHeadings()
+    checkMirror()
+    teams.toggleHeadings()
     teams.close()
     local nodes=model.context.nodes
     local labels=P.window.ui.pools.text
