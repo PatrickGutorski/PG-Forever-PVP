@@ -501,23 +501,23 @@ local function checkQuests()
         GetQuestObjectives=function() return {{numRequired=25,numFulfilled=0}} end,
     }
     home()
-    local title,week=labelFor("PvP Quest",796),labelFor("Week 8",796)
-    assert(title.x==816 and title.y==-9 and week.y==title.y)
-    assert(week.align=="RIGHT" and week.x+week.width==976 and title.x+title.width<week.x)
+    local title,week=labelFor("PvP Quest",936),labelFor("Week 8",936)
+    assert(title.x==956 and title.y==-9 and week.y==title.y)
+    assert(week.align=="RIGHT" and week.x+week.width==1116 and title.x+title.width<week.x)
     local function checkBar(text,pct)
-        local label=labelFor(text,796)
+        local label=labelFor(text,936)
         assert(label.y==-33 and label.height==20)
-        if pct then assert(labelFor(string.format("%.1f%%",pct*100),796).y==label.y) end
+        if pct then assert(labelFor(string.format("%.1f%%",pct*100),936).y==label.y) end
         local textures=P.window.ui.pools.tex
         local width=0
         for i=1,textures.used do
             local t=textures[i]
-            if t.x==796 and t.y==-33 and t.drawOrder==-1 then width=t.width end
+            if t.x==936 and t.y==-33 and t.drawOrder==-1 then width=t.width end
         end
         assert(math.abs(width-180*(pct or 0))<.01)
     end
     checkBar("Arena kills  0/25",0)
-    click(870,32)
+    click(1010,32)
     assert(model.page=="quests")
     labelFor("Field of Honor     /     7 / 10 completed")
     labelFor("Show quest giver")
@@ -638,7 +638,7 @@ local function checkReports()
     click(535,285) -- View progress on the Field report
     labelFor("RANK PROGRESS")
     local function checkStat(title,x,key)
-        local label=labelFor(title,x)
+        local label=labelFor(title,x,64)
         local icons=P.window.ui.pools.tex
         for i=1,icons.used do
             local t=icons[i]
@@ -1208,7 +1208,7 @@ local function checkHeader()
                 if l.x<208 then assert(l.text=="Forever PvP" and l.y==0 and l.height==63) end
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
                 assert(l.text~="1,750")
-                if l.x>=524 and l.x<780 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
+                if l.x>=664 and l.x<920 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
         end
@@ -1216,13 +1216,23 @@ local function checkHeader()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
-        assert(labelFor("Honor/h",992).x==labelFor("2,468",992).x)
-        assert(labelFor("RP/h",992).x==labelFor("642",992).x)
+        local integrated=model.integratedRates
+        if integrated then
+            local rpRate,honorRate=labelFor("642 RP/h"),labelFor("2,468/h")
+            assert(rpRate.x>labelFor("Rank 8",208).x and rpRate.x+rpRate.width<464)
+            assert(honorRate.x>labelFor("Honor").x and honorRate.x+honorRate.width<664)
+            assert(not header:find("Honor/h",1,true))
+        else
+            local h,r=labelFor("Honor/h"),labelFor("RP/h")
+            assert(h.x==r.x and h.x>208 and h.x<labelFor("Rank 8",208).x)
+            assert(h.y==labelFor("2,468").y and r.y==labelFor("642").y)
+            assert(labelFor("2,468").x+labelFor("2,468").width<360)
+        end
         assert(labelFor(model.periods[model.period],1132).width==62)
         local progress,balance=labelFor("4,250 / 7,200"),labelFor("9,730")
         assert(balance.font==progress.font and balance.y==progress.y)
         local marks,honor
-        local bars={}
+        local bars,rateIcons={},{}
         local textures=P.window.ui.pools.tex
         for i=1,textures.used do
             local t=textures[i]
@@ -1232,11 +1242,20 @@ local function checkHeader()
             end
             if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
             if -t.y<24 and t.texturePath:match("Marks%.tga$") then marks=t end
-            if -t.y<24 and t.texturePath:match("Honor%.tga$") then honor=t end
+            if -t.y<24 and t.x>464 and t.texturePath:match("Honor%.tga$") then honor=t end
+            if -t.y<64 and t.x>=208 and t.x<664 then
+                local file=t.texturePath:match("(%w+)%.tga$")
+                if integrated and file=="Clock" or not integrated and t.x<360 and (file=="Honor" or file=="Ranks") then
+                    rateIcons[t.tint]=file
+                end
+            end
         end
         assert(marks and honor and marks.width==honor.width and marks.y==honor.y)
         assert(marks.x-honor.x==labelFor("Marks").x-labelFor("Honor").x)
-        assert(bars[224].width==bars[796].width and bars[224].height==bars[796].height)
+        assert(rateIcons[P.UI.palette.gold:lower()]==(integrated and "Clock" or "Honor"))
+        assert(rateIcons[P.UI.palette.mint:lower()]==(integrated and "Clock" or "Ranks"))
+        local rankBar=bars[integrated and 224 or 376]
+        assert(rankBar.width==(integrated and 224 or 180) and rankBar.height==bars[936].height)
         local items=P.window.ui.pools.item
         local edge,gap
         for i,entry in ipairs(model.maps) do
@@ -1245,14 +1264,14 @@ local function checkHeader()
             assert(icon.y<labelFor("Marks").y)
             if i>1 then assert(icon.x>items[i-1].x and icon.y==items[i-1].y) end
             assert(entry.marks==amounts[entry.id])
-            local count=labelFor(tostring(entry.marks),524)
+            local count=labelFor(tostring(entry.marks),664)
             assert(count.font==progress.font and count.y==progress.y and count.x==icon.x+24)
             if edge then
                 gap=gap or icon.x-edge
                 assert(gap>0 and math.abs(icon.x-edge-gap)<=1)
             end
             edge=count.x+count:GetStringWidth()
-            assert(edge<780)
+            assert(edge<920)
         end
         assert(not P.world.search:IsShown())
     end
@@ -1268,6 +1287,20 @@ local function checkHeader()
     verify()
     model.settings(8)
     assert(model.page=="settings")
+    verify()
+    local function changeLayout()
+        local option=labelFor("Hourly rates",488)
+        click(option.x+10,10-option.y)
+    end
+    changeLayout()
+    assert(model.integratedRates and P.cfg.integratedRates)
+    verify()
+    click(1244,32)
+    assert(model.integratedRates and model.period~=period)
+    verify()
+    click(1151,32)
+    changeLayout()
+    assert(not model.integratedRates and model.period==period)
     verify()
     click(75,44)
     assert(model.page=="home")
@@ -1421,7 +1454,12 @@ local function checkStudioUI()
     assert(model.page=="home")
     for _,p in ipairs(model.characters) do if not p.selected then p.choose(); break end end
     assert(model.offline and P.d==character and model.s.n==0)
+    assert(not model.sessionHonorHour and not model.sessionRPHour)
     assert(-labelFor("Maximum",208).y<64)
+    P.cfg.integratedRates=true
+    P.refresh()
+    assert(labelFor("—",334).y==-9 and labelFor("—",554).y==-9)
+    P.cfg.integratedRates=false
     for _,p in ipairs(model.characters) do if not p.selected then p.choose(); break end end
     assert(not model.offline and model.s==s)
     for i=1,3 do

@@ -309,8 +309,8 @@ function U.search(c,v,x,y,w,hint)
     v.search(x+27,y,w-30,34,hint)
 end
 
--- Each section has 16px side padding and shares the same two baselines.
-local barWidth,valueSize=180,12
+-- Both header layouts share the same baselines and space for marks, quests and period.
+local valueSize=12
 local function headerLabel(c,x,w,title,file,tint)
     if file then
         c:icon(file,x,12,14,tint)
@@ -319,7 +319,7 @@ local function headerLabel(c,x,w,title,file,tint)
     fit(c,x,9,w,20,title,14,"sub")
 end
 
-local function headerProgress(c,x,pct,progress,short)
+local function headerProgress(c,x,barWidth,pct,progress,short)
     if pct then pct=min(1,max(0,pct)) end
     c:rect(x,33,barWidth,20,"202C41",-4)
     c:bar(x,33,barWidth,20,pct,"187363",0)
@@ -328,35 +328,65 @@ local function headerProgress(c,x,pct,progress,short)
     if pct then right(c,x+barWidth-58,33,50,20,string.format("%.1f%%",pct*100),valueSize,"white") end
 end
 
+local function sessionRates(c,v)
+    local tip=v.offline and "Live session rates are unavailable for offline characters."
+        or "Current session • Honor and rank points per hour|nIncludes queue and idle time. Independent of the selected period."
+    if v.integratedRates then
+        local function rate(x,w,value,unit,tint)
+            local text=value and v.digits(value)..unit or "—"
+            local label=fit(c,x+18,9,w-18,20,text,13,tint,"RIGHT")
+            c:icon("Clock",x+w-min(w-18,math.ceil(label:GetStringWidth()))-18,13,12,tint)
+            c:hit(x,5,w,26,nil,tip)
+        end
+        rate(334,114,v.sessionRPHour," RP/h","mint")
+        rate(554,94,v.sessionHonorHour,"/h","gold")
+    else
+        local function rate(y,title,file,value,tint)
+            c:icon(file,220,y+3,14,tint)
+            fit(c,240,y,55,20,title,13,"sub")
+            fit(c,295,y,53,20,v.digits(value),13,tint,"RIGHT")
+        end
+        rate(9,"Honor/h","Honor",v.sessionHonorHour,"gold")
+        rate(33,"RP/h","Ranks",v.sessionRPHour,"mint")
+        c:hit(209,5,150,53,nil,tip)
+    end
+end
+
 local function rankSummary(c,v)
     local pct=U.pct(v)
     local progress=v.rank==14 and "Maximum" or pct and v.digits(v.step).." / "..v.digits(v.threshold) or "Unavailable"
-    headerLabel(c,224,barWidth,"Rank "..(v.rank or "—"),"Ranks","mint")
-    headerProgress(c,224,pct,progress)
-    c:hit(212,5,barWidth+24,53,nil,v.rankTip)
+    local x,w=v.integratedRates and 224 or 376,v.integratedRates and 224 or 180
+    headerLabel(c,x,v.integratedRates and 110 or w,"Rank "..(v.rank or "—"),"Ranks","mint")
+    headerProgress(c,x,w,pct,progress)
+    if v.integratedRates then
+        c:hit(x,5,110,26,nil,v.rankTip)
+        c:hit(x,31,w,27,nil,v.rankTip)
+    else c:hit(x-12,5,w+24,53,nil,v.rankTip) end
 end
 
 local function questSummary(c,v)
     local q=v.currentQuest
-    headerLabel(c,796,q and barWidth-72 or barWidth,q and "PvP Quest" or "PvP Quests","Field","accent")
+    local x,w=936,180
+    headerLabel(c,x,q and w-72 or w,q and "PvP Quest" or "PvP Quests","Field","accent")
     local tip="Field of Honor • "..v.questSummary
     if q then
-        fit(c,796+barWidth-68,9,68,20,"Week "..q.week,14,"sub","RIGHT")
+        fit(c,x+w-68,9,68,20,"Week "..q.week,14,"sub","RIGHT")
         local status=q.status=="Ready to turn in" and "Ready" or q.status
         local progress=q.pct and q.short.."  "..status:gsub(" / ","/") or status
-        headerProgress(c,796,q.pct,progress,status)
+        headerProgress(c,x,w,q.pct,progress,status)
         tip=tip.."|n"..q.title.."|n"..q.status
     else
-        headerProgress(c,796,v.questCompletion,v.questSummary)
+        headerProgress(c,x,w,v.questCompletion,v.questSummary)
     end
-    c:hit(784,5,barWidth+24,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
+    c:hit(x-12,5,w+24,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
 end
 
 local function balances(c,v)
-    headerLabel(c,436,72,"Honor","Honor","gold")
-    fit(c,436,33,72,20,v.digits(v.honor),valueSize,"gold")
-    c:hit(424,5,96,53,nil,"Current honor")
-    local left,width=540,224
+    local honorX=v.integratedRates and 480 or 584
+    headerLabel(c,honorX,68,"Honor","Honor","gold")
+    fit(c,honorX,33,68,20,v.digits(v.honor),valueSize,"gold")
+    c:hit(honorX-4,5,76,53,nil,"Current honor")
+    local left,width=680,224
     headerLabel(c,left,width,"Marks","Marks","blue")
     c:hit(left,9,80,20,nil,"Battleground marks|nHover over a count to see the battleground name.")
     -- Distribute the space between complete icon/count pairs. Fixed icon
@@ -381,25 +411,14 @@ local function balances(c,v)
     end
 end
 
-local function sessionRates(c,v)
-    local function rate(x,title,value,tint)
-        fit(c,x,9,62,20,title,14,"sub","CENTER")
-        fit(c,x,33,62,20,v.digits(value),valueSize,tint,"CENTER")
-    end
-    rate(1000,"Honor/h",v.sessionHonorHour,"gold")
-    rate(1062,"RP/h",v.sessionRPHour,"mint")
-    local tip=v.offline and "Live session rates are unavailable for offline characters."
-        or "Current session • Honor and rank points per hour|nIncludes queue and idle time. Independent of the selected period."
-    c:hit(993,5,138,53,nil,tip)
-end
-
 local function header(c,v)
     c:rect(208,0,v.w-208,63,"card",-8)
-    for _,x in ipairs({420,524,780,992,1132,1264}) do c:rect(x,12,1,40,"track") end
+    local dividers=v.integratedRates and {464,664,920,1132,1264} or {360,572,664,920,1132,1264}
+    for _,x in ipairs(dividers) do c:rect(x,12,1,40,"track") end
+    sessionRates(c,v)
     rankSummary(c,v)
     balances(c,v)
     questSummary(c,v)
-    sessionRates(c,v)
     icon(c,1136,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
     fit(c,1167,15,62,34,v.periods[v.period],14,nil,"CENTER")
     icon(c,1229,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")

@@ -356,6 +356,10 @@ local function options(v)
         switch("remember","Remember filters","Keep gear filters per character.",true)
         switch("itemIndicators","PvP item indicators","Show tooltips, stars and spec icons in bags and at vendors.",true)
     else
+        add("Hourly rates","Show session rates on the left or within Rank and Honor.",
+            cfg.integratedRates and "Integrated" or "Left",function()
+                cfg.integratedRates=not cfg.integratedRates
+            end)
         add("Match export","Copy all matches as CSV.","Export",function() v.run("export") end)
         add("New session","Reset counters and keep match history.","Start",P.startSession)
         add("Diagnostics",#P.unavailable.." unavailable events. Copy recent performance data.","Report",v.diagnostics)
@@ -678,6 +682,7 @@ function I.draw(f,v)
     v.back,v.refresh,v.slice,v.search=back,P.refresh,slice,search
     v.resetPages=redraw
     v.edit=function(panel) L.open(panel or 1) end
+    v.integratedRates=P.cfg.integratedRates
     v.groups,v.group=groups,screen.group or 1
     v.settings=function(i) go("settings",{group=i}) end
     v.worldTabs={"Encounters","Kill on Sight","Rivals"}

@@ -34,7 +34,7 @@ On **Now**, battleground cards show games, wins, win rate, honor and RP per hour
 
 On **Now**, select a featured map again for details or right-click for history. Choose **Battlegrounds** in the sidebar to compare all maps. Select **Reports** or **Map details** on a map card to explore that battleground. Use the bookmark beside any match to save it to **Bookmarks**.
 
-The header shows your rank progress, honor, current PvP quest and four battleground mark balances. **Honor/h** and **RP/h** use the current session, including queues and idle time, just like the HUD. They stay independent of the history period and show a dash when unavailable or viewing an offline character. Click the quest to open **Weekly quests**. Hover over the rank for weekly RP or over a mark count for the battleground name. Select **Forever PvP** in the sidebar to return to **Now**.
+The header shows your rank progress, honor, current PvP quest and four battleground mark balances. **Settings → Tools → Hourly rates** switches between **Left** (both rates together at the start of the header) and **Integrated** (clock icons beside the rates within Rank and Honor). **Honor/h** and **RP/h** use the current session, including queues and idle time, just like the HUD. They stay independent of the history period and show a dash when unavailable or viewing an offline character. Click the quest to open **Weekly quests**. Hover over the rank for weekly RP or over a mark count for the battleground name. Select **Forever PvP** in the sidebar to return to **Now**.
 
 The purple reputation bar shows points and percentage toward the next standing. Hover over a battleground card for the remaining points. At Exalted the bar reads **Maximum standing**.
 
