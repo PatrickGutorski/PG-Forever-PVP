@@ -167,7 +167,7 @@ local liveBottom=752
 local function teamSummary(c,ctx)
     local teams=ctx.composition
     frame(c,934,300,366,liveBottom-300)
-    c:label(954,312,220,36,"Team composition",19)
+    c:label(954,312,220,36,"Team composition",17)
     button(c,1194,314,86,"Roster",teams.open,false,"Show all players",31)
     U.teamHeader(c,teams,944,356,346,true)
     U.teamClasses(c,teams,950,427,334,35)

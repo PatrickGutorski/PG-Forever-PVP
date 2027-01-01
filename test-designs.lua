@@ -281,21 +281,32 @@ local function checkLive(live,scene)
     click(mage.x+10,10-mage.y)
     assert(P.teams:IsShown() and not teams.compact and teams.classes[3].selected)
     assert(teams.sides[1].rows[1].name=="Two" and #teams.sides[2].rows==0)
-    local function checkRanks(size)
+    local function checkRanks(size,countSize)
         local labels=P.teams.ui.pools.text
-        local found=0
+        local found,counts=0,{}
         for i=1,labels.used do
             local l=labels[i]
             if l.text=="8.5" or l.text=="6.0" then
-                assert(l.font>=size and l.rgb=="ffffff")
+                assert(l.font==size and l.rgb=="ffffff")
                 found=found+1
+            elseif l.text=="2" and -l.y<124 then
+                assert(l.font==countSize)
+                counts[#counts+1]=l.x+l.width/2
             end
         end
-        assert(found==2)
+        assert(found==2 and #counts==2)
+        assert(counts[1]+counts[2]==teams.w and counts[2]-counts[1]<teams.w*.4)
+        local textures=P.teams.ui.pools.tex
+        local badges={}
+        for i=1,textures.used do
+            local t=textures[i]
+            if t.texturePath:match("AverageRank%.tga$") then badges[t.tint]=t end
+        end
+        assert(badges[P.UI.palette.blue:lower()] and badges[P.UI.palette.red:lower()])
     end
-    checkRanks(26)
+    checkRanks(24,21)
     teams.toggle()
-    checkRanks(20)
+    checkRanks(20,17)
     click(1210,329)
     assert(P.teams:IsShown() and not teams.classes[3].selected and #teams.sides[2].rows==2)
     local function checkMirror()

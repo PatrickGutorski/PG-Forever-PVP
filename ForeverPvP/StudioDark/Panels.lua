@@ -7,36 +7,42 @@ local floor,fit=math.floor,U.fit
 D.teamWidth,D.teamHeight=1062,572
 D.compactWidth,D.compactHeight=394,502
 
--- Keep the two averages adjacent so the difference is visible at a glance.
--- The narrow layout stacks labels and values in the same faction bands.
+-- Mirror both sets of numbers around the center seam. In narrow panels
+-- the count and average share a column, with the faction name above the rank label.
 function U.teamHeader(c,v,x,y,w,narrow)
     local half,h=floor(w/2),narrow and 66 or 60
+    local center=x+half
     for i,side in ipairs(v.sides) do
         local left=i==1
-        local edge=x+(i-1)*half
+        local edge=left and x or center
+        local function inset(distance,width)
+            return left and center-distance-width or center+distance
+        end
+        local align=left and "RIGHT" or "LEFT"
         local count=side.total>0 and side.total or "—"
-        local rank=side.average
         c:rect(edge,y,half,h,side.tint,-5,.11)
         c:rect(edge,y,half,2,side.tint,-4)
-        local rankX=left and edge+half-80 or edge+12
+        local rankY,rankH=y,h
         if narrow then
-            local labelX=left and edge+10 or edge+60
-            local valueX=left and edge+half-58 or edge+6
-            local align=left and "LEFT" or "RIGHT"
-            fit(c,labelX,y+3,half-70,28,side.label,15,side.tint,align)
-            fit(c,labelX,y+31,half-70,30,"Avg. rank",14,"sub",align)
-            mid(c,valueX,y+3,52,28,count,19,side.tint)
-            mid(c,valueX,y+31,52,30,rank,22,"white")
-            rankX=valueX
+            fit(c,inset(52,half-62),y+3,half-62,28,side.label,14,side.tint,align)
+            mid(c,inset(4,44),y+3,44,28,count,17,side.tint)
+            rankY,rankH=y+31,30
         else
-            local nameX=left and edge+18 or edge+half-123
-            fit(c,nameX,y,105,h,side.label,21,side.tint,left and "LEFT" or "RIGHT")
-            mid(c,left and edge+123 or edge+half-177,y,54,h,count,24,side.tint)
-            fit(c,left and rankX-106 or rankX+70,y,104,h,"Avg. rank",17,"sub",left and "RIGHT" or "LEFT")
-            mid(c,rankX,y,68,h,rank,28,"white")
+            fit(c,inset(212,124),y,124,h,side.label,18,side.tint,align)
+            mid(c,inset(162,44),y,44,h,count,21,side.tint)
+            c:rect(inset(160,1),y+16,1,h-32,side.tint,-3,.4)
         end
+        local rankW=narrow and 48 or 54
+        local labelW=narrow and 64 or 68
+        local size=narrow and 16 or 18
+        local labelOffset=rankW+6
+        local iconOffset=labelOffset+labelW+5
+        fit(c,inset(3,rankW),rankY,rankW,rankH,side.average,narrow and 20 or 24,"white","CENTER")
+        fit(c,inset(labelOffset,labelW),rankY,labelW,rankH,"Avg. rank",narrow and 13 or 14,"sub",align)
+        c:icon("AverageRank",inset(iconOffset,size),rankY+floor((rankH-size)/2),size,side.tint)
         local tip=side.label.." average rank|n"..side.rankCount.." of "..side.total.." players with known ranks"
-        c:hit(rankX,y+(narrow and 31 or 0),narrow and 52 or 68,narrow and 30 or h,nil,tip)
+        local width=iconOffset+size+2
+        c:hit(inset(0,width),rankY,width,rankH,nil,tip)
     end
 end
 
@@ -94,8 +100,8 @@ function D.teams(c,v)
     local w=v.w
     c:rect(0,0,w,v.h,"bg",-8)
     c:rect(0,0,w,58,"nav")
-    fit(c,16,3,math.min(440,w-190),20,v.map,13,"dim")
-    fit(c,16,23,math.min(440,w-190),30,"Team composition",19)
+    fit(c,16,3,math.min(440,w-190),20,v.map,12,"dim")
+    fit(c,16,23,math.min(440,w-190),30,"Team composition",17)
     button(c,w-157,12,108,v.compact and "Full roster" or "Summary",v.toggle,true)
     icon(c,w-41,13,"Close",v.close,"Close")
     U.teamHeader(c,v,0,58,w,v.compact)
