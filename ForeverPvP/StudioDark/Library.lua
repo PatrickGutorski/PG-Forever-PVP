@@ -32,7 +32,9 @@ local function statHeading(c,x,y,width,key,title)
     if statTips[key] then c:hit(x,y,width,34,nil,statTips[key]) end
 end
 
--- Headers and rows use the same cells, including recent matches on Now.
+-- Now omits the ID. Move the result and all data cells into that space,
+-- keeping the map artwork and the bookmark action anchored to the row edges.
+local idX,resultX=469,576
 local matchColumns={
     {660,126,"killingBlows","Killing blows","KB",62},
     {790,122,"honorGained","Honor","honor",60},
@@ -42,23 +44,25 @@ local matchColumns={
 }
 function U.row(c,v,y,m,open)
     local h=m and 43 or 34
+    local library=v.page=="history"
+    local shift=library and 0 or resultX-idX
     if m then
         rule(c,236,y,1064)
         U.matchBackground(c,U.map(v,m),236,y,h)
-        U.outcome(c,576,y+9,m)
+        U.outcome(c,resultX-shift,y+9,m)
     else
         c:rect(236,y,1064,h,"nav")
-        mid(c,576,y,73,h,"Result",13,"dim")
+        mid(c,resultX,y,73,h,"Result",13,"dim")
     end
-    local library=v.page=="history"
     if library then
         fit(c,249,y,208,h,m and m.map or "Battleground",m and 15 or 13,m and "text" or "dim")
-        fit(c,469,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER")
+        fit(c,idX,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER")
     else
-        c.fitHudText(c:label(249,y,316,h,m.map,16,"sky","LEFT",true),16)
+        c.fitHudText(c:label(249,y,208,h,m.map,16,"sky","LEFT",true),16)
     end
     for _,col in ipairs(matchColumns) do
         local x,w,key,title,unit,numberWidth=unpack(col)
+        x=x-shift
         if not m then
             if unit then statHeading(c,x,y,w,key,title)
             else mid(c,x,y,w,h,title,13,"dim") end

@@ -612,13 +612,18 @@ local function checkMatchRow()
         row=labelFor("WG-23")
     else
         row=labelFor("Warsong Gulch",249,630)
-        assert(row.width==316 and row.x==249 and row.font==16 and row.rgb==P.UI.palette.sky:lower())
+        assert(row.width==208 and row.x==249 and row.font==16 and row.rgb==P.UI.palette.sky:lower())
         local title=labelFor("Recent matches")
         assert(title.font==19 and title.rgb==P.UI.palette.sky:lower())
         for _,id in ipairs({"WG-23","AB-22","AV-21"}) do assert(not pcall(labelFor,id)) end
     end
     local pools=P.window.ui.pools
-    local expected={[660]="killingBlows",[790]="honorGained",[920]="rp"}
+    local library=model.page=="history"
+    local resultX=library and 576 or 469
+    local result=labelFor("Victory",resultX,-row.y)
+    assert(result.x==resultX+4 and result.y==row.y-9 and row.x+row.width<resultX)
+    local shift=library and 0 or 107
+    local expected={[660-shift]="killingBlows",[790-shift]="honorGained",[920-shift]="rp"}
     for i=1,pools.text.used do
         local t=pools.text[i]
         if t.y==row.y and expected[t.x] then
@@ -627,13 +632,16 @@ local function checkMatchRow()
         end
     end
     assert(not next(expected))
+    local fade
     for i=1,pools.tex.used do
         local t=pools.tex[i]
-        if t.x>=660 and t.x<1020 and t.y<row.y and t.y>row.y-row.height then
+        if t.y==row.y-1 and t.texturePath:match("MapFade%.tga$") then fade=t end
+        if t.x>=660-shift and t.x<1020-shift and t.y<row.y and t.y>row.y-row.height then
             assert(not t.texturePath:match("Battle%.tga$") and not t.texturePath:match("Honor%.tga$") and not t.texturePath:match("Ranks%.tga$"))
         end
     end
-    if model.page=="history" then
+    assert(fade and fade.x+fade.width<resultX)
+    if library then
         checkColumns(150,184,660,1012,{"killingBlows","honorGained","rp"})
     else
         local units={}
@@ -649,11 +657,13 @@ local function checkMatchRow()
                 assert(not units[unit] or units[unit]==suffix.x)
                 units[unit]=suffix.x
             end
-            metric(660,model.digits(m.killingBlows),"KB")
-            metric(790,model.honorText(m),"honor")
-            metric(920,model.digits(m.rp),"RP")
-            assert(labelFor(model.clock(m.duration),1020,y).rgb==P.UI.statColors.duration)
-            assert(labelFor(model.stamp(m.ended),1114,y).rgb==P.UI.palette.dim:lower())
+            metric(553,model.digits(m.killingBlows),"KB")
+            metric(683,model.honorText(m),"honor")
+            metric(813,model.digits(m.rp),"RP")
+            local duration=labelFor(model.clock(m.duration),913,y)
+            local played=labelFor(model.stamp(m.ended),1007,y)
+            assert(duration.x==913 and duration.rgb==P.UI.statColors.duration)
+            assert(played.x==1007 and played.rgb==P.UI.palette.dim:lower())
         end
     end
 end
@@ -734,9 +744,9 @@ local function checkStudio()
     latest.honorGained=honor
     latest.rp,latest.duration=nil,nil
     P.refresh()
-    local missing=labelFor("—",920,630)
-    assert(missing.x==920 and missing.align=="CENTER" and missing.rgb==P.UI.palette.dim:lower())
-    assert(labelFor("RP",920,630).y<missing.y and labelFor("—",1020,630).rgb==missing.rgb)
+    local missing=labelFor("—",813,630)
+    assert(missing.x==813 and missing.align=="CENTER" and missing.rgb==P.UI.palette.dim:lower())
+    assert(labelFor("RP",813,630).y<missing.y and labelFor("—",913,630).rgb==missing.rgb)
     latest.rp,latest.duration=rp,duration
     P.refresh()
     click(495,650)
