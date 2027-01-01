@@ -28,7 +28,7 @@ In step nine, **Threat Tracker** shows three nearby enemies. Left-click **Bloodr
 
 In step ten, the small Battle HUD replaces the tracker and target card. Left-click the highlighted helmet on the practice minimap to open the **Forever PvP dashboard**. Right-click the helmet to hide the dashboard and the entire addon HUD. The helmet stays visible. Right-click it again to restore the panels.
 
-Select **Unlock Forever PvP** to start using the addon immediately.
+Choose **Unlock Forever PvP** to start playing or **Edit HUD** to unlock the addon and arrange your panels right away. On first completion the Battle HUD is centered, with Battle Alerts attached below and Threat Tracker above. Each panel keeps its area visibility rules. Replaying the tutorial preserves your saved layout.
 
 Forecasts, timer reports, callouts and pings appear for up to five seconds at the bottom of the right practice panel. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
 
@@ -115,6 +115,10 @@ Gold shows honor gained and mint shows rank points gained. Each hourly rate uses
 ## Controls
 
 Click the helmet on the minimap to open or close the journal. Right-click to hide or restore the addon panels without changing saved settings. The minimap icon stays visible. Panels with active secure buttons may stay visible until combat ends. Use `/fpvp settings` or choose a group under **Settings** in the main sidebar. **Tools** puts match export, session reset and diagnostics on one page. Drag the icon around the rim to save its position. Use `/fpvp minimap` to show it and restore its default position at the lower left.
+
+### Dashboard scale
+
+Open **Settings** and drag the **Dashboard scale** slider below the category list. The percentage changes as you drag. Release to resize the entire dashboard across all pages and characters. The range starts at 50% and goes up to 200% when there is room on screen. **Reset to 100%** restores the original size, which fits the window to your display. Gameplay panels keep their own scales in **Edit HUD**.
 
 ### Panel visibility
 

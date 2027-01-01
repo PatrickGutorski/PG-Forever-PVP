@@ -46,7 +46,7 @@ end
 local gridStep=32
 local keys={"snapGrid","hudWidth","callWidth","worldWidth","hudScale","callScale","worldScale","x","y",
     "callX","callY","worldX","worldY","worldFree",
-    "callAttached","callDock","worldDock"}
+    "callAttached","callDock","worldDock","hudCentered"}
 local panels={
     {name="Battle",width="hudWidth",defaultWidth=O.hudWidth,minWidth=320,maxWidth=600,scale="hudScale",x="x",y="y"},
     {name="Alerts",width="callWidth",defaultWidth=O.announcementWidth,minWidth=240,maxWidth=520,scale="callScale",x="callX",y="callY",dock="callDock"},
@@ -119,6 +119,14 @@ local function sample(map,state,cfg)
     return m,m.result and 3 or state=="Small" and 1 or state=="Score" and 4 or 2
 end
 
+-- Only the first unlock installs this layout. A replay keeps the saved anchors.
+function L.firstLayout(cfg)
+    cfg.hudCentered=true
+    cfg.callAttached=true
+    cfg.callDock={parent=1,side="Bottom",align="Center",offset=0,gap=4}
+    cfg.worldDock={parent=1,side="Top",align="Center",offset=0,gap=4}
+end
+
 -- Dock records are replaced, never mutated, so Cancel preserves the saved layout.
 local defaultsDock={
     [2]={parent=1,side="Right",align="Start",offset=0,gap=4},
@@ -178,6 +186,7 @@ function L.place(f,i,cfg,hud)
         f:SetPoint(point(opposite[d.side],d.align),target,point(d.side,d.align),dockOffsets(d))
     elseif cfg[p.x] and cfg[p.y] then
         f:SetPoint("TOP",UIParent,"CENTER",cfg[p.x],cfg[p.y])
+    elseif i==1 and cfg.hudCentered then f:SetPoint("CENTER",UIParent,"CENTER",0,0)
     elseif i==1 then f:SetPoint("TOPRIGHT",UIParent,"TOPRIGHT",-55,-195)
     elseif i==2 then f:SetPoint("TOP",UIParent,"TOP",0,-36)
     else f:SetPoint("TOP",UIParent,"CENTER",320,180) end
@@ -840,8 +849,16 @@ function L.open(i)
     P.world.panel:Hide()
     L.window:ClearAllPoints()
     local w,h=P.studio.editorWidth,P.studio.editorHeight
-    L.window:SetPoint("TOP",UIParent,"CENTER",0,h/2)
-    L.window:SetScale(math.min(1,(UIParent:GetHeight()-16)/math.max(520,h),(UIParent:GetWidth()-16)/w))
+    local scale=math.min(1,(UIParent:GetHeight()-16)/math.max(520,h),(UIParent:GetWidth()-16)/w)
+    if L.draft.hudCentered and not L.draft.x then
+        -- Leave the new player's centered stack visible beside the editor.
+        local room=(UIParent:GetWidth()-L.width(1,L.draft)*L.scale(1,L.draft))/2-20
+        scale=math.min(scale,math.max(.65,room/w))
+        L.window:SetPoint("LEFT",UIParent,"LEFT",8,0)
+    else
+        L.window:SetPoint("TOP",UIParent,"CENTER",0,h/2)
+    end
+    L.window:SetScale(scale)
     updateGrid(L.draft)
     L.window:Show()
     L.refresh()

@@ -273,6 +273,14 @@ function pages.settings(c,v)
         fit(c,276,y,160,40,g.title,16,i==v.group and "text" or "sub")
         c:hit(236,y,212,40,function() v.settings(i) end)
     end
+    rule(c,236,520,212)
+    fit(c,236,538,154,26,"Dashboard scale",16,"sky")
+    local percent=right(c,390,538,58,26,v.dashboardPercent.."%",16,"violet")
+    c:percentSlider(236,572,212,50,v.dashboardLimit,v.dashboardPercent,percent,v.setDashboardScale)
+    c:label(236,604,96,20,"50%",13,"dim")
+    right(c,352,604,96,20,v.dashboardLimit.."%",13,"dim")
+    button(c,236,644,212,"Reset to 100%",function() v.setDashboardScale(100) end,false,
+        "Restore the default dashboard size. HUD panels keep their own scale.")
     local a,b=U.slice(c,v,"settings",v.options,9)
     for i=a,b do
         local r,y=v.options[i],150+(i-a)*61

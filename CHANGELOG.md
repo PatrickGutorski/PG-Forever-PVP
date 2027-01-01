@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Drag **Dashboard scale** in Settings to resize the dashboard independently of the HUD. The dashboard header now uses the minimap helmet.
+- On first tutorial completion, the Battle HUD starts in the center with Battle Alerts below and Threat Tracker above. Choose **Edit HUD** on the completion screen to adjust the layout. Replays preserve saved positions.
 - Step 7 explains Battle Alerts and takes one click to mute practice pings. The tutorial advances automatically and leaves live audio settings unchanged.
 - HUD practice now ends with minimap controls in step 10. The missing-buff reminder remains available during play.
 

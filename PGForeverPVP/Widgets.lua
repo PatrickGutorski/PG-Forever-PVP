@@ -97,6 +97,17 @@ function UI:art(file,x,y,w,h,color,layer,alpha)
     t:SetAlpha(alpha or 1)
     return t
 end
+-- The dashboard, minimap and practice button share the same 32px badge.
+function UI:helmet(x,y)
+    local function layer(asset,size,order,r,g,b)
+        local inset=(32-size)/2
+        self:art(asset,x+inset,y+inset,size,size,"white",order):SetVertexColor(r,g,b)
+    end
+    layer("WheelDisc",32,-3,.03,.05,.09)
+    layer("WheelDisc",30,-2,1,.76,.32)
+    layer("WheelDisc",26,-1,.06,.10,.18)
+    layer(UI.panelIcons[1],24,0,1,.90,.63)
+end
 -- Keep panel corners at a fixed size. Only stretch the opaque interior of
 -- Tile.tga (64 x 64, 10 px radius). Include a small margin around its curve.
 local corner,uv=9,12/64
@@ -239,6 +250,53 @@ function UI:hit(x,y,w,h,fn,tip)
         if tip then enter(b) else fade(b) end
     end
     return b
+end
+local function paintPercent(s,value)
+    s.readout:SetText(value.."%")
+    s.fill:SetWidth(math.max(1,s.travel*(value-s.low)/(s.high-s.low)))
+end
+local function makeSlider(parent)
+    local s=CreateFrame("Slider",nil,parent)
+    s:SetOrientation("HORIZONTAL")
+    s:EnableMouse(true)
+    s:SetValueStep(1)
+    if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+    local thumb=s:CreateTexture(nil,"OVERLAY")
+    thumb:SetTexture(UI.media.."Disc.tga")
+    thumb:SetSize(18,18)
+    thumb:SetVertexColor(rgb("violet"))
+    s:SetThumbTexture(thumb)
+    s.pending=false
+    s:SetScript("OnValueChanged",function(self,value)
+        if self.syncing then return end
+        self.pending=math.floor(value+.5)
+        paintPercent(self,self.pending)
+    end)
+    -- Resize on release so the track stays under the pointer throughout a drag.
+    s:SetScript("OnMouseUp",function(self,button)
+        if button~="LeftButton" or not self.pending then return end
+        local value=self.pending
+        self.pending=false
+        self.commit(value)
+    end)
+    s:SetScript("OnHide",function(self) self.pending=false end)
+    return s
+end
+function UI:percentSlider(x,y,w,low,high,value,readout,commit)
+    local s=nextRegion(self,"sliders",makeSlider)
+    s.readout,s.commit,s.travel=readout,commit,w-18
+    self:rect(x+9,y+13,s.travel,6,"track",-2)
+    s.fill=self:rect(x+9,y+13,s.travel,6,"accent",-1)
+    -- An automatic refresh can reuse the canvas while the thumb is moving.
+    if not s.pending or s.low~=low or s.high~=high then
+        s.syncing=true
+        s.low,s.high,s.pending=low,high,false
+        s:SetMinMaxValues(low,high)
+        s:SetValue(value)
+        place(s,x,y,w,32)
+        s.syncing=false
+    end
+    paintPercent(s,s.pending or value)
 end
 function UI.mapIcon(atlas,index,object)
     if type(atlas)=="string" and atlas~="" and read(C_Texture and C_Texture.GetAtlasInfo,atlas) then

@@ -64,7 +64,7 @@ local function locked(step)
 end
 local function click(f,button)
     local hits=f.ui.pools.hits
-    assert(hits and hits.used==1)
+    assert(hits and hits.used==(f==T.frame and db.tutorialStep==11 and 2 or 1))
     local b=hits[1]
     assert(f:IsShown() and b:IsShown())
     if T.active and db.tutorialStep then assert(T.outline.x==b,"Border missed the required button") end
@@ -285,16 +285,23 @@ assert(T.outline:IsShown() and not P.uiHidden and not T.preview:IsShown())
 login()
 locked(11)
 smallHUD()
-assert(label(T.frame,"Unlock Forever PvP") and not T.ping:IsShown())
+assert(label(T.frame,"Unlock Forever PvP") and label(T.frame,"Edit HUD") and not T.ping:IsShown())
 click(T.frame)
 assert(not T.active and not T.frame:IsShown() and not db.tutorialStep)
 assert(tickers==1 and P.minimap:IsShown() and P.hud:IsShown() and not P.d.live and #P.d.matches==0)
 assert(not P.cfg.mapViews and not P.cfg.announcementsMuted and not P.cfg.playerPing)
+assert(P.cfg.hudCentered and P.hud.cx==0 and P.hud.top==0)
+assert(P.cfg.callAttached and P.cfg.callDock.parent==1 and P.cfg.callDock.side=="Bottom")
+assert(P.announcementPanel.x==P.hud and P.announcementPanel.y=="BOTTOM")
+assert(P.world.panel.x==P.hud and P.world.panel.y=="TOP")
+-- Replays must preserve customized positions, docking and dashboard scale.
+P.cfg.x,P.cfg.y,P.cfg.callAttached,P.cfg.dashboardScale=-108,146,false,.8
 env.SlashCmdList.FOREVERPVPCONTROL("")
 assert(P.window:IsShown())
 env.event("PLAYER_LOGOUT")
 login("Alt")
 assert(not T.active and not T.frame and P.d and tickers==1)
+assert(math.abs(P.window:GetScale()-.8*(1200-20)/P.studio.width)<.00001)
 -- A replay is optional and cannot change saved completion or start a second ticker.
 env.SlashCmdList.FOREVERPVPCONTROL("tutorial")
 assert(T.active and not db.tutorialStep)
@@ -344,6 +351,7 @@ assert(label(T.frame,"Finish practice") and not db.tutorialStep)
 local finish=T.outline.x
 finish.scripts.OnClick(finish,"LeftButton")
 assert(not T.active and P.window:IsShown() and label(P.window,"Replay tutorial"))
+assert(P.cfg.x==-108 and P.cfg.y==146 and not P.cfg.callAttached and P.cfg.dashboardScale==.8)
 assert(not db.tutorialStep and tickers==1)
 env.SlashCmdList.FOREVERPVPCONTROL("tutorial")
 assert(not T.minimap:IsShown() and not T.dashboard:IsShown() and not T.target:IsShown())
@@ -356,7 +364,17 @@ for _,old in ipairs({11,12}) do
     db={version=1,characters={},settings={},tutorialStep=old}
     login()
     locked(11)
-    assert(label(T.frame,"Unlock Forever PvP"))
-    click(T.frame)
-    assert(not db.tutorialStep and tickers==1)
+    assert(label(T.frame,"Unlock Forever PvP") and label(T.frame,"Edit HUD"))
+    local edit=T.frame.ui.pools.hits[2]
+    assert(edit.y==-260 and edit:IsShown())
+    edit.scripts.OnClick(edit,"LeftButton")
+    local L=P.layout
+    assert(not db.tutorialStep and tickers==1 and not T.active and L.draft and L.window:IsShown())
+    assert(L.frames[1].cx==0 and L.frames[1].top==0 and L.window.y=="LEFT")
+    assert(L.frames[2].x==L.frames[1] and L.frames[2].y=="BOTTOM")
+    assert(L.frames[3].x==L.frames[1] and L.frames[3].y=="TOP")
+    L.draft.x,L.draft.y=152,-20
+    L.close(old==12)
+    assert(P.cfg.hudCentered and P.cfg.callAttached and (P.cfg.x==152)==(old==12))
+    assert(P.hud:IsShown() and not L.draft and tickers==1)
 end

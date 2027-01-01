@@ -1476,12 +1476,21 @@ local function checkHeader()
         assert(balance.font==progress.font and progress.font==13 and balance.y==progress.y)
         local marks,honor
         local bars,rateIcons={},{}
+        local badge=0
         local textures=P.window.ui.pools.tex
         for i=1,textures.used do
             local t=textures[i]
             if -t.y<64 then
-                assert(not t.texturePath:match("BattleHUD%.tga$") and not t.texturePath:match("MoveCursor%.tga$"))
-                if t.x<208 then assert(not t.texturePath:match("Left%.tga$")) end
+                assert(not t.texturePath:match("MoveCursor%.tga$"))
+                if t.x<208 then
+                    assert(not t.texturePath:match("Left%.tga$") and not t.texturePath:match("Play%.tga$"))
+                    if t.x+t.width/2==34 and -t.y+t.height/2==32 then
+                        badge=badge+1
+                        local source=P.minimap.textures[badge]
+                        assert(source.texturePath==t.texturePath and source.tint==t.tint)
+                        assert(t.width==source.width and t.height==source.height and t.drawOrder==source.drawOrder)
+                    end
+                else assert(not t.texturePath:match("BattleHUD%.tga$")) end
             end
             if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
             if t.y==-33 and t.drawOrder==-1 and t.x==224 then assert(t.tint==P.UI.palette.rankFill:lower()) end
@@ -1491,6 +1500,7 @@ local function checkHeader()
                 rateIcons[t.tint]=t
             end
         end
+        assert(badge==4)
         assert(marks and honor and marks.width==honor.width and marks.y==honor.y)
         assert(marks.x-honor.x==labelFor("Marks").x-labelFor("Honor").x)
         assert(rateIcons[P.UI.statColors.honorGained].x>464)
@@ -1683,6 +1693,44 @@ local function checkPortraits()
     home()
 end
 
+local function checkDashboardScale()
+    local f=P.window
+    local default=f:GetScale()
+    local hud=P.hud:GetScale()
+    local getWidth,getHeight=UIParent.GetWidth,UIParent.GetHeight
+    model.settings(1)
+    local sliders=f.ui.pools.sliders
+    local s=sliders[1]
+    assert(sliders.used==1 and s:IsShown() and s.value==100 and s.min==50 and s.max==100)
+    assert(s.step==1 and s.thumb.texturePath:match("Disc%.tga$"))
+    assert(not hitAt(s.x+10,-s.y+10) and not P.cfg.dashboardScale)
+    s:SetValue(79)
+    assert(s.readout.text=="79%" and f:GetScale()==default)
+    P.refresh()
+    assert(s.value==79 and s.readout.text=="79%" and not P.cfg.dashboardScale)
+    s.scripts.OnMouseUp(s,"LeftButton")
+    assert(P.db.settings.dashboardScale==.79 and math.abs(f:GetScale()-default*.79)<.00001)
+    assert(P.hud:GetScale()==hud and not P.cfg.hudScale)
+    model.settings(8)
+    assert(s:IsShown() and s.value==79)
+    home()
+    assert(not s:IsShown() and sliders.used==0)
+    function UIParent:GetWidth() return 2560 end
+    function UIParent:GetHeight() return 1440 end
+    f.scripts.OnEvent(f,"DISPLAY_SIZE_CHANGED")
+    model.settings(2)
+    assert(s.value==79 and s.max==182)
+    s:SetValue(140)
+    s.scripts.OnMouseUp(s,"LeftButton")
+    assert(f:GetScale()==1.4 and P.hud:GetScale()==hud)
+    UIParent.GetWidth,UIParent.GetHeight=getWidth,getHeight
+    f.scripts.OnEvent(f,"UI_SCALE_CHANGED")
+    assert(f:GetScale()==default and s.value==100 and P.cfg.dashboardScale==1.4)
+    click(320,659)
+    assert(f:GetScale()==default and s.value==100 and P.cfg.dashboardScale==1)
+    home()
+end
+
 local function checkStudioUI()
     home()
     assert(P.window.width==P.studio.width and P.window.height==P.studio.height)
@@ -1690,6 +1738,7 @@ local function checkStudioUI()
     assert(P.UI.palette.shade)
     checkPortraits()
     checkHeader()
+    checkDashboardScale()
     checkHonorBar()
     inspectMatch()
     checkEquipment()

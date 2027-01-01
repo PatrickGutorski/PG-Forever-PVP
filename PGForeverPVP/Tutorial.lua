@@ -58,12 +58,18 @@ local function close()
     T.frame:Hide()
     if unlock then
         P.db.tutorialStep=nil
+        P.layout.firstLayout(P.cfg)
         unlock()
         unlock=nil
     elseif returnToWindow and not P.uiHidden and not P.layout.draft then
         P.window:Show()
         P.refresh()
     end
+end
+local function editHUD()
+    if not T.active or index~=#steps+1 or P.read(InCombatLockdown) then return end
+    close()
+    P.layout.open(1)
 end
 -- The ping belongs to the feedback card, not the next lesson's HUD.
 local function hidePreview()
@@ -319,7 +325,7 @@ local function makeMinimap()
     c=UI.canvas(dashboard)
     dashboard.ui=c
     c:card(0,0,220,128,"bg",-8)
-    c:icon("BattleHUD",14,12,16,"gold")
+    c:helmet(4,4)
     U.fit(c,38,8,172,24,"Forever PvP dashboard",14,"text")
     U.landscape(c,{scene="Basin"},8,38,204,82,6,"bg")
     c:label(18,42,182,20,"NOW",11,"mint")
@@ -465,7 +471,9 @@ draw=function(retry)
         instruction(c,action)
     end
     if step==complete then
-        lines(c,287,"Use /fpvp to open the dashboard or\n/fpvp edit to arrange your panels.",13,"sub")
+        U.button(c,26,260,298,"Edit HUD",editHUD,false,nil,42)
+        local hint=unlock and "Both buttons unlock the addon." or "Edit HUD opens your saved layout."
+        lines(c,324,hint.."\nYou can also use /fpvp edit later.",13,"sub")
     end
     if followUp=="hidden" then
         c:label(374,180,368,32,"HUD hidden",19,"text","CENTER")

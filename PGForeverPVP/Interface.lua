@@ -264,6 +264,24 @@ local function world(v)
     end
 end
 
+-- 100% preserves the original automatic fit. A smaller display can cap
+-- the current size without overwriting the preference for a larger one.
+local function dashboardScale()
+    local fit=math.min((UIParent:GetWidth()-20)/P.studio.width,(UIParent:GetHeight()-20)/P.studio.height)
+    local limit=math.max(100,math.min(200,math.floor(fit*100)))
+    local percent=math.floor((tonumber(P.cfg.dashboardScale) or 1)*100+.5)
+    return math.max(50,math.min(limit,percent)),limit,fit>0 and math.min(1,fit) or 1
+end
+function I.applyDashboardScale()
+    local percent,_,base=dashboardScale()
+    P.window:SetScale(base*(percent/100))
+end
+local function setDashboardScale(percent)
+    P.cfg.dashboardScale=percent/100
+    I.applyDashboardScale()
+    P.refresh()
+end
+
 local groups={
     {title="Battle HUD",icon="BattleHUD"},{title="Battle Alerts",icon="BattleAlerts"},
     {title="Ping sounds",icon="Chat"},{title="Threat Tracker",icon="ThreatTracker"},
@@ -273,6 +291,8 @@ local groups={
 local function options(v)
     local cfg,rows,i=P.cfg,{},v.group
     v.options=rows
+    v.dashboardPercent,v.dashboardLimit=dashboardScale()
+    v.setDashboardScale=setDashboardScale
     local function add(label,detail,value,change,on,play)
         rows[#rows+1]={label=label,detail=detail,value=value,on=on,play=play,
             change=change and function(button)

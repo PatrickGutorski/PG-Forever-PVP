@@ -1308,17 +1308,7 @@ function I.makeMinimapButton(parent,name)
     local b=CreateFrame("Button",name,parent)
     b:SetSize(32,32)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
-    local function layer(asset,size,order,r,g,blue)
-        local texture=b:CreateTexture(nil,"ARTWORK",nil,order)
-        texture:SetSize(size,size)
-        texture:SetPoint("CENTER")
-        texture:SetTexture(P.UI.media..asset..".tga")
-        texture:SetVertexColor(r,g,blue)
-    end
-    layer("WheelDisc",32,-3,.03,.05,.09)
-    layer("WheelDisc",30,-2,1,.76,.32)
-    layer("WheelDisc",26,-1,.06,.10,.18)
-    layer(UI.panelIcons[1],24,0,1,.90,.63)
+    UI.canvas(b):helmet(0,0)
     b:SetHighlightTexture("Interface/Minimap/UI-Minimap-ZoomButton-Highlight")
     return b
 end
@@ -1405,7 +1395,14 @@ function P.setup()
     L.setup(panel,P.drawHUD,drawCalls,openTeams)
     f.ui=UI.canvas(f)
     f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:Hide()
-    f:SetScale(math.min(1,(UIParent:GetWidth()-20)/width,(UIParent:GetHeight()-20)/height))
+    I.applyDashboardScale()
+    for _,event in ipairs({"UI_SCALE_CHANGED","DISPLAY_SIZE_CHANGED"}) do
+        if not pcall(f.RegisterEvent,f,event) then table.insert(P.unavailable,event) end
+    end
+    f:SetScript("OnEvent",function()
+        I.applyDashboardScale()
+        if f:IsShown() then P.refresh() end
+    end)
     table.insert(UISpecialFrames,"ForeverPvPWindow")
     -- Escape can restore the dashboard when it closes the editor.
     table.insert(UISpecialFrames,"ForeverPvPLayout")

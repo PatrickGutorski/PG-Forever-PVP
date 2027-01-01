@@ -284,8 +284,7 @@ local function sidebar(c,v)
     local p=v.page
     c:rect(0,0,208,v.h,"nav",-8)
     c:rect(207,0,1,v.h,"line",-7)
-    c:art("Tile",19,17,30,30,"primary",-3)
-    c:icon("Play",27,24,16,"white")
+    c:helmet(18,16)
     fit(c,60,0,137,63,"Forever PvP",19,"sky")
     c:hit(12,6,184,50,function() v.go("home") end,"Open Now")
     local y=74

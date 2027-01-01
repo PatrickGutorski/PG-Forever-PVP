@@ -6,7 +6,19 @@ local P={}
 local noop=function() end
 local widget={}
 widget.__index=function(t,k) return widget[k] or noop end
-function CreateFrame(_,name) return setmetatable({name=name or "",scripts={}},widget) end
+function CreateFrame(kind,name)
+    local f=setmetatable({name=name or "",scripts={}},widget)
+    if kind=="Slider" then
+        function f:SetMinMaxValues(low,high) self.min,self.max=low,high end
+        function f:SetValueStep(step) self.step=step end
+        function f:SetThumbTexture(texture) self.thumb=texture end
+        function f:SetValue(value)
+            self.value=math.min(self.max,math.max(self.min,value))
+            if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self,self.value) end
+        end
+    end
+    return f
+end
 function widget:CreateTexture()
     local t=CreateFrame()
     if self.template=="SecureHandlerClickTemplate" or self.name=="ForeverPvPMinimapButton" then
