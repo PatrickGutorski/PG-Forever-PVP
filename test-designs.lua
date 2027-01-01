@@ -1093,6 +1093,8 @@ end
 local function checkHeader()
     local rank,step,threshold,week,cap=P.rank,P.step,P.threshold,P.week,P.cap
     local honor,rp=P.d.honor,P.d.rp
+    local start,earned,gain=P.start,P.earned,P.earnedRP
+    P.start,P.earned,P.earnedRP=time()-1800,1234,321
     P.rank,P.step,P.threshold,P.week,P.cap=8,4250,7200,3850,18000
     P.d.honor,P.d.rp=9730,1750
     local getCount,getIcon=C_Item.GetItemCount,C_Item.GetItemIconByID
@@ -1107,7 +1109,7 @@ local function checkHeader()
             if -l.y<64 then
                 if l.x<208 then assert(l.text=="Forever PvP" and l.y==0 and l.height==63) end
                 assert(l.text~="Now" and l.text~="In the capital" and l.text~="Search matches")
-                assert(not l.text:find("RP") and l.text~="1,750")
+                assert(l.text~="1,750")
                 if l.x>=524 and l.x<780 then assert(l.text=="Marks" or tonumber(l.text),"Unexpected mark label "..l.text) end
                 text[#text+1]=l.text
             end
@@ -1116,6 +1118,9 @@ local function checkHeader()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
+        assert(labelFor("Honor/h",992).x==labelFor("2,468",992).x)
+        assert(labelFor("RP/h",992).x==labelFor("642",992).x)
+        assert(labelFor(model.periods[model.period],1132).width==62)
         local progress,balance=labelFor("4,250 / 7,200"),labelFor("9,730")
         assert(balance.font==progress.font and balance.y==progress.y)
         local marks,honor
@@ -1156,9 +1161,10 @@ local function checkHeader()
     home()
     verify()
     local period=model.period
-    click(1195,32)
+    click(1244,32)
     assert(model.period~=period)
-    click(1048,32)
+    verify()
+    click(1151,32)
     assert(model.period==period)
     clickNav("Battlegrounds")
     verify()
@@ -1176,6 +1182,10 @@ local function checkHeader()
     labelFor("Unavailable")
     P.rank,P.step,P.threshold,P.week,P.cap=rank,step,threshold,week,cap
     P.d.honor,P.d.rp=honor,rp
+    P.start=time()
+    P.refresh()
+    assert(not model.sessionHonorHour and not model.sessionRPHour)
+    P.start,P.earned,P.earnedRP=start,earned,gain
     home()
 end
 

@@ -381,15 +381,28 @@ local function balances(c,v)
     end
 end
 
+local function sessionRates(c,v)
+    local function rate(x,title,value,tint)
+        fit(c,x,9,62,20,title,14,"sub","CENTER")
+        fit(c,x,33,62,20,v.digits(value),valueSize,tint,"CENTER")
+    end
+    rate(1000,"Honor/h",v.sessionHonorHour,"gold")
+    rate(1062,"RP/h",v.sessionRPHour,"mint")
+    local tip=v.offline and "Live session rates are unavailable for offline characters."
+        or "Current session • Honor and rank points per hour|nIncludes queue and idle time. Independent of the selected period."
+    c:hit(993,5,138,53,nil,tip)
+end
+
 local function header(c,v)
     c:rect(208,0,v.w-208,63,"card",-8)
-    for _,x in ipairs({420,524,780,992,1252}) do c:rect(x,12,1,40,"track") end
+    for _,x in ipairs({420,524,780,992,1132,1264}) do c:rect(x,12,1,40,"track") end
     rankSummary(c,v)
     balances(c,v)
     questSummary(c,v)
-    icon(c,1033,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
-    fit(c,1064,15,116,34,v.periods[v.period],14,nil,"CENTER")
-    icon(c,1180,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
+    sessionRates(c,v)
+    icon(c,1136,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
+    fit(c,1167,15,62,34,v.periods[v.period],14,nil,"CENTER")
+    icon(c,1229,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
     icon(c,1275,16,"Close",v.close,"Close")
     rule(c,208,63,v.w-208)
 end

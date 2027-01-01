@@ -1112,6 +1112,7 @@ end
 function G.snapshot()
     local d,r=character(),profile or P
     local s=A.summary(period,profile)
+    local elapsed=not profile and P.start and time()-P.start
     local title,progress,reward,estimate=G.rankGoal(s)
     local amount,left=weekly(r)
     local remaining=r.threshold and r.step and math.max(0,r.threshold-r.step)
@@ -1138,6 +1139,7 @@ function G.snapshot()
     return {
         name=displayName(d,profileKey or P.key),characters=characters,d=d,offline=not not profile,
         session=not profile and A.summary(1) or nil,
+        sessionHonorHour=hourly(P.earned,elapsed),sessionRPHour=hourly(P.earnedRP,elapsed),
         filterMenu=G.filterMenu,
         period=period,periods=periods,setPeriod=function(i) period=i; I.periodChanged() end,
         rank=r.rank,step=r.step,threshold=r.threshold,honor=d.honor,rp=d.rp,weekly=amount,
