@@ -1216,18 +1216,10 @@ local function checkHeader()
         for _,value in ipairs({"Forever PvP","Rank 8","4,250 / 7,200","59.0%","PvP Quest","9,730","Marks"}) do
             assert(header:find(value,1,true),value)
         end
-        local integrated=model.integratedRates
-        if integrated then
-            local rpRate,honorRate=labelFor("642 RP/h"),labelFor("2,468/h")
-            assert(rpRate.x>labelFor("Rank 8",208).x and rpRate.x+rpRate.width<464)
-            assert(honorRate.x>labelFor("Honor").x and honorRate.x+honorRate.width<664)
-            assert(not header:find("Honor/h",1,true))
-        else
-            local h,r=labelFor("Honor/h"),labelFor("RP/h")
-            assert(h.x==r.x and h.x>208 and h.x<labelFor("Rank 8",208).x)
-            assert(h.y==labelFor("2,468").y and r.y==labelFor("642").y)
-            assert(labelFor("2,468").x+labelFor("2,468").width<360)
-        end
+        local rpRate,honorRate=labelFor("642 RP/h"),labelFor("2,468/h")
+        assert(rpRate.x>labelFor("Rank 8",208).x and rpRate.x+rpRate.width<464)
+        assert(honorRate.x>labelFor("Honor").x and honorRate.x+honorRate.width<664)
+        assert(not header:find("Honor/h",1,true))
         assert(labelFor(model.periods[model.period],1132).width==62)
         local progress,balance=labelFor("4,250 / 7,200"),labelFor("9,730")
         assert(balance.font==progress.font and balance.y==progress.y)
@@ -1243,19 +1235,15 @@ local function checkHeader()
             if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
             if -t.y<24 and t.texturePath:match("Marks%.tga$") then marks=t end
             if -t.y<24 and t.x>464 and t.texturePath:match("Honor%.tga$") then honor=t end
-            if -t.y<64 and t.x>=208 and t.x<664 then
-                local file=t.texturePath:match("(%w+)%.tga$")
-                if integrated and file=="Clock" or not integrated and t.x<360 and (file=="Honor" or file=="Ranks") then
-                    rateIcons[t.tint]=file
-                end
+            if -t.y<64 and t.x>=208 and t.x<664 and t.texturePath:match("Clock%.tga$") then
+                rateIcons[t.tint]=t
             end
         end
         assert(marks and honor and marks.width==honor.width and marks.y==honor.y)
         assert(marks.x-honor.x==labelFor("Marks").x-labelFor("Honor").x)
-        assert(rateIcons[P.UI.palette.gold:lower()]==(integrated and "Clock" or "Honor"))
-        assert(rateIcons[P.UI.palette.mint:lower()]==(integrated and "Clock" or "Ranks"))
-        local rankBar=bars[integrated and 224 or 376]
-        assert(rankBar.width==(integrated and 224 or 180) and rankBar.height==bars[936].height)
+        assert(rateIcons[P.UI.palette.gold:lower()].x>464)
+        assert(rateIcons[P.UI.palette.mint:lower()].x<464)
+        assert(bars[224].width==224 and bars[224].height==bars[936].height)
         local items=P.window.ui.pools.item
         local edge,gap
         for i,entry in ipairs(model.maps) do
@@ -1288,20 +1276,7 @@ local function checkHeader()
     model.settings(8)
     assert(model.page=="settings")
     verify()
-    local function changeLayout()
-        local option=labelFor("Hourly rates",488)
-        click(option.x+10,10-option.y)
-    end
-    changeLayout()
-    assert(model.integratedRates and P.cfg.integratedRates)
-    verify()
-    click(1244,32)
-    assert(model.integratedRates and model.period~=period)
-    verify()
-    click(1151,32)
-    changeLayout()
-    assert(not model.integratedRates and model.period==period)
-    verify()
+    for _,option in ipairs(model.options) do assert(option.label~="Hourly rates") end
     click(75,44)
     assert(model.page=="home")
     model.history()
@@ -1456,10 +1431,7 @@ local function checkStudioUI()
     assert(model.offline and P.d==character and model.s.n==0)
     assert(not model.sessionHonorHour and not model.sessionRPHour)
     assert(-labelFor("Maximum",208).y<64)
-    P.cfg.integratedRates=true
-    P.refresh()
     assert(labelFor("—",334).y==-9 and labelFor("—",554).y==-9)
-    P.cfg.integratedRates=false
     for _,p in ipairs(model.characters) do if not p.selected then p.choose(); break end end
     assert(not model.offline and model.s==s)
     for i=1,3 do
