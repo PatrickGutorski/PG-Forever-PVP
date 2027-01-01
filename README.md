@@ -11,7 +11,7 @@ PvP companion for **World of Warcraft Forever 1.60.1**.
 
 **Upgrading from `PGForeverPVP` or `ForeverPvP`?** [Copy your saved settings and history](INSTALL.md#updating-and-saved-data) before launching WoW.
 
-- Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/raw/refs/heads/main/PvPArsenal.zip).
+- Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip).
 - Extract it and copy the entire **PGPvPArsenal** folder, including **StudioDark**, into your client’s **Interface/AddOns** folder.
 - Restart WoW and enable **PvP Arsenal** at character selection.
 - On first login, complete the [HUD tutorial](GUIDE.md#first-login) to unlock the addon. Existing users can replay it with `/pvparsenal tutorial`.

@@ -6,7 +6,7 @@ PvP Arsenal targets World of Warcraft Forever 1.60.1.
 
 ## Download and install
 
-1. Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/raw/refs/heads/main/PvPArsenal.zip).
+1. Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip).
 2. Extract the archive and find the `PGPvPArsenal` folder. It includes the `StudioDark` subfolder.
 3. Copy that folder into your Forever client's `Interface/AddOns` directory. Create `Interface` and `AddOns` if needed.
 4. Confirm this layout:

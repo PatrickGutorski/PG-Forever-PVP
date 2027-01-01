@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.127
 
 - Renamed the addon to **PvP Arsenal**. [Copy your settings and match history](INSTALL.md#updating-and-saved-data) before launching WoW with the new `PGPvPArsenal` folder. Both `/pvparsenal` and `/fpvp` work.
 
