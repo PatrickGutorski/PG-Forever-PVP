@@ -1373,7 +1373,8 @@ local function checkPortraits()
         for sex=2,3 do
             local name=string.format("Avatar %02d",2*(i-1)+sex-2)
             local class=P.UI.classes[1+(2*(i-1)+sex-2)%#P.UI.classes]
-            P.db.characters[name]={matches={},race=race,sex=sex,team=(i<=4 or i==9) and 1 or 0,classToken=class}
+            P.db.characters[name]={matches={},race=race,sex=sex,team=(i<=4 or i==9) and 1 or 0,classToken=class,
+                rank=(2*(i-1)+sex-2)%15}
         end
     end
     local function verify(x,y,size,index)
@@ -1403,11 +1404,25 @@ local function checkPortraits()
         local class=1+index%#P.UI.classes
         local label=labelFor(P.UI.classNames[class],x+100,y+50)
         assert(label.x==x+100 and label.y==-(y+50) and label.rgb==P.UI.classColors[class])
+        local rank=labelFor("Rank "..(index%15),x+232,y+50)
+        assert(rank.x==x+232 and rank.y==label.y)
     end
     labelFor("Class unknown",236,150)
     click(640,295) -- Horde Skyborne woman on page two.
     assert(model.offline and model.name=="Avatar 19")
     verify(14,722,40,19)
+    -- Viewing an alt must not replace the logged-in character's live rank.
+    local saved,live=character.rank,P.rank
+    character.rank,P.rank=2,12
+    P.db.characters["Avatar 15"].rank=nil
+    click(30,742)
+    click(1280,741)
+    assert(labelFor("Rank —",236,150).x==468)
+    assert(labelFor("Rank 12",236,150).y==labelFor("Mage",236,424).y)
+    P.rank=13
+    P.refresh()
+    assert(labelFor("Rank 13",236,150).y==labelFor("Mage",236,424).y)
+    character.rank,P.rank=saved,live
     for _,p in ipairs(model.characters) do if p.name==character.displayName then p.choose(); break end end
     assert(not model.offline)
     for i=0,19 do P.db.characters[string.format("Avatar %02d",i)]=nil end

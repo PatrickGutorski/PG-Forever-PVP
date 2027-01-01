@@ -1185,7 +1185,7 @@ function G.snapshot()
     for key,entry in pairs(P.db.characters) do
         local class=classIndex[entry.classToken]
         local row={team=entry.team,race=entry.race,sex=entry.sex,name=displayName(entry,key),selected=entry==d,
-            className=classNames[class],classColor=classColors[class],
+            className=classNames[class],classColor=classColors[class],rank=(entry==P.d and P or entry).rank,
             choose=function()
                 if entry==character() then P.refresh(); return end
                 profile,profileKey=nil,nil
