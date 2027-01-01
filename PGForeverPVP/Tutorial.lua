@@ -26,9 +26,9 @@ local steps={
         why="Stables is safe again. Clear replaces\nthe incoming warning in Battle Alerts.",
         action="Left-click Stables again, then press C\non your keyboard to call Clear."},
     {target="mute",title="Battle Alerts",panel="Battle Alerts",
-        why="The newest call appears at the top.\nMuting pings keeps all calls visible.",
-        action="Click the bell beside Battle Alerts\nto mute pings.",
-        after="The red X means pings are muted.\nClick the bell again to restore them."},
+        why="Team calls appear newest first.\nEach timer shows when a call expires.",
+        action="Click the bell to mute practice pings.\nThe calls will stay visible.",
+        after="The red X means pings are muted."},
     {view=2,target="teams",title="Team composition",
         why="Compare team sizes, average PvP ranks\nand class counts for both factions.",
         action="Click the crossed swords in the top\nright corner of the Battle HUD.",
@@ -42,13 +42,9 @@ local steps={
         action="Left-click the helmet to open\nthe Forever PvP dashboard.",
         after="Right-click the helmet to hide\nthe dashboard and all HUD panels.",
         restore="Right-click the dimmed helmet again\nto bring everything back."},
-    {target="buffs",title="Request missing buffs",panel="Buff reminder",
-        why="Before the gates open, the numbers\nshow how many players need each buff.",
-        action="Left-click Post missing buffs to\nask your team in instance chat.",
-        after="Watch the bars fill as your team\napplies the missing buffs."},
 }
-local complete={panel="Buff reminder",title="Ready for battle",
-    why="Everyone is buffed. The button is now\ndisabled, so you can’t post again."}
+local complete={view=1,title="Ready for battle",
+    why="You can replay HUD practice anytime\nwith /fpvp tutorial."}
 -- Keep the full Objectives HUD clear of the feedback area below it.
 local width,height=766,504
 local previewHeight=54
@@ -58,6 +54,7 @@ local draw
 local function close()
     if not T.active or (unlock and index~=#steps+1) then return end
     T.active=false
+    T.alerts:SetScript("OnUpdate",nil)
     T.frame:Hide()
     if unlock then
         P.db.tutorialStep=nil
@@ -117,7 +114,7 @@ local function advance(message)
     followUp=false
     index=index+1
     if unlock then P.db.tutorialStep=index end
-    if index<=#steps then hidePreview() end
+    hidePreview()
     draw()
     if message then preview(message,ping) end
 end
@@ -331,50 +328,12 @@ local function makeMinimap()
     c:label(40,90,142,22,"380 honor",13,"gold")
     T.dashboard=dashboard
 end
--- A five-player group receives one buff at a time. Never inspect real
--- auras, arm a secure action or change the player's reminder preference.
-local function showBuffs(applied)
-    local fortitude=math.min(5,3+applied)
-    local mark=applied==3 and 5 or 4
-    local c=T.hud.ui
-    c:begin()
-    local y=c:panelHeader(0,c.panelWidth,"Players","Group buffs","")
-    local function row(name,count)
-        local tint=count==5 and "mint" or "gold"
-        c:label(14,y,220,24,name,14,"text")
-        c:label(234,y,120,24,count.." / 5 buffed",13,tint,"RIGHT")
-        c:bar(14,y+26,340,5,count/5,tint)
-        y=y+44
-    end
-    row("Fortitude",fortitude)
-    row("Mark of the Wild",mark)
-    T.hud:SetSize(c.panelWidth,y)
-    c:finish()
-    T.hud:Show()
-    local b=T.buffButton
-    O.setBuffStatus(b,P.buffRequest(5-fortitude,5-mark,0,0))
-    b:Show()
-end
-local function applyBuffs(b,elapsed)
-    b.age=b.age+elapsed
-    local applied=math.floor(b.age/.8)
-    if applied>=3 then
-        b:SetScript("OnUpdate",nil)
-        advance()
-    elseif applied~=b.applied then
-        b.applied=applied
-        showBuffs(applied)
-    end
-end
-local function postBuffs(b,button)
-    local step=steps[index]
-    if not T.active or not step or step.target~="buffs" or followUp or button~="LeftButton" then return end
-    followUp=true
-    b.age,b.applied=0,0
-    draw()
-    preview(b.summary:GetText())
-    b:SetScript("OnUpdate",applyBuffs)
-    restorePointer()
+-- Show the muted bell briefly, then continue without asking for an unmute.
+local function finishMute(f,elapsed)
+    f.remaining=f.remaining-elapsed
+    if f.remaining>0 then return end
+    f:SetScript("OnUpdate",nil)
+    advance()
 end
 local function scene(step)
     local teams=step.target=="teams" and followUp
@@ -388,13 +347,6 @@ local function scene(step)
     if step.target~="minimap" then
         T.minimap:Hide()
         T.dashboard:Hide()
-    end
-    if step.target=="buffs" or step==complete then
-        showBuffs(step==complete and 3 or 0)
-        if step~=complete then
-            if followUp then T.outline:Hide() else highlight(T.buffButton) end
-        end
-        return
     end
     if step.target=="minimap" then
         T.minimap:Show()
@@ -419,8 +371,6 @@ local function scene(step)
     local m={map="Arathi Basin",duration=812,bars="1240 / 980",honorGained=380,layout={},events={}}
     O.preview(m)
     if step.target=="mute" then
-        -- Only this lesson shows the feed. Keep the same calls visible
-        -- while the player switches the sample bell off and back on.
         O.report(m,"ST clear",nil,3,"test")
         O.report(m,"LM 2 incoming",nil,1,"test")
         O.report(m,"BS help",nil,0,"test")
@@ -433,6 +383,11 @@ local function scene(step)
         T.alerts:SetPoint("TOPLEFT",374,-(previewTop-12-h))
         alerts:finish()
         T.alerts:Show()
+        if followUp then
+            T.outline:Hide()
+            T.alerts.remaining=1.5
+            T.alerts:SetScript("OnUpdate",finishMute)
+        end
         return
     end
     hud:begin()
@@ -509,9 +464,7 @@ draw=function(retry)
         end
         instruction(c,action)
     end
-    if step.target=="buffs" then
-        lines(c,287,"Enable Announce missing buffs in\nSettings → Battle Alerts.",13,"sub")
-    elseif step==complete then
+    if step==complete then
         lines(c,287,"Use /fpvp to open the dashboard or\n/fpvp edit to arrange your panels.",13,"sub")
     end
     if followUp=="hidden" then
@@ -521,7 +474,8 @@ draw=function(retry)
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
     U.rule(c,24,height-80,302)
     local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /fpvp tutorial."
-    if index==1 then hint="Follow the red border to get started." end
+    if index==1 then hint="Follow the red border to get started."
+    elseif step==complete then hint="All steps complete." end
     lines(c,height-66,hint.."\nPractice calls never go to chat.",13,"dim")
     T.heading=c:label(374,18,282,26,(step.panel or "Battle HUD").." practice",16,"text")
     if not unlock then
@@ -587,13 +541,6 @@ local function setup()
     T.alerts=samplePanel(368)
     T.teams=samplePanel(P.studio.compactWidth,P.studio.compactHeight)
     makeMinimap()
-    local buff=CreateFrame("Button",nil,f)
-    T.buffButton=buff
-    O.drawBuffButton(buff,368)
-    UI.highlight(buff)
-    buff:SetPoint("TOPLEFT",374,-206)
-    buff:RegisterForClicks("LeftButtonUp")
-    buff:SetScript("OnClick",postBuffs)
     T.outline=makeOutline()
     T.wheel=O.practiceWheel(T.hud)
     T.wheel.title:SetText("ST")
@@ -618,14 +565,15 @@ function T.start(startAddon)
     if returnToWindow then P.window:Hide() end
     T.active,unlock,followUp=true,startAddon,false
     index=P.db.tutorialStep or 1
+    -- Former step 11 (buffs) and checkpoint 12 both resume at completion.
+    if index==12 then index=#steps+1 end
     if not steps[index] and index~=#steps+1 then index=1 end
+    if unlock then P.db.tutorialStep=index end
     T.wheel.menu:Hide()
     hidePreview()
     T.target:Hide()
     T.minimap:Hide()
     T.dashboard:Hide()
-    T.buffButton:SetScript("OnUpdate",nil)
-    T.buffButton:Hide()
     draw()
     T.focus()
 end

@@ -1532,7 +1532,6 @@ local function makeReportButton()
     end)
     return b
 end
--- Practice uses the same appearance on a plain button with no chat macro.
 function O.drawBuffButton(b,width)
     b:SetSize(width,56)
     local c=P.UI.canvas(b)
@@ -1841,7 +1840,7 @@ function O.announcementHeader(c,count)
     local muted=P.announcementsMuted()
     if c.practice then
         muted=c.practiceMuted
-        c:practice("mute",x-5,y,24,height)
+        if not muted then c:practice("mute",x-5,y,24,height) end
     end
     c:panelHeader(y,c.panelWidth,P.UI.panelIcons[2],"Battle Alerts",count,muted)
     if muted then c:icon("Close",x+8,y+height/2,9,"red"):SetDrawLayer("ARTWORK",2) end

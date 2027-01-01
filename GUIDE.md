@@ -16,11 +16,11 @@ Keep all files inside the addon folder, including `Media` and `StudioDark`. For 
 
 ## First login
 
-On a fresh install, complete eleven steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.
+On a fresh install, complete ten steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.
 
 Left-click **Stables** to open the callout wheel. Press **3** or click **3** to warn your team about three incoming enemies. For the Clear step, open the Stables wheel again and **press C on your keyboard**. Clicking Clear leaves the wheel open until you press C. This step requires C even when **Mouse-only wheel** is on. Your live wheel settings stay the same.
 
-In step seven, **Battle Alerts** appears near the bottom of the practice panel, above the chat preview. Click the bell to mute pings, then click it again to restore them. The calls stay visible while muted.
+In step seven, **Battle Alerts** lists the newest team call first. Each timer shows when that call expires. Click the bell once to mute practice pings. A red X appears on the bell, the calls stay visible and practice advances automatically. Your live sound settings stay the same.
 
 In step eight, click the crossed swords in the HUD header to open **Team composition**. Compare player counts, average ranks and classes, then close the sample window using the X with the red border.
 
@@ -28,9 +28,9 @@ In step nine, **Threat Tracker** shows three nearby enemies. Left-click **Bloodr
 
 In step ten, the small Battle HUD replaces the tracker and target card. Left-click the highlighted helmet on the practice minimap to open the **Forever PvP dashboard**. Right-click the helmet to hide the dashboard and the entire addon HUD. The helmet stays visible. Right-click it again to restore the panels.
 
-In step eleven, the minimap and dashboard disappear. Click **Post missing buffs to instance chat** to preview a request for Fortitude and Mark of the Wild. Watch the two bars fill as the practice group receives its buffs. When all five players are covered, the button dims and shows **No buffs missing**. The simulation leaves your [missing buff reminder settings](#missing-buff-reminders) unchanged. Select **Unlock Forever PvP** to start using the addon immediately.
+Select **Unlock Forever PvP** to start using the addon immediately.
 
-Forecasts, timer reports, callouts, pings and buff requests appear for five seconds at the bottom of the right practice panel. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
+Forecasts, timer reports, callouts and pings appear for up to five seconds at the bottom of the right practice panel. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
 
 Accounts with existing saved data can continue using the addon after an update. Select **Replay tutorial** beside **Edit HUD** on any Settings page, or type `/fpvp tutorial`. Closing or finishing a replay from Settings returns you to the same page.
 

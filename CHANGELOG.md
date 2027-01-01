@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Step 7 explains Battle Alerts and takes one click to mute practice pings. The tutorial advances automatically and leaves live audio settings unchanged.
+- HUD practice now ends with minimap controls in step 10. The missing-buff reminder remains available during play.
+
 ## 0.3.125
 
 - Renamed the project and package to **PG Forever PVP**. In-game names, labels and `/fpvp` stay the same. [Copy your existing settings and history](INSTALL.md#updating-and-saved-data) before first login with the renamed folder.
