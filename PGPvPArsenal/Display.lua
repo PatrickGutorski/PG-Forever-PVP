@@ -1137,6 +1137,10 @@ local function newFilterMenu(f)
     sub:Hide()
     sub:EnableMouse(true)
     sub.ui=UI.canvas(sub)
+    sub:SetScript("OnHide",function(self)
+        if self.ownerRow then self.ownerRow:UnlockHighlight() end
+        self.ownerRow,self.pending=nil,nil
+    end)
     sub:SetScript("OnUpdate",function(self)
         if not menu:IsMouseOver() and not self:IsMouseOver() then self:Hide() end
     end)

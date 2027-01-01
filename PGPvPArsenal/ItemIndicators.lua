@@ -13,13 +13,13 @@ local star="Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
 local function enabled()
     return P.cfg.itemIndicators~=false
 end
-local function specIcon(id)
-    local spec=P.rewards.specialty[id]
+function I.specTexture(class,spec)
     local texture=icons[spec]
-    if spec=="Restoration" and entries[id] and entries[id].class=="SHAMAN" then
-        texture="Spell_Nature_MagicImmunity"
-    end
+    if spec=="Restoration" and class=="SHAMAN" then texture="Spell_Nature_MagicImmunity" end
     if texture then return "Interface\\Icons\\"..texture end
+end
+local function specIcon(id)
+    return I.specTexture(entries[id] and entries[id].class,P.rewards.specialty[id])
 end
 local function tooltip(tip,data)
     if (tip~=GameTooltip and tip~=ItemRefTooltip) or not enabled() or read(tip.IsForbidden,tip) or not tip.AddLine then return end

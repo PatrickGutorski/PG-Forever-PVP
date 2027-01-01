@@ -399,16 +399,19 @@ local function options(v)
 end
 
 -- Sort only the menu. Saved filters use the original class indices.
-local classOrder,classLabels={},{"All classes"}
+local classOrder,classLabels,classTokens={},{"All classes"},{"ALL"}
 for i in ipairs(P.UI.classNames) do classOrder[i]=i end
 table.sort(classOrder,function(a,b) return P.UI.classNames[a]<P.UI.classNames[b] end)
-for i,index in ipairs(classOrder) do classLabels[i+1]=P.UI.classNames[index] end
+for i,index in ipairs(classOrder) do
+    classLabels[i+1]=P.UI.classNames[index]
+    classTokens[i+1]=P.UI.classes[index]
+end
 
 local function classFilter(catalog,g,filter)
     local current=P.UI.classIndex[catalog.selectedClass()]
-    local selected,branches=1,{}
+    local selected,branches=1,{tokens=classTokens}
     for i,index in ipairs(classOrder) do
-        branches[i+1]=catalog.logic.specs[P.UI.classes[index]]
+        branches[i+1]=catalog.logic.specs[classTokens[i+1]]
         if index==current then selected=i+1 end
     end
     -- A saved specialization belongs only to its class, even for shared names.

@@ -127,62 +127,112 @@ function U.toolbar(c,title)
     if title then U.heading(c,236,84,660,34,title,20) end
     rule(c,236,134,1064)
 end
-local function menuOption(ui,left,top,w,label,active,branch,choose)
-    local right=left+w-25
-    if branch then ui:icon("Right",right,top+10,12,"accent"); right=right-20 end
-    if active then
-        ui:card(left+4,top,w-8,32,"active")
-        ui:icon("Check",right,top+9,14,"accent")
+local classStep=36
+local function gearIcon(ui,x,y,size,token,spec)
+    if token=="ALL" then
+        ui:icon("Players",x+1,y+1,size-2,"accent")
+        return
     end
-    fit(ui,left+13,top,right-left-18,32,label,15,active and "violet" or "sub")
-    return ui:hit(left+4,top,w-8,32,choose)
+    local tint=ui.classColors[ui.classIndex[token]]
+    ui:rect(x-1,y-1,size+2,size+2,tint,-2,.65)
+    local file=spec and P.itemIndicators.specTexture(token,spec)
+    if file then
+        local icon=ui:art("Strip",x,y,size,size,"white")
+        icon:SetTexture(file)
+        icon:SetTexCoord(.07,.93,.07,.93)
+    else ui:classIcon(token,x,y,size) end
 end
 
-local function submenu(menu,w,top,choices,selected,choose)
+local function menuOption(ui,left,top,w,label,active,choose,token,branch,spec)
+    local h=token and classStep or 32
+    local x,right=left+13,left+w-25
+    local center=top+h/2
+    if token then
+        gearIcon(ui,x,center-10,20,token,spec)
+        x=x+30
+        if branch then ui:icon("Right",right,center-6,12,"accent") end
+        if not spec then right=right-21 end
+    end
+    if active then
+        ui:card(left+4,top,w-8,h,"active")
+        if token then ui:rect(left+4,top+6,3,h-12,"accent",-3) end
+        ui:icon("Check",right,center-7,14,"accent")
+    end
+    fit(ui,x,top,right-x-5,h,label,15,active and "violet" or "sub")
+    return ui:hit(left+4,top,w-8,h,choose)
+end
+
+local function submenu(menu,row,top,token,choices,selected,choose)
     local sub=menu.submenu
-    if not choices then sub:Hide(); return end
-    local ui,height=sub.ui,8+#choices*32
-    sub:SetSize(w,height)
+    sub:Hide()
+    if not choices then return end
+    local ui,w,h=sub.ui,192,8+#choices*classStep
+    sub:SetSize(w,h)
     sub:ClearAllPoints()
     sub:SetPoint("TOPLEFT",menu,"TOPRIGHT",0,4-top)
     ui:begin()
-    frame(ui,0,0,w,height)
+    frame(ui,0,0,w,h)
+    -- Join the two menus at the hovered class, even after the cursor moves across.
+    ui:rect(0,5,2,classStep-2,ui.classColors[ui.classIndex[token]],-3)
     for i,label in ipairs(choices) do
-        menuOption(ui,0,4+(i-1)*32,w,label,label==selected,false,function()
+        menuOption(ui,0,4+(i-1)*classStep,w,label,label==selected,function()
             menu:Hide()
             choose(label)
-        end)
+        end,token,nil,label)
     end
     ui:finish()
+    sub.ownerRow=row
+    row:LockHighlight()
     sub:Show()
+end
+
+-- Give the pointer time to cross adjacent rows on its way to a lower specialization.
+local function classHover(sub,row,open)
+    return function()
+        sub.pending=nil
+        if not sub:IsShown() then open(); return end
+        if sub.ownerRow==row then return end
+        sub.pending=open
+        C_Timer.After(.14,function()
+            if sub.pending==open and row:IsMouseOver() then open() end
+        end)
+    end
 end
 
 function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
     frame(c,x,y,w,34)
     local multi=type(selected)=="table"
     local title=multi and selected.summary or options[selected]
-    if branches and branches.selected then title=title.." • "..branches.selected end
-    fit(c,x+13,y,w-43,34,title,15,"sky")
+    local start=x+13
+    if branches then
+        gearIcon(c,x+10,y+8,18,branches.tokens[selected])
+        start=x+36
+        if branches.selected then title=title.." • "..branches.selected end
+    end
+    fit(c,start,y,x+w-start-30,34,title,15,"sky")
     c:icon("Right",x+w-24,y+11,12,"accent"):SetTexCoord(0,1,1,1,0,0,1,0)
     local trigger
     trigger=c:hit(x,y,w,34,function()
         -- Keep long lists inside the dashboard.
         local columns=#options>10 and 2 or 1
         local rows=math.ceil(#options/columns)
-        local width,height=w*columns,8+rows*32
+        local step,gap=branches and classStep or 32,branches and 8 or 0
+        local width,height=w*columns,8+rows*step+gap
         local menu=v.filterMenu(trigger,width,height)
         if not menu then return end
         local ui=menu.ui
         local function drawMenu()
             ui:begin()
             frame(ui,0,0,width,height)
+            if branches then rule(ui,13,4+step+gap/2,w-26) end
             if columns==2 then ui:rect(w,8,1,height-16,"line") end
             for i,label in ipairs(options) do
                 local left=floor((i-1)/rows)*w
-                local top=4+(i-1)%rows*32
+                local top=4+(i-1)%rows*step+(i>1 and gap or 0)
                 local active=i==selected or multi and selected.checked(i)
                 local choices=branches and branches[i]
-                local row=menuOption(ui,left,top,w,label,active,choices,function()
+                local token=branches and branches.tokens[i]
+                local row=menuOption(ui,left,top,w,label,active,function()
                     if multi then
                         choose(i)
                         drawMenu()
@@ -190,11 +240,11 @@ function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
                         menu:Hide()
                         if i~=selected or (branches and branches.selected) then choose(i) end
                     end
-                end)
+                end,token,choices)
                 -- The same row buttons are reused by every dropdown.
-                row:SetScript("OnEnter",branches and function()
-                    submenu(menu,w,top,choices,active and branches.selected,function(spec) choose(i,spec) end)
-                end or nil)
+                row:SetScript("OnEnter",branches and classHover(menu.submenu,row,function()
+                    submenu(menu,row,top,token,choices,active and branches.selected,function(spec) choose(i,spec) end)
+                end) or nil)
             end
             ui:finish()
         end

@@ -1203,10 +1203,38 @@ local function checkGearFilters()
         selectFilter(choice,current)
     end
     local filter="Class & specialization"
+    local originalCoords=CLASS_ICON_TCOORDS
+    CLASS_ICON_TCOORDS={}
+    for i,token in ipairs(P.UI.classes) do CLASS_ICON_TCOORDS[token]={i/16,(i+1)/16,0,.25} end
+    local function badge(ui,label,size)
+        local pool=ui.pools.tex
+        for i=1,pool.used do
+            local t=pool[i]
+            if t.width==size and t.height==size and t.y==label.y-(label.height-size)/2
+                and t.x+t.width<=label.x and label.x-t.x-size<=12 then return t end
+        end
+        error("Missing icon for "..label.text)
+    end
+    local function checkClassIcon(ui,label,size,token)
+        local icon=badge(ui,label,size)
+        local coords=CLASS_ICON_TCOORDS[token]
+        if coords then
+            assert(icon.texturePath:find("UI-CHARACTERCREATE-CLASSES",1,true))
+            for i=1,4 do assert(icon.uv[i]==coords[i]) end
+        else
+            assert(icon.texturePath=="Interface\\Icons\\ClassIcon_"..token)
+        end
+    end
     local function openClass()
         click(300,42-labelFor(filter,208).y)
         local menu=P.window.filterMenu
         assert(menu:IsShown() and menu.width==212 and menu.ui.pools.hits.used==10)
+        local labels=menu.ui.pools.text
+        for i=2,labels.used do
+            local label=labels[i]
+            checkClassIcon(menu.ui,label,20,label.text:upper())
+            assert(label.x==labels[1].x and -label.y+label.height<menu.height)
+        end
         return menu
     end
     local function hover(menu,class,expected)
@@ -1222,16 +1250,23 @@ local function checkGearFilters()
             if t.texturePath:match("Right%.tga$") and t.y<=row.y and t.y>row.y-row.height then arrow=true end
         end
         assert(arrow==(expected~=nil))
+        function row:LockHighlight() self.locked=true end
+        function row:UnlockHighlight() self.locked=false end
+        function row:IsMouseOver() return true end
         row.scripts.OnEnter(row)
+        row.IsMouseOver=nil
         assert(sub:IsShown()==arrow)
         if not arrow then return end
-        assert(sub.x==menu and sub.y=="TOPRIGHT")
+        assert(sub.x==menu and sub.y=="TOPRIGHT" and sub.ownerRow==row and row.locked)
         local labels=sub.ui.pools.text
         local options={}
         local f=model.filters[1]
         local current=f.options[f.selected]==class and f.branches.selected
         for i=1,labels.used do
             options[i]=labels[i].text
+            local icon=badge(sub.ui,labels[i],20)
+            assert(icon.texturePath==P.itemIndicators.specTexture(class:upper(),options[i]))
+            assert(labels[i].x+labels[i].width<=sub.width-25)
             local tint=options[i]==current and "violet" or "sub"
             assert(labels[i].rgb==P.UI.palette[tint]:lower())
         end
@@ -1277,8 +1312,27 @@ local function checkGearFilters()
     clickNav("Rewards")
     verifyPage(false)
     local menu=openClass()
+    -- The frame mock does not fire OnHide on its own.
+    local sub=menu.submenu
+    local hide=sub.Hide
+    function sub:Hide()
+        if self:IsShown() then self.scripts.OnHide(self) end
+        hide(self)
+    end
     hover(menu,"Druid","Balance,Feral,Restoration")
+    local druid=sub.ownerRow
+    assert(badge(sub.ui,sub.ui.pools.text[3],20).texturePath=="Interface\\Icons\\Spell_Nature_HealingTouch")
+    -- Crossing Hunter diagonally into Druid's submenu should leave Druid open.
+    local after,pending=C_Timer.After
+    C_Timer.After=function(_,callback) pending=callback end
+    local hunter=menu.ui.pools.hits[3]
+    hunter.scripts.OnEnter(hunter)
+    C_Timer.After=after
+    pending()
+    assert(sub:IsShown() and sub.ownerRow==druid and druid.locked)
     hover(menu,"Shaman","Elemental,Enhancement,Restoration")
+    assert(not druid.locked)
+    assert(badge(sub.ui,sub.ui.pools.text[3],20).texturePath=="Interface\\Icons\\Spell_Nature_MagicImmunity")
     hover(menu,"Mage")
     hover(menu,"Druid","Balance,Feral,Restoration")
     menu.submenu.scripts.OnUpdate(menu.submenu)
@@ -1287,7 +1341,7 @@ local function checkGearFilters()
     selectFilter("Warrior","Mage")
     assert(character.gearFilters.classIndex==1 and not character.gearFilters.spec)
     chooseSpec("Paladin","Holy,Retribution",1)
-    labelFor("Paladin • Holy",208)
+    checkClassIcon(P.window.ui,labelFor("Paladin • Holy",208),18,"PALADIN")
     assert(character.gearFilters.spec=="Holy" and character.gearFilters.classIndex==8)
     chooseSpec("Priest","Holy,Shadow",1)
     assert(character.gearFilters.spec=="Holy" and character.gearFilters.classIndex==5)
@@ -1322,13 +1376,18 @@ local function checkGearFilters()
     click(1190,99)
     assert(not rewards.slot and not rewards.spec and not rewards.afford)
     clickNav("Wishlist")
-    labelFor("Druid • Feral",208)
+    checkClassIcon(P.window.ui,labelFor("Druid • Feral",208),18,"DRUID")
+    CLASS_ICON_TCOORDS.DRUID=nil
+    P.refresh()
+    checkClassIcon(P.window.ui,labelFor("Druid • Feral",208),18,"DRUID")
     labelFor("Head")
     choose(filter,"Druid","All classes")
     assert(wishlist.classIndex==0 and not wishlist.spec)
     click(1190,99)
     assert(not wishlist.unlocked and not wishlist.slot and not wishlist.classIndex)
     assert(not rewards.classIndex and not rewards.unlocked)
+    sub.Hide=nil
+    CLASS_ICON_TCOORDS=originalCoords
 end
 
 local function checkRanks()

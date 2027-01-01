@@ -321,11 +321,8 @@ local function row(ui,e,y,w,preview,active,assignedName)
     local index=1+math.floor((y-style.header-style.gap)/style.step)
     ui:hudRow(style.rowInset,y,w-2*style.rowInset,index,selected)
     if e.reason and not selected then ui:rowIndicator(0,y,h,"red") end
-    local coords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[e.class]
-    if coords then
-        local icon=ui:art("Strip",14,y+(h-style.icon)/2,style.icon,style.icon,"white")
-        icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
-        icon:SetTexCoord(unpack(coords))
+    if CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[e.class] then
+        ui:classIcon(e.class,14,y+(h-style.icon)/2,style.icon)
     else ui:icon("Battle",14,y+(h-style.icon)/2,style.icon,"sub") end
     local targeting=age==0 and e.targeting
     local warning=active and e.warning and now-e.warned<15

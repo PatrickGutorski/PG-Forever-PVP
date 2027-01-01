@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Rewards and Wishlist dropdown shows class icons and matching specialization icons. The class stays highlighted while you move into its submenu.
+
 ## 0.3.131
 
 - In Rewards and Wishlist, hover over a class with a right arrow to see its specializations. Click the class itself to see all its gear.

@@ -330,6 +330,18 @@ function UI.mapIcon(atlas,index,object,kit)
         return tiles[index]
     end
 end
+-- Reuse Blizzard's class sheet for the tracker and gear filters.
+function UI:classIcon(token,x,y,size)
+    local coords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[token]
+    local icon=self:art("Strip",x,y,size,size,"white")
+    if coords then
+        icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+        icon:SetTexCoord(unpack(coords))
+    else
+        icon:SetTexture("Interface\\Icons\\ClassIcon_"..token)
+        icon:SetTexCoord(.07,.93,.07,.93)
+    end
+end
 function UI:icon(name,x,y,size,color)
     if type(name)=="table" then
         local t=nextRegion(self,"tex",texture)
