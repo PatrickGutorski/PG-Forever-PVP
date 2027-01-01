@@ -55,6 +55,18 @@ function P.isBuffReminder(text)
     return text:find(reminderPrefix,1,true)==1 or text:find("Missing buffs (players): ",1,true)==1
 end
 
+function P.buffRequest(stam,mark,int,bless)
+    local missing={}
+    local function add(name,n)
+        if n>0 then missing[#missing+1]=name.." ("..n..")" end
+    end
+    add("Fortitude",stam)
+    add("Mark",mark)
+    add("Intellect",int)
+    add("Blessings",bless)
+    if #missing>0 then return reminderPrefix..table.concat(missing,", ") end
+end
+
 local function report()
     local raid=read(IsInRaid)
     local count=read(raid and GetNumGroupMembers or GetNumSubgroupMembers) or 0
@@ -89,15 +101,8 @@ local function report()
             readable=false
         end
     end
-    local missing={}
-    local function add(name,n)
-        if n>0 then missing[#missing+1]=name.." ("..n..")" end
-    end
-    add("Fortitude",stam)
-    add("Mark",mark)
-    add("Intellect",int)
-    add("Blessings",bless)
-    if #missing>0 then return reminderPrefix..table.concat(missing,", ") end
+    local text=P.buffRequest(stam,mark,int,bless)
+    if text then return text end
     -- Only a complete scan can distinguish full coverage from unavailable data.
     return nil,readable
 end

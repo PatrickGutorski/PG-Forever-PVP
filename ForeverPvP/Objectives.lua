@@ -1532,6 +1532,21 @@ local function makeReportButton()
     end)
     return b
 end
+-- Practice uses the same appearance on a plain button with no chat macro.
+function O.drawBuffButton(b,width)
+    b:SetSize(width,56)
+    local c=P.UI.canvas(b)
+    c:card(0,0,width,56,"bg")
+    c:icon("Chat",15,18,20,"gold")
+    c:hudLabel(48,5,width-62,22,"Post missing buffs to instance chat",15,"gold")
+    b.summary=c:label(48,27,width-62,22,"",13,"text")
+end
+function O.setBuffStatus(b,text)
+    b.summary:SetText(text or "No buffs missing")
+    P.UI.fitHudText(b.summary,13)
+    if text then b:Enable() else b:Disable() end
+    b:SetAlpha(text and 1 or .6)
+end
 -- A separate report button keeps the reminder usable with either HUD
 -- panel hidden. The countdown only prepares it. Only a click runs /i.
 local buffButton
@@ -1552,18 +1567,13 @@ function O.updateBuffReminder()
     if not buffButton then
         local b=makeReportButton()
         buffButton=b
-        b:SetSize(464,56)
+        O.drawBuffButton(b,464)
         b:SetPoint("CENTER",UIParent,"CENTER",0,160)
         b.buildReport=function()
             if b.match==P.d.live and not P.uiHidden and not P.layout.draft then
                 return P.buffReport(b.match,true)
             end
         end
-        local c=P.UI.canvas(b)
-        c:card(0,0,464,56,"bg")
-        c:icon("Chat",15,18,20,"gold")
-        c:label(48,5,402,22,"Post missing buffs to instance chat",15,"gold")
-        b.summary=c:label(48,27,402,22,"",13,"text")
         b:SetScript("PostClick",function(self,button,down)
             if button~="LeftButton" or down or InCombatLockdown() then return end
             if self:GetAttribute("macrotext1") then self.match.buffChecked=true end
@@ -1573,11 +1583,8 @@ function O.updateBuffReminder()
     end
     local b=buffButton
     b.match,b.tip=m,text
-    b.summary:SetText(text or "No buffs missing")
-    P.UI.fitHudText(b.summary,13)
     setReportText(b,text)
-    if text then b:Enable() else b:Disable() end
-    b:SetAlpha(text and 1 or .6)
+    O.setBuffStatus(b,text)
     b:Show()
 end
 local function reportHit(c,m,x,y,w,h,build,tip,reportKey)
