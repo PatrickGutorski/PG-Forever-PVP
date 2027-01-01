@@ -268,10 +268,14 @@ function pages.characters(c,v)
         local bg=on and "paper" or "card"
         frame(c,x,y,344,96,bg,on and "soft" or "track")
         U.portrait(c,x+12,y+12,72,p,bg)
-        fit(c,x+100,y+18,198,32,p.name or p.title,17)
-        fit(c,x+100,y+50,104,26,p.className or "Class unknown",14,p.classColor or "dim")
-        c:icon("Ranks",x+212,y+56,14,p.rank and "mint" or "dim")
-        fit(c,x+232,y+50,66,26,"Rank "..(p.rank or "—"),14,p.rank and "sub" or "dim")
+        local left=x+100
+        fit(c,left,y+19,198,30,p.name or p.title,22)
+        local class=fit(c,left,y+51,104,22,p.className or "Class unknown",14,p.classColor or "dim")
+        local classWidth=math.min(104,math.ceil(class:GetStringWidth())+2)
+        class:SetWidth(classWidth)
+        local trophy=left+classWidth+14
+        c:icon("Ranks",trophy,y+55,14,p.rank and "mint" or "dim")
+        fit(c,trophy+20,y+51,66,22,"Rank "..(p.rank or "—"),14,p.rank and "sub" or "dim")
         c:icon(on and "Check" or "Right",x+310,y+41,14,"accent")
         c:hit(x,y,344,96,p.choose,p.name.."|n"..(on and "Viewing profile" or "Switch character"))
     end

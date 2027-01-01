@@ -1394,6 +1394,13 @@ local function checkPortraits()
     end
     home()
     verify(14,722,40,5)
+    local function verifySidebar(rank)
+        local name=labelFor(model.name,0,710)
+        local detail=labelFor(rank,0,710)
+        assert(name.x==detail.x and name.x>=64 and name.x+name.width<=174)
+        assert(-name.y==722 and -detail.y+detail.height==762)
+    end
+    verifySidebar("Rank "..P.rank)
     click(30,742)
     assert(model.page=="characters")
     for index=0,19 do
@@ -1402,22 +1409,26 @@ local function checkPortraits()
         local x,y=236+slot%3*360,150+math.floor(slot/3)*112
         verify(x+12,y+12,72,index)
         local class=1+index%#P.UI.classes
+        local name=labelFor(string.format("Avatar %02d",index),x+100,y)
         local label=labelFor(P.UI.classNames[class],x+100,y+50)
-        assert(label.x==x+100 and label.y==-(y+50) and label.rgb==P.UI.classColors[class])
-        local rank=labelFor("Rank "..(index%15),x+232,y+50)
-        assert(rank.x==x+232 and rank.y==label.y)
+        assert(name.font==22 and name.x==label.x and -name.y+name.height<=-label.y)
+        assert(label.x==x+100 and label.rgb==P.UI.classColors[class])
+        local rank=labelFor("Rank "..(index%15),label.x+label.width,y+50)
+        assert(rank.y==label.y and rank.x+rank.width<=x+306)
+        assert(rank.x-label.x-label:GetStringWidth()==36)
     end
     labelFor("Class unknown",236,150)
     click(640,295) -- Horde Skyborne woman on page two.
     assert(model.offline and model.name=="Avatar 19")
     verify(14,722,40,19)
+    verifySidebar("Saved • Rank 4")
     -- Viewing an alt must not replace the logged-in character's live rank.
     local saved,live=character.rank,P.rank
     character.rank,P.rank=2,12
     P.db.characters["Avatar 15"].rank=nil
     click(30,742)
     click(1280,741)
-    assert(labelFor("Rank —",236,150).x==468)
+    assert(labelFor("Rank —",236,150).y==labelFor("Warlock",236,150).y)
     assert(labelFor("Rank 12",236,150).y==labelFor("Mage",236,424).y)
     P.rank=13
     P.refresh()
