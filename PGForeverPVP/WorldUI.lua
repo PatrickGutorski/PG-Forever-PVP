@@ -375,7 +375,7 @@ local function row(ui,e,y,w,preview,active,assignedName)
         -- lockdown, when secure click buttons cannot be moved or created.
         receiver(hit,e.plate and active and e or nil)
     end
-    return h,name
+    return h
 end
 
 local function sampleRows(now,warned)
@@ -390,18 +390,17 @@ function W.drawPractice(ui,selected)
     local rows=sampleRows(now,now)
     rows[1].selected=false
     local y=enemyHeader(ui,w,#rows)
-    local enemy,pingX,pingY
+    local enemy
     for _,e in ipairs(rows) do
         if e.targeting then e.selected=selected end
-        local h,name=row(ui,e,y,w,true,true)
+        local h=row(ui,e,y,w,true,true)
         if e.targeting then
             enemy=e
-            pingX,pingY=54+math.min(w-222,math.ceil(name:GetStringWidth())),y+h/2
             ui:practice("threat",style.rowInset,y,w-2*style.rowInset,h,"Information ping on "..e.name)
         end
         y=y+h+style.gap
     end
-    return y,enemy,pingX,pingY
+    return y,enemy
 end
 
 local function prominentWarning(ui,alert,y,w,now)

@@ -37,7 +37,7 @@ local steps={
         why="The tracker shows nearby enemies.\nLook for the row marked Targets you.",
         action="Left-click Bloodrage to select\nthe warrior targeting you.",
         after="Outside combat, click your target\nagain to send an information ping."},
-    {target="minimap",title="Minimap controls",panel="Minimap",
+    {view=1,target="minimap",title="Minimap controls",panel="Minimap",
         why="The helmet on the minimap controls\nyour dashboard and the whole HUD.",
         action="Left-click the helmet to open\nthe Forever PvP dashboard.",
         after="Right-click the helmet to hide\nthe dashboard and all HUD panels.",
@@ -49,7 +49,10 @@ local steps={
 }
 local complete={panel="Buff reminder",title="Ready for battle",
     why="Everyone is buffed. The button is now\ndisabled, so you can’t post again."}
-local width,height=766,450
+-- Keep the full Objectives HUD clear of the feedback area below it.
+local width,height=766,504
+local previewHeight=54
+local previewTop=height-24-previewHeight
 local index,unlock,followUp,returnToWindow
 local draw
 local function close()
@@ -65,52 +68,48 @@ local function close()
         P.refresh()
     end
 end
--- Show feedback in place of the right-hand heading, above the practice HUD.
--- Leave room for the replay close button and keep the instructions visible.
+-- The ping belongs to the feedback card, not the next lesson's HUD.
+local function hidePreview()
+    T.preview:Hide()
+    T.ping:Hide()
+end
 local function animatePreview(f,elapsed)
     f.age=f.age+elapsed
-    if f.age>=5 then
-        f:Hide()
-        T.heading:Show()
-        return
-    end
+    if f.age>=5 then hidePreview(); return end
     local entry=math.min(1,f.age/.2)
-    if f.age-elapsed<.2 then f:SetPoint("TOPLEFT",374-12*(1-entry)^2,-4) end
+    if f.age-elapsed<.2 then f:SetPoint("TOPLEFT",374,-previewTop-12*(1-entry)^2) end
     f:SetAlpha(math.min(entry,(5-f.age)/.4,1))
-    f.progress:SetWidth(math.max(1,312*(1-f.age/5)))
+    f.progress:SetWidth(math.max(1,344*(1-f.age/5)))
+    if T.ping:IsShown() then
+        local phase=f.age<2.4 and f.age/.8%1 or 1
+        local size=20+30*phase
+        T.ping.pulse:SetSize(size,size)
+        T.ping.pulse:SetAlpha(.7*(1-phase))
+    end
 end
 local function preview(message,ping)
     local f=T.preview
     local c=f.ui
     c:begin()
-    c:card(0,0,336,54,"paper")
-    c:icon(ping and "ThreatTracker" or "Chat",12,4,12,"gold")
-    c:label(30,1,294,17,ping and "Practice ping" or "Instance chat preview",13,"gold")
-    local first,last=message:match("^(.-) %- (%d+:%d+ remaining)$")
-    if first then
-        U.fit(c,12,18,312,15,first,14,"text")
-        U.fit(c,12,33,312,15,last,14,"text")
-    else U.fit(c,12,18,312,30,message,16,"text") end
-    f.progress=c:rect(12,50,312,2,"gold")
+    c:card(0,0,368,previewHeight,"paper")
+    if ping then
+        T.ping:Show()
+        c:label(54,4,302,17,"Practice ping",13,"gold")
+        U.fit(c,54,21,302,24,message,16,"text")
+    else
+        T.ping:Hide()
+        c:icon("Chat",12,4,12,"gold")
+        c:label(30,1,326,17,"Instance chat preview",13,"gold")
+        local first,last=message:match("^(.-) %- (%d+:%d+ remaining)$")
+        if first then
+            U.fit(c,12,18,344,15,first,14,"text")
+            U.fit(c,12,33,344,15,last,14,"text")
+        else U.fit(c,12,18,344,30,message,16,"text") end
+    end
+    f.progress=c:rect(12,50,344,2,"gold")
     c:finish()
-    T.heading:Hide()
     f.age=0
     animatePreview(f,0)
-    f:Show()
-end
-local function animatePing(f,elapsed)
-    f.age=f.age+elapsed
-    if f.age>=8 then f:Hide(); return end
-    local phase=f.age<2.4 and f.age/.8%1 or 1
-    local size=20+30*phase
-    f.pulse:SetSize(size,size)
-    f.pulse:SetAlpha(.7*(1-phase))
-    f:SetAlpha(math.min(1,(8-f.age)/.4))
-end
-local function showPing()
-    local f=T.ping
-    f.age=0
-    animatePing(f,0)
     f:Show()
 end
 local function advance(message)
@@ -118,9 +117,8 @@ local function advance(message)
     followUp=false
     index=index+1
     if unlock then P.db.tutorialStep=index end
-    if index<=#steps then T.preview:Hide() end
+    if index<=#steps then hidePreview() end
     draw()
-    if ping then showPing() end
     if message then preview(message,ping) end
 end
 local function choose(i,key)
@@ -290,8 +288,7 @@ local function minimapClick(_,button)
         followUp="dashboard"
     elseif followUp=="dashboard" and button=="RightButton" then
         followUp="hidden"
-        T.preview:Hide()
-        T.ping:Hide()
+        hidePreview()
     elseif followUp=="hidden" and button=="RightButton" then
         advance()
         restorePointer()
@@ -302,7 +299,7 @@ local function minimapClick(_,button)
 end
 local function makeMinimap()
     local map=CreateFrame("Frame",nil,T.frame)
-    map:SetPoint("TOPLEFT",612,-294)
+    map:SetPoint("TOPLEFT",612,-236)
     map:SetSize(128,128)
     local c=UI.canvas(map)
     c:art("WheelDisc",0,0,128,128,"gold",-5)
@@ -321,7 +318,7 @@ local function makeMinimap()
 
     local dashboard=CreateFrame("Frame",nil,T.frame)
     dashboard:SetSize(220,128)
-    dashboard:SetPoint("TOPLEFT",374,-294)
+    dashboard:SetPoint("TOPLEFT",374,-236)
     c=UI.canvas(dashboard)
     dashboard.ui=c
     c:card(0,0,220,128,"bg",-8)
@@ -387,38 +384,36 @@ local function scene(step)
     T.teams:Hide()
     local hud=T.hud.ui
     hud.practiceChoice=step.choice
+    if step.target~="threat" then T.target:Hide() end
+    if step.target~="minimap" then
+        T.minimap:Hide()
+        T.dashboard:Hide()
+    end
     if step.target=="buffs" or step==complete then
-        T.minimap:Show()
-        T.helmet:SetAlpha(1)
-        T.dashboard:Show()
         showBuffs(step==complete and 3 or 0)
         if step~=complete then
             if followUp then T.outline:Hide() else highlight(T.buffButton) end
         end
         return
     end
-    local minimap=step.target=="minimap"
-    if minimap then
+    if step.target=="minimap" then
         T.minimap:Show()
         T.helmet:SetAlpha(followUp=="hidden" and .65 or 1)
         highlight(T.helmet)
         if followUp=="hidden" then
             T.hud:Hide()
-            T.target:Hide()
             T.dashboard:Hide()
             return
         end
         if followUp=="dashboard" then T.dashboard:Show() end
     end
-    if step.target=="threat" or minimap then
-        local selected=minimap or followUp
+    if step.target=="threat" then
         hud:begin()
-        local h,enemy,x,y=P.world.drawPractice(hud,selected)
+        local h,enemy=P.world.drawPractice(hud,followUp)
         T.hud:SetSize(hud.panelWidth,h)
         hud:finish()
         T.hud:Show()
-        if selected and not T.target:IsShown() then showTarget(enemy,62+h+16) end
-        T.ping:SetPoint("CENTER",T.hud,"TOPLEFT",x,-y)
+        if followUp and not T.target:IsShown() then showTarget(enemy,62+h+16) end
         return
     end
     local m={map="Arathi Basin",duration=812,bars="1240 / 980",honorGained=380,layout={},events={}}
@@ -432,7 +427,10 @@ local function scene(step)
         local alerts=T.alerts.ui
         alerts.practiceMuted=followUp
         alerts:begin()
-        T.alerts:SetSize(alerts.panelWidth,O.drawAnnouncements(alerts,m))
+        local h=O.drawAnnouncements(alerts,m)
+        T.alerts:SetSize(alerts.panelWidth,h)
+        T.alerts:ClearAllPoints()
+        T.alerts:SetPoint("TOPLEFT",374,-(previewTop-12-h))
         alerts:finish()
         T.alerts:Show()
         return
@@ -521,12 +519,11 @@ draw=function(retry)
         c:label(374,212,368,24,"The minimap button stays visible.",14,"sub","CENTER")
     end
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
-    U.rule(c,24,370,302)
+    U.rule(c,24,height-80,302)
     local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /fpvp tutorial."
     if index==1 then hint="Follow the red border to get started." end
-    lines(c,384,hint.."\nPractice calls never go to chat.",13,"dim")
+    lines(c,height-66,hint.."\nPractice calls never go to chat.",13,"dim")
     T.heading=c:label(374,18,282,26,(step.panel or "Battle HUD").." practice",16,"text")
-    if T.preview:IsShown() then T.heading:Hide() end
     if not unlock then
         U.icon(c,718,16,"Close",close,"Close practice")
     end
@@ -564,14 +561,14 @@ local function setup()
     title:SetScript("OnDragStop",function() f:StopMovingOrSizing() end)
     f.ui=UI.canvas(f)
     T.preview=CreateFrame("Frame",nil,f)
-    T.preview:SetSize(336,54)
+    T.preview:SetSize(368,previewHeight)
     T.preview.ui=UI.canvas(T.preview)
     T.preview:SetScript("OnUpdate",animatePreview)
     T.hud=samplePanel(368)
     T.target=CreateFrame("Frame",nil,f)
     T.target:SetSize(368,78)
     T.target.ui=UI.canvas(T.target)
-    local ping=CreateFrame("Frame",nil,T.hud)
+    local ping=CreateFrame("Frame",nil,T.preview)
     T.ping=ping
     ping:SetSize(20,20)
     ping:EnableMouse(false)
@@ -586,7 +583,7 @@ local function setup()
         c:art("Disc",0,0,20,20,"gold")
         c:label(0,0,20,20,"!",16,"dark","CENTER")
     end
-    ping:SetScript("OnUpdate",animatePing)
+    ping:SetPoint("CENTER",T.preview,"TOPLEFT",27,-25)
     T.alerts=samplePanel(368)
     T.teams=samplePanel(P.studio.compactWidth,P.studio.compactHeight)
     makeMinimap()
@@ -623,9 +620,8 @@ function T.start(startAddon)
     index=P.db.tutorialStep or 1
     if not steps[index] and index~=#steps+1 then index=1 end
     T.wheel.menu:Hide()
-    T.preview:Hide()
+    hidePreview()
     T.target:Hide()
-    T.ping:Hide()
     T.minimap:Hide()
     T.dashboard:Hide()
     T.buffButton:SetScript("OnUpdate",nil)
