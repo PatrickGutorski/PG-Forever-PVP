@@ -31,7 +31,8 @@ local palette={mint="60e8c1",gold="ffd080",red="ff8995",blue="83bfff"}
 UI.statColors={
     killingBlows="ff994d", honorableKills=palette.mint, deaths=palette.red,
     damageDone=palette.blue, healingDone=palette.mint, honorGained=palette.gold, rp=palette.mint, repGained="d6baff",
-    games=palette.blue, wins=palette.mint, losses=palette.red, winRate=palette.mint, queue=palette.blue
+    games=palette.blue, wins=palette.mint, losses=palette.red, winRate=palette.mint, queue=palette.blue,
+    marks=palette.blue, estimate=palette.gold, duration=palette.blue
 }
 function UI.statText(key,value)
     if value==nil or value=="—" then return "—" end

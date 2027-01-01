@@ -127,7 +127,9 @@ local function maps(v)
     v.toggleQueue=function() P.cfg.farmQueue=not v.queued; P.refresh() end
     local function best(key)
         local winner,rate,ties=A.bestFarm(v.s,key,v.queued)
-        return winner and ((ties>1 and ties.." maps tied" or winner).."  •  "..v.digits(rate).."/h") or "No recorded pace"
+        if not winner then return "No recorded pace" end
+        local pace=P.UI.statText(key=="hour" and "honorGained" or "rp",v.digits(rate).."/h")
+        return (ties>1 and ties.." maps tied" or winner).."  •  "..pace
     end
     v.bestHonor,v.bestRP=best("hour"),best("rpHour")
     for _,map in ipairs(v.maps) do
@@ -424,7 +426,12 @@ local markLabels={Frost="AV",Pines="WSG",Basin="AB",Isles="DI"}
 local function wishlistSummary(v,favorites,preview,gear)
     local catalog=I.catalog
     local totals=v.wishlistTotals
-    v.favoriteCost=#favorites.." wishlisted   •   "..v.digits(totals.honor).." honor   •   "..totals.marks.." marks"
+    local honor,markCount=v.digits(totals.honor),totals.marks
+    if preview then
+        honor=P.UI.statText("honorGained",honor)
+        markCount=P.UI.statText("marks",markCount)
+    end
+    v.favoriteCost=#favorites.." wishlisted   •   "..honor.." honor   •   "..markCount.." marks"
     if totals.money>0 then v.favoriteCost=v.favoriteCost.."   •   "..catalog.coins(totals.money) end
     if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
     local gaps,costs,marks,unlocks={},{},{},{}
@@ -492,6 +499,9 @@ local function wishlistSummary(v,favorites,preview,gear)
             v.favoriteNeed="Save gear to track the honor and marks you need."
         elseif #gaps>0 then
             v.favoriteNeed="Still needed    "..gaps[1]..(#gaps>1 and "   +"..(#gaps-1).." more" or "")
+            v.favoriteNeedColor="timerGold"
+        elseif totals.unknown==0 then
+            v.favoriteNeedColor="mint"
         end
     end
 end
@@ -607,7 +617,7 @@ local function gearView(v,preview)
         if gain then tip[#tip+1]="+"..gain.." item levels" end
         if missing then tip[#tip+1]=missing end
         v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
-            price=cost,marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
+            price=cost,honorCost=price and price.honor,marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
             owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,upgrade=gain,short=missing,saved=not not saved[e.id],
             components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
     end

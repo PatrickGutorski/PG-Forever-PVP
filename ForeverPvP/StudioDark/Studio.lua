@@ -209,7 +209,8 @@ function U.itemCost(c,x,y,w,item,compact)
     local marks=item.marks
     local offset=compact and w-#marks*50 or 152
     local textWidth=#marks>0 and offset-6 or w
-    fit(c,x,y,textWidth,21,item.price,14,item.partsOwned and c.ownedColor or compact and "dim" or "text")
+    local tint=compact and ((item.honorCost or 0)>0 and c.statColors.honorGained or "dim") or "text"
+    fit(c,x,y,textWidth,21,item.price,14,item.partsOwned and c.ownedColor or tint)
     if not compact then
         fit(c,x,y+21,textWidth,18,item.short or item.slot or "",13,item.short and "red" or "dim")
     end
@@ -222,7 +223,7 @@ function U.itemCost(c,x,y,w,item,compact)
         local left,width=pos+size+5,span-size-5
         c:thumbnail(pos,y+(height-size)/2,size,mark.id)
         local short=not compact and mark.short
-        fit(c,left,y,width,short and 21 or height,mark.count,14)
+        fit(c,left,y,width,short and 21 or height,mark.count,14,compact and c.statColors.marks or "text")
         if short then
             fit(c,left,y+21,width,18,width<56 and "-"..short or short.." short",13,"red")
         end

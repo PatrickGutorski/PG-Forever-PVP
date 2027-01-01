@@ -142,6 +142,11 @@ local function labelFor(text,minX,minY)
     error("Missing label "..text)
 end
 
+local function checkSideCard(title)
+    local label=labelFor(title,998)
+    assert(label.font==18 and label.rgb==P.UI.palette.sky:lower())
+end
+
 local function navLabel(title)
     local labels=P.window.ui.pools.text
     for i=1,labels.used do
@@ -240,7 +245,8 @@ end
 local function checkLive(live,scene)
     -- The prior battleground's scoreboard must not leak into a new match.
     local title=labelFor("Killing blows")
-    assert(title.rgb==P.UI.statColors.killingBlows and title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
+    assert(labelFor("Team composition").rgb==P.UI.palette.sky:lower())
+    assert(title.rgb==P.UI.palette.sub:lower() and title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
     assert(not pcall(labelFor,"Rank points") and labelFor("Honor kills").y==title.y)
     assert(labelFor("Honor",1100).y==title.y)
     local icons=P.window.ui.pools.tex
@@ -441,7 +447,8 @@ local function checkCards(compare)
             local function metric(header,value,key)
                 local cell=expect(value,header.x)
                 assert(cell.y>header.y and cell.width==header.width and cell.align=="CENTER")
-                assert(header.rgb==cell.rgb and cell.rgb==P.UI.statColors[key])
+                assert(cell.rgb==P.UI.statColors[key])
+                assert(header.rgb==(compare and cell.rgb or P.UI.palette.sub:lower()))
             end
             metric(games,model.digits(e.games),"games")
             metric(wins,model.digits(e.wins),"wins")
@@ -627,9 +634,15 @@ local function checkReports()
     P.analytics.session()
     home()
     assert(not model.sessionStarted and model.session.n==0 and model.s.n==23)
-    labelFor("Field report")
-    assert(labelFor("Most killing blows").rgb==P.UI.statColors.killingBlows)
-    assert(labelFor("Most honor kills").rgb==P.UI.statColors.honorableKills)
+    assert(labelFor("Field report").font==32)
+    checkSideCard("Recent highlights")
+    for _,index in ipairs({5,1,2}) do
+        local best=model.context.highlights[index]
+        local name=labelFor("Most "..best.label:lower())
+        local value=labelFor(best.value,1180,130)
+        assert(name.rgb==P.UI.palette.sub:lower() and name.font==14)
+        assert(value.rgb==P.UI.statColors[best.key] and value.font==18)
+    end
     local recent=model.context.recent
     assert(recent.n==5 and recent.w==4 and recent.l==1 and recent.k==105)
     assert(recent.matches[5]==character.matches[19] and model.s.n==23)
@@ -639,7 +652,7 @@ local function checkReports()
     P.start=character.matches[17].ended
     P.analytics.session()
     P.refresh()
-    labelFor("Session highlights")
+    checkSideCard("Session highlights")
     assert(model.context.recent.n==7)
     P.start=start
     P.analytics.session()
@@ -701,6 +714,8 @@ local function checkStudio()
     local getZone,queues,prior=GetRealZoneText,P.queues,character.gearFilters
     click(570,474) -- Spotlight Arathi Basin
     assert(model.view.pick==2)
+    checkSideCard("Map activity")
+    assert(labelFor("Honor / hour",998).rgb==P.UI.palette.sub:lower())
     checkCardArt(506,false)
     click(505,285)
     assert(model.m==character.matches[22])
@@ -841,12 +856,17 @@ local function checkStudio()
     character.favorites={272694,18241}
     character.gearPrices={[272694]={honor=character.honor+725,marks=0}}
     P.refresh()
+    checkSideCard("Ready to buy")
+    assert(model.favoriteCost:find("|cff"..P.UI.statColors.honorGained,1,true))
+    assert(model.favoriteCost:find("|cff"..P.UI.statColors.marks,1,true))
+    assert(labelFor(model.favoriteNeed).rgb==P.UI.palette.timerGold:lower())
     assert(model.favoriteCost:find("^2 wishlisted") and labelFor(model.favoriteCost))
     assert(model.favoriteNeed:find("725 honor",1,true))
     assert(model.favoriteTip:find("Requires Rank 11",1,true))
     character.gearPrices[272694].honor=100
     P.refresh()
     assert(model.items[1].id==272694 and model.items[1].gain=="+7 ilvl")
+    assert(labelFor("100 honor",1045).rgb==P.UI.statColors.honorGained)
     logic.gain=getGain
     character.favorites,character.gearPrices=favorites,prices
     P.refresh()
@@ -862,6 +882,9 @@ local function checkStudio()
     assert(model.context.kind=="queue" and model.context.map.scene=="Basin")
     assert(labelFor("Weekly quests").width>=130)
     local waited,estimate=labelFor("00:44"),labelFor("04:46")
+    checkSideCard("Active queues")
+    assert(waited.rgb==P.UI.statColors.queue and estimate.rgb==P.UI.statColors.estimate)
+    assert(labelFor("INVITATION READY").rgb==P.UI.palette.mint:lower())
     for title,value in pairs({Waited=waited,Estimate=estimate}) do
         local header=labelFor(title)
         assert(value.x==header.x and value.width==header.width and header.align=="CENTER" and value.align==header.align)
@@ -889,6 +912,13 @@ local function checkStudio()
     P.view=3
     P.render()
     assert(model.context.kind=="result")
+    checkSideCard("Up next")
+    assert(labelFor("Victory",262,130).rgb==P.UI.statColors.wins)
+    P.summary=character.matches[21]
+    P.refresh()
+    assert(labelFor("Defeat",262,130).rgb==P.UI.statColors.losses)
+    P.summary=character.matches[23]
+    P.refresh()
     click(492,285)
     assert(P.summary.bookmarked)
     click(492,285)
@@ -1731,6 +1761,7 @@ local function checkStudioUI()
 end
 
 home()
+assert(labelFor("Ready for battle").rgb==P.UI.palette.mint:lower())
 explore()
 assert(model.s.n==0)
 checkCards(false)
