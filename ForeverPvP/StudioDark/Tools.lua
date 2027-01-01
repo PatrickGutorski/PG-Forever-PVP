@@ -257,7 +257,8 @@ function pages.world(c,v)
 end
 function pages.settings(c,v)
     U.toolbar(c)
-    c:label(236,84,800,34,"Choose a setting to change it. Right-click to cycle back.",15,"dim")
+    c:label(236,84,652,34,"Choose a setting to change it. Right-click to cycle back.",15,"dim")
+    button(c,904,84,192,"Replay tutorial",function() v.run("tutorial") end,false)
     button(c,1108,84,192,"Edit HUD",function() v.edit(v.group==2 and 2 or v.group==4 and 3 or 1) end,true)
     c:rect(468,150,1,548,"line")
     for i,g in ipairs(v.groups) do

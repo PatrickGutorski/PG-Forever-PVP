@@ -384,6 +384,22 @@ local function sampleRows(now,warned)
             {name="Bloodrage",class="WARRIOR",level=60,at=now,targeting=true}}
 end
 
+-- Use the same rows as the layout editor, without live targeting or ping macros.
+function W.drawPractice(ui,selected)
+    local now,w=time(),ui.panelWidth
+    local rows=sampleRows(now,now)
+    rows[1].selected=false
+    local y=enemyHeader(ui,w,#rows)
+    for _,e in ipairs(rows) do
+        if e.targeting then
+            e.selected=selected
+            ui:practice("threat",style.rowInset,y,w-2*style.rowInset,style.row,"Information ping on "..e.name)
+        end
+        y=y+row(ui,e,y,w,true,true)+style.gap
+    end
+    return y
+end
+
 local function prominentWarning(ui,alert,y,w,now)
     if alert and alert.warning and now-alert.warned<3 and P.cfg.prominent~=false then
         ui:card(style.rowInset,y+3,w-2*style.rowInset,style.row,"raised")

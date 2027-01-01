@@ -26,7 +26,7 @@ local steps={
         why="Stables is safe again. Clear replaces\nthe incoming warning in Battle Alerts.",
         action="Left-click Stables again, then press C\nor click Clear on the wheel.",
         mouse="Left-click Stables again, then click\nClear at the bottom of the wheel."},
-    {target="mute",title="Battle Alerts",
+    {target="mute",title="Battle Alerts",panel="Battle Alerts",
         why="The newest call appears at the top.\nMuting pings keeps all calls visible.",
         action="Click the bell beside Battle Alerts\nto mute pings.",
         after="The red X means pings are muted.\nClick the bell again to restore them."},
@@ -34,33 +34,75 @@ local steps={
         why="Compare team sizes, average PvP ranks\nand class counts for both factions.",
         action="Click the crossed swords in the top\nright corner of the Battle HUD.",
         after="Compare the two teams, then click\nthe X with the red border."},
+    {target="threat",title="Threat Tracker",panel="Threat Tracker",
+        why="The tracker shows nearby enemies.\nLook for the row marked Targets you.",
+        action="Left-click Bloodrage to select\nthe warrior targeting you.",
+        after="Outside combat, click your target\nagain to send an information ping."},
 }
 local complete={view=2,title="Ready for battle",
     why="Open the journal with the minimap\nhelmet or /fpvp. Use /fpvp edit to\narrange your HUD outside combat."}
 local width,height=766,450
-local index,unlock,followUp
+local index,unlock,followUp,returnToWindow
 local draw
-local function finish()
-    if not T.active or index~=#steps+1 then return end
+local function close()
+    if not T.active or (unlock and index~=#steps+1) then return end
     T.active=false
     T.frame:Hide()
     if unlock then
         P.db.tutorialStep=nil
         unlock()
         unlock=nil
+    elseif returnToWindow and not P.uiHidden and not P.layout.draft then
+        P.window:Show()
+        P.refresh()
     end
 end
-local function advance()
+-- A local preview replaces the footer briefly, leaving the next prompt
+-- and all wheel shortcuts visible. Reuse the same frame for rapid calls.
+local function animatePreview(f,elapsed)
+    f.age=f.age+elapsed
+    if f.age>=5 then
+        f:Hide()
+        T.footer:Show()
+        return
+    end
+    local entry=math.min(1,f.age/.2)
+    if f.age-elapsed<.2 then f:SetPoint("TOPLEFT",24-12*(1-entry)^2,-376) end
+    f:SetAlpha(math.min(entry,(5-f.age)/.4,1))
+    f.progress:SetWidth(math.max(1,278*(1-f.age/5)))
+end
+local function preview(message,ping)
+    local f=T.preview
+    local c=f.ui
+    c:begin()
+    c:card(0,0,302,68,"paper")
+    c:icon(ping and "ThreatTracker" or "Chat",12,5,14,"gold")
+    c:label(34,2,256,20,ping and "Practice ping" or "Instance chat preview",13,"gold")
+    local first,last=message:match("^(.-) %- (%d+:%d+ remaining)$")
+    if first then
+        U.fit(c,12,22,278,18,first,14,"text")
+        U.fit(c,12,40,278,18,last,14,"text")
+    else U.fit(c,12,22,278,34,message,16,"text") end
+    f.progress=c:rect(12,61,278,2,"gold")
+    c:finish()
+    T.footer:Hide()
+    f.age=0
+    animatePreview(f,0)
+    f:Show()
+end
+local function advance(message)
+    local ping=steps[index].target=="threat"
     followUp=false
     index=index+1
     if unlock then P.db.tutorialStep=index end
     draw()
+    if message then preview(message,ping) end
 end
 local function choose(i)
     local step=steps[index]
     if not T.active or not step or not step.choice or not T.wheel.menu:IsShown() then return end
     T.wheel.menu:Hide()
-    if i==step.choice then advance()
+    if i==step.choice then advance(T.wheel.message)
     else draw(i~=7) end
 end
 
@@ -110,13 +152,14 @@ end
 
 -- Read-only canvases ignore all live actions. Only the requested control
 -- gets a plain mouse button, positioned by the production renderer.
-local function practice(c,key,x,y,w,h)
+local function practice(c,key,x,y,w,h,message)
     local step=steps[index]
     if not step or step.target~=key then return end
     highlight(UI.hit(c,x,y,w,h,function(button)
         if button~="LeftButton" or not T.active or steps[index]~=step then return end
         if step.choice then
             local menu=T.wheel.menu
+            T.wheel.message=message
             menu:ClearAllPoints()
             menu:SetPoint("CENTER",c.frame,"TOPLEFT",x+w/2,-y-h/2)
             local keys=keyboardEnabled()
@@ -128,7 +171,7 @@ local function practice(c,key,x,y,w,h)
         elseif step.after and not followUp then
             followUp=true
             draw()
-        else advance() end
+        else advance(message) end
     end))
 end
 local function samplePanel(w,h)
@@ -174,6 +217,15 @@ local function scene(step)
     T.alerts:Hide()
     T.teams:Hide()
     if step.target=="teams" and followUp then return showTeams() end
+    local hud=T.hud.ui
+    hud.practiceChoice=step.choice
+    if step.target=="threat" then
+        hud:begin()
+        T.hud:SetSize(hud.panelWidth,P.world.drawPractice(hud,followUp))
+        hud:finish()
+        T.hud:Show()
+        return
+    end
     local m={map="Arathi Basin",duration=812,bars="1240 / 980",honorGained=380,layout={},events={}}
     O.preview(m)
     if step.target=="mute" then
@@ -190,7 +242,6 @@ local function scene(step)
         T.alerts:Show()
         return
     end
-    local hud=T.hud.ui
     hud:begin()
     T.hud:SetSize(hud.panelWidth,P.drawHUD(hud,m,step.view,m.layout))
     hud:finish()
@@ -249,7 +300,7 @@ draw=function(retry)
     U.fit(c,26,82,302,32,step.title,21,"text")
     lines(c,123,step.why,14,"sub")
     if step==complete then
-        highlight(U.button(c,26,206,298,unlock and "Unlock Forever PvP" or "Finish practice",finish,true,nil,42))
+        highlight(U.button(c,26,206,298,unlock and "Unlock Forever PvP" or "Finish practice",close,true,nil,42))
     else
         local action=followUp and step.after or step.action
         if step.choice then
@@ -262,10 +313,13 @@ draw=function(retry)
     U.rule(c,24,370,302)
     local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /fpvp tutorial."
     if index==1 then hint="Follow the red border to get started." end
-    lines(c,384,hint.."\nPractice calls never go to chat.",13,"dim")
-    c:label(374,18,282,26,step.target=="mute" and "Battle Alerts practice" or "Battle HUD practice",16,"text")
+    local footer=T.footer.ui
+    footer:begin()
+    lines(footer,8,hint.."\nPractice calls never go to chat.",13,"dim")
+    footer:finish()
+    c:label(374,18,282,26,(step.panel or "Battle HUD").." practice",16,"text")
     if not unlock then
-        U.icon(c,718,16,"Close",function() T.active=false; T.frame:Hide() end,"Close practice")
+        U.icon(c,718,16,"Close",close,"Close practice")
     end
     c:finish()
     scene(step)
@@ -296,6 +350,14 @@ local function setup()
     f:SetScript("OnDragStart",function(self) self:StartMoving() end)
     f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
     f.ui=UI.canvas(f)
+    T.footer=CreateFrame("Frame",nil,f)
+    T.footer:SetSize(350,68)
+    T.footer:SetPoint("TOPLEFT",0,-376)
+    T.footer.ui=UI.canvas(T.footer)
+    T.preview=CreateFrame("Frame",nil,f)
+    T.preview:SetSize(302,68)
+    T.preview.ui=UI.canvas(T.preview)
+    T.preview:SetScript("OnUpdate",animatePreview)
     T.hud=samplePanel(368)
     T.alerts=samplePanel(368)
     T.teams=samplePanel(P.studio.compactWidth,P.studio.compactHeight)
@@ -319,10 +381,14 @@ local function setup()
 end
 function T.start(startAddon)
     if not T.frame then setup() end
+    returnToWindow=not startAddon and P.window:IsShown()
+    if returnToWindow then P.window:Hide() end
     T.active,unlock,followUp=true,startAddon,false
     index=P.db.tutorialStep or 1
     if not steps[index] and index~=#steps+1 then index=1 end
     T.wheel.menu:Hide()
+    T.preview:Hide()
+    T.footer:Show()
     draw()
     T.focus()
 end

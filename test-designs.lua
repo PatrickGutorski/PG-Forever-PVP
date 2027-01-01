@@ -1672,6 +1672,17 @@ local function checkStudioUI()
     for i=1,8 do
         model.settings(i)
         assert(model.group==i and #model.options>0)
+        local replay=labelFor("Replay tutorial")
+        assert(replay.x+replay.width<labelFor("Edit HUD").x)
+        if i==2 then
+            click(replay.x+replay.width/2,-replay.y+17)
+            local tutorial=P.tutorial
+            assert(tutorial.active and tutorial.frame:IsShown() and not P.window:IsShown())
+            assert(not P.db.tutorialStep and not P.layout.draft)
+            local close=tutorial.frame.ui.pools.hits[1]
+            close.scripts.OnClick(close,"LeftButton")
+            assert(not tutorial.active and P.window:IsShown() and model.page=="settings" and model.group==i)
+        end
         if i==1 then
             local option=model.options[1]
             local h=hitAt(500,168)

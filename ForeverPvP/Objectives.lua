@@ -1278,6 +1278,9 @@ local function callText(node,count,attack)
     if attack then return "Attack "..name..(count and " - "..count.." defender"..(count==1 and "" or "s") or "") end
     return name..(count and " - "..count.." incoming" or " clear")
 end
+local function wheelCall(node,i,attack)
+    return callText(node,i<6 and (i==5 and "5+" or i) or nil,attack)
+end
 local function modeIcon(enemy)
     return enemy and "Battle" or "Gear", enemy and "gold" or "mint"
 end
@@ -1369,7 +1372,7 @@ local function secureCall(m,node,x,y,w,h,rowLeft)
         wheel.title:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",#name>6 and 10 or #name>3 and 13 or 18,"")
         wheel.title:SetText(name)
         for i=1,6 do
-            local text=wsg and routeCall(enemy,outbound,i) or callText(node,i<6 and (i==5 and "5+" or i) or nil,attack)
+            local text=wsg and routeCall(enemy,outbound,i) or wheelCall(node,i,attack)
             local choice=wheel.choices[i]
             local label=choice.caption
             label:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",wsg and 11 or i==6 and 12 or 19,"")
@@ -1440,7 +1443,9 @@ local function callButton(c,m,node,x,y,w,rowLeft)
         local asset,tint=modeIcon(enemyHeld(m,node))
         c:icon(asset,x+(w-14)/2,y+(h-14)/2,14,tint)
     end
-    if c.practice then c:practice(node.name,rowLeft,y,x+w-rowLeft,h) end
+    if c.practice and c.practiceChoice then
+        c:practice(node.name,rowLeft,y,x+w-rowLeft,h,wheelCall(node,c.practiceChoice,enemyHeld(m,node)))
+    end
     if c.readOnly then return end
     secureCall(m,node,x,y,w,h,rowLeft)
     x,w=rowLeft,x+w-rowLeft
@@ -1560,6 +1565,11 @@ local function reportHit(c,m,x,y,w,h,build,tip,reportKey)
     b:Show()
     return true,b
 end
+local function timerReport(n,remaining)
+    if n.state=="Resetting" then return n.name.." - "..respawnText(n,remaining).." (estimated)" end
+    local side=n.state=="Contested" and n.side and (" by "..n.side) or ""
+    return n.name.." "..n.state:lower()..side.." - "..clock(remaining).." remaining"
+end
 local function objectiveHit(c,m,n,x,y,width,tip,height)
     local active=n.ends and n.ends>time() and not m.ended and not m.result
     if c.readOnly then return active end
@@ -1572,9 +1582,7 @@ local function objectiveHit(c,m,n,x,y,width,tip,height)
         if n.state~=state or not n.ends then return end
         local remaining=n.ends-time()
         if remaining<=0 then return end
-        if state=="Resetting" then return n.name.." - "..respawnText(n,remaining).." (estimated)" end
-        local side=state=="Contested" and n.side and (" by "..n.side) or ""
-        return n.name.." "..state:lower()..side.." - "..clock(remaining).." remaining"
+        return timerReport(n,remaining)
     end,state=="Resetting" and "Click to announce estimated flag respawn in instance chat" or "Click to announce timer in instance chat",n)
 end
 
@@ -1585,7 +1593,7 @@ local timeTextWidth=timerWidth-18
 local function rowTimer(c,m,n,x,y,width,right)
     if not n.ends or n.ends<=time() or m.ended or m.result then return end
     local bubble=right-(n.state=="Resetting" and respawnWidth or timerWidth)
-    if c.practice then c:practice("timer",bubble,y,19,21) end
+    if c.practice then c:practice("timer",bubble,y,19,21,timerReport(n,n.ends-time())) end
     local show,b=objectiveHit(c,m,n,bubble,y,19,nil,21)
     if b then
         b.reportGlow:ClearAllPoints()
@@ -1877,7 +1885,7 @@ local function estimate(c,m,scene,y,a,b,compact,scoreOnly)
     c:hudLabel(40,y+3,start-42,style.row,title,style.body,"sub")
     c:hudLabel(start,y+3,c.panelWidth-(canReport and 41 or 20)-start,style.row,text,style.value,tint,"RIGHT")
     if canReport then reportIcon(c,m,c.panelWidth-33,y+3+math.floor((style.row-13)/2)) end
-    if canReport and c.practice then c:practice("estimate",panelInset,y+3,innerWidth,style.row) end
+    if canReport and c.practice then c:practice("estimate",panelInset,y+3,innerWidth,style.row,O.estimateReport(m)) end
     local share=canReport and not c.readOnly and O.estimateReport or nil
     local tip=share and "Click to announce estimate in instance chat|n"..reason
         or reason or "A forecast needs both scores and enough information about the battle."

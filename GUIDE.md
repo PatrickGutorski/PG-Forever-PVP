@@ -20,17 +20,19 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 ## First login
 
-On a fresh install, complete eight steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.
+On a fresh install, complete nine steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.
 
 Left-click **Stables** to open the callout wheel. Press **3** or click **3** to warn your team about three incoming enemies. Open the wheel again and press **C** or click **Clear**. The shortcuts work only while the wheel is open. If **Settings → Battle Alerts → Mouse-only wheel** is on, click the segments instead.
 
 **Battle Alerts** appears on its own in step seven. Click the bell to mute pings, then click it again to restore them. The calls stay visible while muted.
 
-In step eight, click the crossed swords in the HUD header to open **Team composition**. Compare player counts, average ranks and classes, then close the sample window using the X with the red border. Select **Unlock Forever PvP** to start using the addon immediately.
+In step eight, click the crossed swords in the HUD header to open **Team composition**. Compare player counts, average ranks and classes, then close the sample window using the X with the red border.
 
-Practice sends no chat, records no match and leaves your settings alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
+In step nine, **Threat Tracker** shows three nearby enemies. Left-click **Bloodrage**, the warrior marked **Targets you**. Click the selected row again to practice an out-of-combat information ping. Select **Unlock Forever PvP** to start using the addon immediately.
 
-Accounts with existing saved data can continue using the addon after an update. Use `/fpvp tutorial` to replay the lesson at any time outside the HUD editor.
+After a forecast, timer report, callout or ping, a five-second preview appears below the instructions. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
+
+Accounts with existing saved data can continue using the addon after an update. Select **Replay tutorial** beside **Edit HUD** on any Settings page, or type `/fpvp tutorial`. Closing or finishing a replay from Settings returns you to the same page.
 
 ## Studio
 
