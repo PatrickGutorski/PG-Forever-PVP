@@ -154,6 +154,7 @@ do
     local registered={}
     function widget:RegisterEvent(name) registered[name]=true end
     event("PLAYER_LOGIN")
+    assert(not P.start and not P.earned and not P.earnedRP and P.d.honor==points)
     assert(P.cfg.design==nil and P.window.width==P.studio.width)
     widget.RegisterEvent=nil
     assert(registered.NAME_PLATE_UNIT_ADDED and registered.CHAT_MSG_PING)
@@ -483,6 +484,13 @@ do
     now=now+5
     event("UPDATE_BATTLEFIELD_STATUS")
     assert(P.queues[1].wait==75 and P.queues[2].wait==10)
+    -- Accepting an invite or earning currency in the world does not start the session.
+    points=points+10
+    event("CURRENCY_DISPLAY_UPDATE")
+    P.refresh()
+    assert(P.d.honor==points and not P.start and not P.earned and not P.earnedRP)
+    assert(not P.model.sessionStarted and not P.model.sessionHonorHour and not P.model.sessionRPHour)
+    assert(P.analytics.summary(1).n==0)
     GetBattlefieldStatus,GetBattlefieldTimeWaited=nil,nil
     event("UPDATE_BATTLEFIELD_STATUS")
 end
@@ -513,6 +521,8 @@ bg=true
 P.minimap:Hide()
 event("PLAYER_ENTERING_WORLD")
 assert(P.minimap:IsShown())
+assert(P.start==now and P.d.live.gainSession==now and P.d.live.startHonor==points)
+assert(P.earned==0 and P.earnedRP==0)
 assert(P.d.live.markers[1].state=="Horde" and P.d.live.alliance==1)
 assert(P.view==2 and P.d.live.damageDone==nil)
 event("PLAYER_DEAD")
@@ -527,8 +537,10 @@ do
     assert(P.d.live.repGained==100 and shown("+100 rep"))
     checkReputationStrip("3,000",54)
 end
-points=34
+points=points+19
 event("CURRENCY_DISPLAY_UPDATE")
+P.refresh()
+assert(P.model.sessionStarted and P.model.sessionHonorHour==570)
 event("CHAT_MSG_BG_SYSTEM_ALLIANCE","Flag returned")
 row.honorGained=19
 event("PVP_MATCH_COMPLETE",1,120)
@@ -588,6 +600,7 @@ bg=false; P.tick()
 now=now+50; bg=true; P.tick()
 -- Both scoreboard APIs still return 19 from the previous match.
 assert(P.matchHonor(P.d.live)==0 and P.earned==19)
+assert(P.start==m.at and P.analytics.summary(1).n==1)
 assert(not P.d.live.startRep and not P.d.live.repGained)
 C_Reputation=nil
 row.honorGained=0

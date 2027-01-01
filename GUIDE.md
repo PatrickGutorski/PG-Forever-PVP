@@ -88,7 +88,9 @@ A purple ability icon and countdown show stealth warnings for 15 seconds. A ques
 
 ## Session panel
 
-Gold shows honor gained and mint shows rank points gained. Each hourly rate uses elapsed session time, including queues and idle time. Spending honor does not reduce the session gain. The rank point estimate uses the larger of measured progress and positive rank currency changes to avoid counting the same reward twice. A dash means no reading yet. Hover over the rank bar for points remaining. When the client reports a positive weekly cap and a readable weekly total, the journal header shows earned RP against that cap. Hover the rank bar in the journal or idle HUD for the remaining allowance. Offline profiles show the last saved week.
+Your session starts automatically when you enter your first battleground. Time in the initial queue and any Honor or RP gained before entry are excluded. Later battlegrounds, queues and idle time count toward the same session. Use **Settings → Tools → New session** or `/fpvp session` to start a fresh session immediately.
+
+Gold shows honor gained and mint shows rank points gained. Each hourly rate uses elapsed session time. Spending honor does not reduce the session gain. The rank point estimate uses the larger of measured progress and positive rank currency changes to avoid counting the same reward twice. A dash means no reading yet. Hover over the rank bar for points remaining. When the client reports a positive weekly cap and a readable weekly total, the journal header shows earned RP against that cap. Hover the rank bar in the journal or idle HUD for the remaining allowance. Offline profiles show the last saved week.
 
 ## Controls
 
@@ -203,11 +205,11 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /fpvp testalert | Preview a local battle alert without sending chat |
 | /fpvp debug | Open Settings → Tools for diagnostics |
 
-In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. Session resets on login or UI reload and includes idle time.
+In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. After login or a UI reload, **Session** stays empty until you enter a battleground. Reloading inside a battleground starts a session immediately.
 
 ## Coverage
 
-The session HUD uses positive honor changes since login. Map efficiency uses recorded rewards and personal battle time. CSV exports include personal seconds, late joins, reputation, honor source and observed honor alongside the original columns. Unknown or partial results don't count as losses. Dashes mean unavailable. Gear snapshots contain equipped item IDs. The rank list follows Blizzard's published progression overview (https://worldofwarcraft.blizzard.com/en-us/news/24303316). Verify prices and requirements in the client.
+The session HUD uses positive honor changes since the session began. Map efficiency uses recorded rewards and personal battle time. CSV exports include personal seconds, late joins, reputation, honor source and observed honor alongside the original columns. Unknown or partial results don't count as losses. Dashes mean unavailable. Gear snapshots contain equipped item IDs. The rank list follows Blizzard's published progression overview (https://worldofwarcraft.blizzard.com/en-us/news/24303316). Verify prices and requirements in the client.
 
 The client controls access to scores, player names, widgets, currencies and system announcements. The addon doesn't use unrestricted combat log access. No whisper or group chat is stored. Names and game announcements remain local. The scoreboard keeps the most recent 100 match rosters, with up to 2,000 matches and 5,000 balance changes per character in account SavedVariables ForeverPvPDB. Back up ForeverPvP.lua after exiting WoW before clearing data. Match export excludes rosters.
 

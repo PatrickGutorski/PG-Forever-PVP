@@ -118,6 +118,7 @@ local function gainStrip(c,y,honor,rp,elapsed,battle,timer,tint,result)
     local height=battle and stripHeight or sessionHeight
     local iconY=y+(height-14)/2
     local hint=battle and " gained in this battle. Hourly rate uses your time in this match."
+        or not P.start and " • Session starts when you enter a battleground."
         or " gained this session. Hourly rate includes queues and idle time."
     local divider=c.panelWidth/2
     local function metric(x,right,icon,title,gain,tint)
@@ -619,7 +620,7 @@ local function drawHUD(c,m,mode,cfg)
     else c:label(34,0,c.panelWidth-110,style.header,title,style.title) end
     if not m then
         if not idle then c:label(style.inset,style.header,210,style.strip,"Rank "..val(P.rank).."     "..UI.statText("honorGained",digits(d.honor)).." honor",style.body,"mint") end
-        gainStrip(c,headerHeight-sessionHeight,P.earned,P.earnedRP,time()-P.start,false)
+        gainStrip(c,headerHeight-sessionHeight,P.earned,P.earnedRP,P.start and time()-P.start,false)
     end
     local function tool(x,icon,fn,tip)
         local top,size=(style.header-22)/2,22
@@ -1200,7 +1201,7 @@ function G.snapshot()
     end
     return {
         name=displayName(d,profileKey or P.key),characters=characters,d=d,offline=not not profile,
-        session=not profile and A.summary(1) or nil,
+        session=not profile and A.summary(1) or nil,sessionStarted=elapsed~=nil,
         sessionHonorHour=hourly(P.earned,elapsed),sessionRPHour=hourly(P.earnedRP,elapsed),
         filterMenu=G.filterMenu,
         period=period,periods=periods,setPeriod=function(i) period=i; I.periodChanged() end,

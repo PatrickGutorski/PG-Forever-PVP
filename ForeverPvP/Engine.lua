@@ -95,7 +95,7 @@ local function wallet()
             if type(limit)=="number" and limit>0 then P.honorCap=limit end
         end
         if now then
-            addBalance(key,now)
+            if P.start then addBalance(key,now) end
             d[key]=now
         end
     end
@@ -103,7 +103,7 @@ local function wallet()
     P.rank=field(rank,"renownLevel") or field(currency(3473),"quantity")
     P.step=field(rank,"renownReputationEarned")
     P.threshold=field(rank,"renownLevelThreshold")
-    rankGain()
+    if P.start then rankGain() end
 end
 
 function P.startSession()
@@ -644,6 +644,8 @@ local function sync()
         end
         return
     end
+    -- Start before capturing entry balances, including when reloading inside a battle.
+    if not P.start then P.startSession() end
     if not d.live then begin(map,id) end
     local m=d.live
     trackReputation(m)
@@ -746,7 +748,6 @@ local function login()
     P.d.classToken=select(2,read(UnitClass,"player"))
     P.d.race=select(2,read(UnitRace,"player"))
     P.d.sex=read(UnitSex,"player")
-    P.startSession()
     local last=P.d.matches[#P.d.matches]
     if last and last.result~="Partial" and time()-last.ended<120 and read(GetBattlefieldWinner) then P.completed=last end
     P.view=P.d.live and P.layout.viewFor(P.d.live.map) or 3

@@ -6,7 +6,7 @@ P.analytics=A
 local summaries={}
 local windows={[3]=604800,[4]=2592000}
 local function bounds(period,now)
-    if period==1 then return P.start end
+    if period==1 then return P.start or math.huge end
     if period==2 then
         local d=date("*t",now)
         d.hour,d.min,d.sec,d.isdst=0,0,0,nil

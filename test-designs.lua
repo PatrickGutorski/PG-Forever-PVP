@@ -614,9 +614,10 @@ local function checkMatchRow()
 end
 local function checkReports()
     local start=P.start
-    P.start=time()+1
+    P.start=nil
     P.analytics.session()
     home()
+    assert(not model.sessionStarted and model.session.n==0 and model.s.n==23)
     labelFor("Field report")
     assert(labelFor("Most killing blows").rgb==P.UI.statColors.killingBlows)
     assert(labelFor("Most honor kills").rgb==P.UI.statColors.honorableKills)
@@ -1639,6 +1640,8 @@ home()
 explore()
 assert(model.s.n==0)
 checkCards(false)
+-- The fixture injects matches directly without the usual battleground entry event.
+P.startSession()
 fixture()
 checkStudioUI()
 cmd("gear")

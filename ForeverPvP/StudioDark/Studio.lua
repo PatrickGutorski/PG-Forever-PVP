@@ -332,6 +332,7 @@ end
 
 local function sessionRates(c,v)
     local tip=v.offline and "Live session rates are unavailable for offline characters."
+        or not v.sessionStarted and "Session starts when you enter a battleground."
         or "Current session • Honor and rank points per hour|nIncludes queue and idle time. Independent of the selected period."
     local function rate(x,w,value,unit,tint)
         local text=value and v.digits(value)..unit or "—"
