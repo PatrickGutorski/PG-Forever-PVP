@@ -291,7 +291,7 @@ end
 function U.save(c,v,x,y,m)
     if m.bookmarked then c:art("Tile",x,y,30,30,"active",-2); c:icon("Check",x+8,y+8,14,"accent")
     else art(c,"Bookmark",x+8,y+7,15,16,"dim",1) end
-    local tip=v.page~="home" and (m.bookmarked and "Remove bookmark" or "Bookmark match")
+    local tip=v.page=="match" and (m.bookmarked and "Remove bookmark" or "Bookmark match")
     c:hit(x,y,30,30,function() v.toggleBookmark(m) end,tip)
 end
 function U.map(v,m)

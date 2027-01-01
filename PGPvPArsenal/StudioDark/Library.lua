@@ -1,5 +1,4 @@
 local _,P=...
-local T=P.UI.tooltip
 local D=P.studio
 local U,pages=D.ui,D.pages
 local mid,right,icon,button,tabs=U.mid,U.right,U.icon,U.button,U.tabs
@@ -17,11 +16,6 @@ local function code(v,m)
         for i,k in ipairs(v.s.matches) do ids[k]=(prefix[k.map] or "BG").."-"..(v.matchCount+1-i) end
     end
     return ids[m] or "—"
-end
-local function hint(v,m)
-    return m.map.."  •  "..code(v,m).."|n"..v.stamp(m.ended)
-        .."|n"..T.field("Queue",v.clock(m.wait),"queue").."|n"..T.field("Duration",v.clock(m.duration),"duration")
-        ..T.action("Open battle report")
 end
 local statTips={
     killingBlows="Killing blows (KB)|nEnemy players you dealt the last hit to.",
@@ -82,7 +76,7 @@ function U.row(c,v,y,m,open)
         end
     end
     if m then
-        c:hit(236,y,1024,h,open,library and hint(v,m) or nil)
+        c:hit(236,y,1024,h,open)
         save(c,v,1267,y+6,m)
     end
 end

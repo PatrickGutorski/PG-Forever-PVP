@@ -709,9 +709,9 @@ local function checkMatchRow()
     local pools=P.window.ui.pools
     local library=model.page=="history"
     local match=hitAt(300,10-row.y)
-    assert(rawget(match,"action") and (rawget(match,"tip")~=nil)==library)
+    assert(rawget(match,"action") and not rawget(match,"tip"))
     local bookmark=hitAt(1280,16-row.y)
-    assert(rawget(bookmark,"action") and (not not bookmark.tip)==library)
+    assert(rawget(bookmark,"action") and not bookmark.tip)
     local resultX=library and 576 or 469
     local result=labelFor("Victory",resultX,-row.y)
     assert(result.x==resultX+4 and result.y==row.y-9 and row.x+row.width<resultX)
