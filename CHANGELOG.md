@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.132
 
-- The Rewards and Wishlist dropdown shows class icons and matching specialization icons. The class stays highlighted while you move into its submenu.
+- Rewards and Wishlist now show WoW class and specialization icons. The selected class icon stays visible when the dropdown is closed.
+- Specialization submenus have a straight left edge and roomier rows. The class stays highlighted as you move into its submenu, and moving diagonally is less likely to switch classes.
+- The Ranks filter now uses the dashboard trophy icon. Selected ranks have mint trophies and checkmarks.
 
 ## 0.3.131
 
