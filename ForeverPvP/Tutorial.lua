@@ -20,10 +20,12 @@ local steps={
         action="Click the chat bubble beside the\nLumber Mill timer."},
     {view=2,target="Stables",choice=3,title="Call for help",
         why="Three enemies are heading for Stables.\nWarn your team with the callout wheel.",
-        action="Left-click Stables, then click 3\nat the top of the wheel."},
+        action="Left-click Stables, then press 3\nor click 3 at the top of the wheel.",
+        mouse="Left-click Stables, then click 3\nat the top of the wheel."},
     {view=2,target="Stables",choice=6,title="Give the all clear",
         why="Stables is safe again. Clear replaces\nthe incoming warning in Battle Alerts.",
-        action="Left-click Stables again, then click\nClear at the bottom of the wheel."},
+        action="Left-click Stables again, then press C\nor click Clear on the wheel.",
+        mouse="Left-click Stables again, then click\nClear at the bottom of the wheel."},
     {target="mute",title="Battle Alerts",
         why="The newest call appears at the top.\nMuting pings keeps all calls visible.",
         action="Click the bell beside Battle Alerts\nto mute pings.",
@@ -60,6 +62,24 @@ local function choose(i)
     T.wheel.menu:Hide()
     if i==step.choice then advance()
     else draw(i~=7) end
+end
+
+-- Practice never changes bindings. Only the visible wheel consumes an
+-- unmodified shortcut, and it uses the same validation as a mouse click.
+local wheelKeys={"1","2","3","4","5","C"}
+local function keyboardEnabled()
+    return not P.cfg.wheelMouseOnly and type(T.wheel.menu.SetPropagateKeyboardInput)=="function"
+end
+local function wheelKey(menu,key)
+    if not T.active or not menu:IsShown() or not T.frame:IsShown() or P.read(InCombatLockdown) then return end
+    local choice
+    if keyboardEnabled() and not P.read(IsModifierKeyDown) and not P.read(GetCurrentKeyBoardFocus) then
+        for i,k in ipairs(wheelKeys) do
+            if key==k then choice=i; break end
+        end
+    end
+    menu:SetPropagateKeyboardInput(not choice)
+    if choice then choose(choice) end
 end
 
 -- Anchor a single border to the active button, including wheel choices
@@ -99,6 +119,10 @@ local function practice(c,key,x,y,w,h)
             local menu=T.wheel.menu
             menu:ClearAllPoints()
             menu:SetPoint("CENTER",c.frame,"TOPLEFT",x+w/2,-y-h/2)
+            local keys=keyboardEnabled()
+            menu:EnableKeyboard(keys)
+            if keys then menu:SetPropagateKeyboardInput(true) end
+            T.wheel.choices[6].shortcut:SetText(keys and "C" or "")
             menu:Show()
             highlight(T.wheel.choices[step.choice])
         elseif step.after and not followUp then
@@ -178,6 +202,21 @@ local function lines(c,y,text,size,tint)
         y=y+21
     end
 end
+local function shortcuts(c,step)
+    if P.cfg.wheelMouseOnly then
+        lines(c,296,"Mouse-only wheel is on. Turn it off in\nBattle Alerts to use 1–5 and C.",13,"sub")
+        return
+    end
+    local title=keyboardEnabled() and "Keyboard shortcuts while the wheel is open" or "Keyboard shortcuts for the live wheel"
+    U.fit(c,26,280,300,20,title,13,"sub")
+    for i,key in ipairs(wheelKeys) do
+        local x=26+(i-1)*51
+        local selected=step.choice==i
+        c:card(x,305,44,28,selected and "gold" or "track")
+        c:label(x,305,44,28,key,15,selected and "dark" or "text","CENTER")
+    end
+    lines(c,338,"1–5 for enemy counts   •   C for Clear",13,"sub")
+end
 draw=function(retry)
     local step=steps[index] or complete
     local c=T.frame.ui
@@ -199,7 +238,12 @@ draw=function(retry)
     else
         c:card(16,190,318,64,"raised")
         c:rect(16,198,3,48,"mint",1)
-        lines(c,201,followUp and step.after or step.action,15,"mint")
+        local action=followUp and step.after or step.action
+        if step.choice then
+            if not keyboardEnabled() then action=step.mouse end
+            shortcuts(c,step)
+        end
+        lines(c,201,action,15,"mint")
     end
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
     U.rule(c,24,370,302)
@@ -245,8 +289,8 @@ local function setup()
     T.outline=makeOutline()
     T.wheel=O.practiceWheel(T.hud)
     T.wheel.title:SetText("ST")
+    if T.wheel.menu.SetPropagateKeyboardInput then T.wheel.menu:SetScript("OnKeyDown",wheelKey) end
     for i,b in ipairs(T.wheel.choices) do
-        if i<7 then b.shortcut:SetText("") end
         b:RegisterForClicks("LeftButtonUp")
         b:SetScript("OnClick",function() choose(i) end)
     end

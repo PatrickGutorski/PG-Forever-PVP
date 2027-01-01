@@ -38,6 +38,16 @@ local function label(f,value)
         if l:IsShown() and l.text==value then return true end
     end
 end
+local function watchKeys()
+    local menu=T.wheel.menu
+    function menu:EnableKeyboard(value) self.keyboard=value end
+    function menu:SetPropagateKeyboardInput(value) self.propagate=value end
+    return function(key)
+        menu.propagate=nil
+        menu.scripts.OnKeyDown(menu,key)
+        return rawget(menu,"propagate")
+    end
+end
 local function wheel(i)
     click(T.hud)
     assert(T.wheel.menu:IsShown())
@@ -75,11 +85,29 @@ assert(not T.frame:IsShown() and db.tutorialStep==5 and tickers==0)
 combat=false
 T.frame.scripts.OnEvent(T.frame,"PLAYER_REGEN_ENABLED")
 locked(5)
+local press=watchKeys()
+local menu=T.wheel.menu
+assert(label(T.frame,"Left-click Stables, then press 3"))
+assert(press("3")==nil) -- Closed wheel
+click(T.hud)
+assert(menu.keyboard and menu.propagate and T.wheel.choices[6].shortcut.text=="C")
+assert(press("W") and menu:IsShown())
+env.IsModifierKeyDown=function() return true end
+assert(press("3") and menu:IsShown())
+env.IsModifierKeyDown=nil
+env.GetCurrentKeyBoardFocus=function() return {} end
+assert(press("3") and menu:IsShown())
+env.GetCurrentKeyBoardFocus=nil
+assert(press("4")==false and not menu:IsShown())
+locked(5)
+click(T.hud)
+assert(press("3")==false and not menu:IsShown())
+locked(6)
+assert(label(T.frame,"Left-click Stables again, then press C"))
 wheel(3)
 locked(6)
-wheel(3)
-locked(6)
-wheel(6)
+click(T.hud)
+assert(press("C")==false and not menu:IsShown())
 locked(7)
 assert(label(T.alerts,"Clear") and label(T.alerts,"2 Incoming"))
 assert(not T.alerts.ui.practiceMuted)
@@ -118,3 +146,16 @@ env.SlashCmdList.FOREVERPVPCONTROL("tutorial")
 assert(T.active and not db.tutorialStep)
 click(T.frame)
 assert(not T.active and not db.tutorialStep and tickers==1)
+-- A mouse-only replay keeps the shortcut keys available to the game.
+P.cfg.wheelMouseOnly=true
+env.SlashCmdList.FOREVERPVPCONTROL("tutorial")
+press=watchKeys()
+for i=1,4 do click(T.hud) end
+assert(label(T.frame,"Left-click Stables, then click 3"))
+click(T.hud)
+assert(T.wheel.menu.keyboard==false and T.wheel.choices[6].shortcut.text=="")
+assert(press("3") and T.wheel.menu:IsShown())
+T.wheel.choices[3].scripts.OnClick()
+assert(label(T.frame,"Left-click Stables again, then click"))
+wheel(6)
+assert(T.alerts:IsShown() and P.cfg.wheelMouseOnly)

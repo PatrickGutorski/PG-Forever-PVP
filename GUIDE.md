@@ -20,7 +20,9 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 ## First login
 
-On a fresh install, complete eight steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer. Left-click Stables and choose **3** to warn your team, then open the wheel again and choose **Clear**.
+On a fresh install, complete eight steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.
+
+Left-click **Stables** to open the callout wheel. Press **3** or click **3** to warn your team about three incoming enemies. Open the wheel again and press **C** or click **Clear**. The shortcuts work only while the wheel is open. If **Settings → Battle Alerts → Mouse-only wheel** is on, click the segments instead.
 
 **Battle Alerts** appears on its own in step seven. Click the bell to mute pings, then click it again to restore them. The calls stay visible while muted.
 
