@@ -1466,7 +1466,7 @@ function G.diagnostics()
         out[#out+1]="Unavailable game events"
         for _,name in ipairs(P.unavailable) do out[#out+1]=name end
     end
-    copyReport("PvP Arsenal 0.3.129  •  Performance per minute, newest first",out)
+    copyReport("PvP Arsenal 0.3.130  •  Performance per minute, newest first",out)
 end
 SLASH_FOREVERPVPCONTROL1="/pvpa"
 SlashCmdList.FOREVERPVPCONTROL=function(input)

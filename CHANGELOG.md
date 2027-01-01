@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.130
 
 - Copy the last 10 blocked or forbidden action reports with `/pvpa blocked` or **Settings → Tools → Blocked actions**. Reports include recent activity and available Lua stack locations.
 - Fixed Team composition overlapping the dashboard when opened through **Roster** or a class row.
