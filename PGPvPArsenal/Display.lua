@@ -1464,8 +1464,7 @@ function G.diagnostics()
     end
     copyReport("PvP Arsenal 0.3.127  •  Performance per minute, newest first",out)
 end
-SLASH_FOREVERPVPCONTROL1="/pvparsenal"
-SLASH_FOREVERPVPCONTROL2="/fpvp"
+SLASH_FOREVERPVPCONTROL1="/pvpa"
 SlashCmdList.FOREVERPVPCONTROL=function(input)
     local cmd=input:match("^(%S*)")
     if P.tutorial.active then return P.tutorial.focus() end
@@ -1502,6 +1501,6 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     elseif cmd=="settings" then show("settings")
     elseif cmd=="export" then export()
     elseif cmd=="gear" then show("gear")
-    else print("/pvparsenal  •  tutorial, hud, settings, debug, testalert, threats, edit, live, session, gear, export") end
+    else print(SLASH_FOREVERPVPCONTROL1.."  •  tutorial, hud, minimap, settings, debug, testalert, threats, edit, live, session, gear, export") end
     P.render()
 end

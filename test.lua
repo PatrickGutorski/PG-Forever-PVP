@@ -201,7 +201,7 @@ assert(P.duel==now)
 event("DUEL_FINISHED")
 assert(not P.duel and P.d.log==nil)
 assert(P.d.displayName=="Player Example" and P.key=="Player-Realm")
-assert(SLASH_FOREVERPVPCONTROL1=="/pvparsenal" and SLASH_FOREVERPVPCONTROL2=="/fpvp")
+assert(SLASH_FOREVERPVPCONTROL1=="/pvpa" and SLASH_FOREVERPVPCONTROL2==nil)
 local cmd=SlashCmdList.FOREVERPVPCONTROL
 function P.checkPanelIcon(frame,index)
     if index~=1 then
@@ -2530,7 +2530,13 @@ CreateFrame=function(kind,name,parent,template)
     return f
 end
 P.d.live=nil
-cmd("test ab")
+do
+    local output,previous=nil,print
+    print=function(line) output=line end
+    cmd("test ab")
+    print=previous
+    assert(output:match("^/pvpa%s") and output:find("minimap",1,true))
+end
 assert(not P.d.live and not P.preview and not P.layout.draft and #choices==0)
 cmd("edit")
 assert(P.layout.frames[1]:IsShown() and #choices==0 and not P.hud:IsShown())

@@ -10,7 +10,7 @@ If your previous folder was `PGForeverPVP` or `ForeverPvP`, [copy your saved dat
 2. Copy the **PGPvPArsenal** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
 3. Check that the addon manifest is at `Interface/AddOns/PGPvPArsenal/PGPvPArsenal.toc`. Avoid an extra nested project or `PGPvPArsenal` folder.
 4. Start or restart the client. At character selection, open **AddOns** and enable **PvP Arsenal**.
-5. Log in and complete the HUD tutorial on a fresh install. Click the helmet minimap icon to open the journal. If the icon is hidden, enter `/pvparsenal minimap` to restore it.
+5. Log in and complete the HUD tutorial on a fresh install. Click the helmet minimap icon to open the journal. If the icon is hidden, enter `/pvpa minimap` to restore it.
 
 Keep all files inside the addon folder, including `Media` and `StudioDark`. For later updates, replace `PGPvPArsenal` with the latest folder and keep your client's **WTF** folder. See [installation help](INSTALL.md) and the [changelog](CHANGELOG.md).
 
@@ -30,13 +30,13 @@ In step ten, the small Battle HUD replaces the tracker and target card. Left-cli
 
 Choose **Unlock PvP Arsenal** to start playing or **Edit HUD** to unlock the addon and arrange your panels right away. On first completion the Battle HUD is centered, with Battle Alerts attached below and Threat Tracker above. Each panel keeps its area visibility rules. Replaying the tutorial preserves your saved layout.
 
-Forecasts, timer reports, callouts and pings appear for up to five seconds at the bottom of the right practice panel. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/pvparsenal` to bring it back to the center of the screen.
+Forecasts, timer reports, callouts and pings appear for up to five seconds at the bottom of the right practice panel. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/pvpa` to bring it back to the center of the screen.
 
-Accounts with existing saved data can continue using the addon after an update. Select **Replay tutorial** beside **Edit HUD** on any Settings page, or type `/pvparsenal tutorial`. Closing or finishing a replay from Settings returns you to the same page.
+Accounts with existing saved data can continue using the addon after an update. Select **Replay tutorial** beside **Edit HUD** on any Settings page, or type `/pvpa tutorial`. Closing or finishing a replay from Settings returns you to the same page.
 
 ## Studio
 
-PvP Arsenal includes one interface, Studio Dark. Open it with the minimap helmet or `/pvparsenal`. To preview the HUD outside a battle, type `/pvparsenal edit`.
+PvP Arsenal includes one interface, Studio Dark. Open it with the minimap helmet or `/pvpa`. To preview the HUD outside a battle, type `/pvpa edit`.
 
 **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Outside a capital, **Field report** summarizes up to five recent matches in the selected period. Once you play this session, **Session recap** uses all matches in the session. Select a highlight to open its battle report.
 
@@ -106,7 +106,7 @@ A purple ability icon and countdown show stealth warnings for 15 seconds. A ques
 
 ## Session panel
 
-Your session starts automatically when you enter your first battleground. Time in the initial queue and any Honor or RP gained before entry are excluded. Later battlegrounds, queues and idle time count toward the same session. Use **Settings → Tools → New session** or `/pvparsenal session` to start a fresh session immediately.
+Your session starts automatically when you enter your first battleground. Time in the initial queue and any Honor or RP gained before entry are excluded. Later battlegrounds, queues and idle time count toward the same session. Use **Settings → Tools → New session** or `/pvpa session` to start a fresh session immediately.
 
 Using `/reload` keeps your start time, Honor and RP gains, and session matches. If you disconnect, reconnect on the same character within 15 minutes to continue that session. Time disconnected counts toward elapsed time. The addon starts fresh after a detected logout or quit. Recovery depends on WoW saving addon data during the disconnect.
 
@@ -114,7 +114,7 @@ Gold shows honor gained and mint shows rank points gained. Each hourly rate uses
 
 ## Controls
 
-Click the helmet on the minimap to open or close the journal. Right-click to hide or restore the addon panels without changing saved settings. The minimap icon stays visible. Panels with active secure buttons may stay visible until combat ends. Use `/pvparsenal settings` or choose a group under **Settings** in the main sidebar. **Tools** puts match export, session reset and diagnostics on one page. Drag the icon around the rim to save its position. Use `/pvparsenal minimap` to show it and restore its default position at the lower left.
+Click the helmet on the minimap to open or close the journal. Right-click to hide or restore the addon panels without changing saved settings. The minimap icon stays visible. Panels with active secure buttons may stay visible until combat ends. Use `/pvpa settings` or choose a group under **Settings** in the main sidebar. **Tools** puts match export, session reset and diagnostics on one page. Drag the icon around the rim to save its position. Use `/pvpa minimap` to show it and restore its default position at the lower left.
 
 ### Dashboard scale
 
@@ -146,7 +146,7 @@ The check covers visible, connected, living players with readable buffs. It chec
 
 ### Edit HUD
 
-Choose **Settings → Edit HUD** or type `/pvparsenal edit` outside combat. Drag the title to move the editor. Choose a preview map and state, then select the panel to adjust. Left-click to cycle forward and right-click to go back.
+Choose **Settings → Edit HUD** or type `/pvpa edit` outside combat. Drag the title to move the editor. Choose a preview map and state, then select the panel to adjust. Left-click to cycle forward and right-click to go back.
 
 - **Battle HUD** shows the main panel. Drag the bottom-right corner of a separate sample to scale it or click **Scale** and type a percentage from 50 to 200.
 - **Alerts** always use their own panel. Choose **Separate** for independent position and scale or **Attached** to follow the outside edge of another panel. If you previously showed alerts inside Battle, they now use their last separate position or the top center of the screen.
@@ -162,7 +162,7 @@ Panels stay fixed during play. Drag their samples in Edit HUD to reposition them
 
 Use **Grid** to toggle snapping for all three panels. Shift-drag to bypass snapping. Typed coordinates and the minus and plus buttons allow fine adjustments.
 
-**Reset layout** previews default placement, positions, widths, scales, grid and snapping for all three panels. **Save** applies the layout to all characters. **Cancel**, Escape or a second `/pvparsenal edit` discards the draft. The journal returns to the page you were on if it was open. Combat or a change of battleground closes the editor and discards unsaved changes. Live tracking continues while you edit.
+**Reset layout** previews default placement, positions, widths, scales, grid and snapping for all three panels. **Save** applies the layout to all characters. **Cancel**, Escape or a second `/pvpa edit` discards the draft. The journal returns to the page you were on if it was open. Combat or a change of battleground closes the editor and discards unsaved changes. Live tracking continues while you edit.
 
 ### Battleground views
 
@@ -174,7 +174,7 @@ Right-click the HUD background for settings. In a battleground, the view button 
 
 Cycle through the map and state buttons in **Edit HUD** to preview all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. Previewing a state leaves your battleground view unchanged.
 
-After a match, the scoreboard shows the result and duration below the rewards. Expand it to see two rows of single-line cards for 35 seconds. The first row shows **KB** (killing blows), **HK** (honor kills, including shared credit) and deaths. The second shows damage and healing. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/pvparsenal live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
+After a match, the scoreboard shows the result and duration below the rewards. Expand it to see two rows of single-line cards for 35 seconds. The first row shows **KB** (killing blows), **HK** (honor kills, including shared credit) and deaths. The second shows damage and healing. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/pvpa live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
 
 ### Reading the objective panel
 
@@ -188,7 +188,7 @@ In Objectives, Arathi Basin and Darkspear Islands show live points above the ico
 
 **Battle Alerts** combines player calls with battleground countdowns, captures, assaults, flag changes and Alterac Valley Herald reports. Click the announcement icon to mute or unmute audio without hiding calls. A red X marks muted audio. Unmuting with both categories off enables pings for both. If volume is zero, unmuting restores it to 100%. Alerts appear newest first. The alert panel stays separate in every HUD view. The panel shows up to **5 alerts** by default. Choose **Visible alerts** in Battle Alerts settings to show between 1 and 10 at a time. Identical player calls share one row and play one ping. Each alert lasts **10 seconds** by default. Choose 5, 10, 15, 20 or 30 seconds under **Settings → Battle Alerts → Alert duration**. Every repeat moves the alert to the top and restarts its timer. The number in “3 Incoming” is the enemy count. Rows and tooltips show the alert without sender names, addon labels or source tags. A new enemy count or Clear replaces the previous call for that objective. Enable **Battle Alerts → Hide when empty** to hide the header and mute button between calls. Otherwise, the header and mute button remain visible between calls. Use **Settings → Battle Alerts** to disable the feed. Change placement in **Edit HUD → Battle alerts**. Calls stay in memory and never change ownership or capture times.
 
-**Testing Battle Alerts** — Type `/pvparsenal testalert` to show a local sample for the selected duration without sending chat. Your calls use the same format as everyone else’s. An alert can appear before the message returns from chat, so the alert alone cannot confirm delivery.
+**Testing Battle Alerts** — Type `/pvpa testalert` to show a local sample for the selected duration without sending chat. Your calls use the same format as everyone else’s. An alert can appear before the message returns from chat, so the alert alone cannot confirm delivery.
 
 **Other addons** can trigger announcements through readable instance, raid, party and battleground chat, including leader messages and raid warnings during a match. Hover for the full objective name and alert text. Supported English patterns include BG Defender Forever, Incoming-BG, IncBGS, Incoming and IncCaller callouts. Examples include `ST - 3 incoming`, `GM clear` and `Attack Farm - 2 defenders`. SAFE and All Clear appear as Clear. OMW appears as On my way. Warsong FC and EFC directions identify the flag being carried. Custom formats and private addon messages are outside this parser.
 
@@ -215,22 +215,23 @@ Solid bars mean control. Filling bars are estimated capture times in minutes and
 
 The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-timers), [Forever BG](https://www.curseforge.com/wow/addons/forever-bg) and the [timer conventions of Forever Simple Battleground Timers](https://www.curseforge.com/wow/addons/forever-simple-battleground-timers). No additional addons are required.
 
-You can also use `/fpvp` in place of `/pvparsenal` for all commands.
+## Slash commands
 
 | Command | Action |
 |---|---|
-| /pvparsenal | Open or close the journal |
-| /pvparsenal tutorial | Replay HUD practice or return to your current step |
-| /pvparsenal edit | Open the HUD editor or cancel the current draft |
-| /pvparsenal live | Dismiss the match summary |
-| /pvparsenal hud | Toggle visibility |
-| /pvparsenal settings | Open the settings menu |
-| /pvparsenal session | Start a new session without clearing records |
-| /pvparsenal gear | Open the gear catalog |
-| /pvparsenal export | Select match CSV for copying |
-| /pvparsenal threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
-| /pvparsenal testalert | Preview a local battle alert without sending chat |
-| /pvparsenal debug | Open Settings → Tools for diagnostics |
+| /pvpa | Open or close the journal |
+| /pvpa tutorial | Replay HUD practice or return to your current step |
+| /pvpa edit | Open the HUD editor or cancel the current draft |
+| /pvpa live | Dismiss the match summary |
+| /pvpa hud | Toggle visibility |
+| /pvpa minimap | Show the minimap helmet and reset its position |
+| /pvpa settings | Open the settings menu |
+| /pvpa session | Start a new session without clearing records |
+| /pvpa gear | Open the gear catalog |
+| /pvpa export | Select match CSV for copying |
+| /pvpa threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
+| /pvpa testalert | Preview a local battle alert without sending chat |
+| /pvpa debug | Open Settings → Tools for diagnostics |
 
 In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. After a fresh login, **Session** stays empty until you enter a battleground or start a session manually. Reloading the UI preserves the current session.
 

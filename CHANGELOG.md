@@ -1,8 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Use `/pvpa` for all PvP Arsenal commands. Update any macros that used the previous commands. All subcommands are unchanged.
+
 ## 0.3.127
 
-- Renamed the addon to **PvP Arsenal**. [Copy your settings and match history](INSTALL.md#updating-and-saved-data) before launching WoW with the new `PGPvPArsenal` folder. Both `/pvparsenal` and `/fpvp` work.
+- Renamed the addon to **PvP Arsenal**. [Copy your settings and match history](INSTALL.md#updating-and-saved-data) before launching WoW with the new `PGPvPArsenal` folder. This version supported both `/pvparsenal` and `/fpvp`.
 
 ## 0.3.126
 

@@ -799,7 +799,7 @@ local function startAddon()
 end
 local function login()
     -- Only a fresh installation needs onboarding. Existing accounts keep their
-    -- settings and can replay the lesson with /pvparsenal tutorial.
+    -- settings and can replay the lesson with /pvpa tutorial.
     ForeverPvPDB=ForeverPvPDB or {version=1,characters={},settings={},tutorialStep=1}
     P.db=ForeverPvPDB
     P.cfg=P.db.settings

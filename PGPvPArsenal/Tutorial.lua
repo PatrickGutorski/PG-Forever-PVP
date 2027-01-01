@@ -44,7 +44,7 @@ local steps={
         restore="Right-click the dimmed helmet again\nto bring everything back."},
 }
 local complete={view=1,title="Ready for battle",
-    why="You can replay HUD practice anytime\nwith /pvparsenal tutorial."}
+    why="You can replay HUD practice anytime\nwith /pvpa tutorial."}
 -- Keep the full Objectives HUD clear of the feedback area below it.
 local width,height=766,504
 local previewHeight=54
@@ -473,7 +473,7 @@ draw=function(retry)
     if step==complete then
         U.button(c,26,260,298,"Edit HUD",editHUD,false,nil,42)
         local hint=unlock and "Both buttons unlock the addon." or "Edit HUD opens your saved layout."
-        lines(c,324,hint.."\nYou can also use /pvparsenal edit later.",13,"sub")
+        lines(c,324,hint.."\nYou can also use /pvpa edit later.",13,"sub")
     end
     if followUp=="hidden" then
         c:label(374,180,368,32,"HUD hidden",19,"text","CENTER")
@@ -481,7 +481,7 @@ draw=function(retry)
     end
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
     U.rule(c,24,height-80,302)
-    local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /pvparsenal tutorial."
+    local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /pvpa tutorial."
     if index==1 then hint="Follow the red border to get started."
     elseif step==complete then hint="All steps complete." end
     lines(c,height-66,hint.."\nPractice calls never go to chat.",13,"dim")

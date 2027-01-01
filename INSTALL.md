@@ -20,7 +20,7 @@ PvP Arsenal targets World of Warcraft Forever 1.60.1.
 
 5. Restart the client. At character selection, select **AddOns** and enable **PvP Arsenal**.
 6. Log in. On a fresh install, follow the highlighted HUD controls through the [ten practice steps](GUIDE.md#first-login) and select **Unlock PvP Arsenal** or **Edit HUD**. You only need to do this once per account.
-7. Click the helmet minimap icon to open the journal. Use `/pvparsenal minimap` to restore the icon if needed.
+7. Click the helmet minimap icon to open the journal. Use `/pvpa minimap` to restore the icon if needed.
 
 Copy the entire addon folder, including all media files. Development files such as `design`, `previews`, and `test.lua` are not required. No other addon is required.
 
@@ -37,7 +37,7 @@ If you previously used `PGForeverPVP` or `ForeverPvP`, transfer your settings an
 ## Troubleshooting
 
 - **Addon not listed:** check the manifest path above. Do not copy the whole GitHub project folder into AddOns or nest one `PGPvPArsenal` folder inside another. Restart the client after correcting the layout.
-- **Journal icon missing:** enter `/pvparsenal minimap` to show the icon and restore its default position.
+- **Journal icon missing:** enter `/pvpa minimap` to show the icon and restore its default position.
 - **Silent pings:** Check Sound Effects in the game and Ping volume under Settings → Ping sounds.
 - **Wrong client version:** this project targets Forever 1.60.1; compatibility with other WoW clients is not established.
 
