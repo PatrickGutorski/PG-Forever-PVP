@@ -252,7 +252,7 @@ In the debug report, summaries counts historical summary builds and pages counts
 
 ## Team composition
 
-Click the crossed swords in the battleground HUD or **Roster** on **Now** to compare Alliance on the left with Horde on the right. Player counts sit beside or below the faction names. The chevrons and white numbers in the center show average PvP rank. Hover over either the icon or the number to see how many players contributed to that average. A dash means information is unavailable.
+Click the crossed swords in the battleground HUD or **Roster** on **Now** to compare Alliance on the left with Horde on the right. Player counts sit beside or below the faction names. The chevrons and faction-colored numbers in the center show average PvP rank. Hover over either the icon or the number to see how many players contributed to that average. A dash means information is unavailable.
 
 The center bars use the same scale for both teams. Select a class to filter both rosters. Select it again or click **All classes** to clear the filter. Counts and average ranks always describe the full teams.
 

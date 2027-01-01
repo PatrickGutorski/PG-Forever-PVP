@@ -11,7 +11,8 @@ D.compactWidth,D.compactHeight=394,502
 function U.teamHeader(c,v,x,y,w,narrow)
     local half,h=floor(w/2),narrow and 66 or 60
     local center=x+half
-    local rankW,size=narrow and 48 or 56,narrow and 16 or 18
+    local numberSize=narrow and 17 or 21
+    local rankW,size=narrow and 40 or 48,narrow and 16 or 18
     local rankArea=rankW+size+11
     for i,side in ipairs(v.sides) do
         local left=i==1
@@ -22,16 +23,16 @@ function U.teamHeader(c,v,x,y,w,narrow)
         if narrow then
             local outer=left and edge+6 or edge+half-86
             fit(c,outer,y+4,80,28,side.label,14,side.tint,"CENTER")
-            mid(c,outer,y+32,80,28,count,17,side.tint)
+            mid(c,outer,y+32,80,28,count,numberSize,side.tint)
         else
             local outer=left and edge+18 or edge+half-18
             local width=left and 88 or 66
             fit(c,left and outer or outer-width,y,width,h,side.label,18,side.tint,left and "LEFT" or "RIGHT")
-            mid(c,left and outer+width or outer-width-42,y,42,h,count,21,side.tint)
+            mid(c,left and outer+width or outer-width-42,y,42,h,count,numberSize,side.tint)
         end
         local rankX=left and center-5-rankW or center+5
         local iconX=left and rankX-size-2 or rankX+rankW+2
-        fit(c,rankX,y,rankW,h,side.average,narrow and 20 or 24,"white","CENTER")
+        fit(c,rankX,y,rankW,h,side.average,numberSize,side.tint,"CENTER")
         c:icon("AverageRank",iconX,y+floor((h-size)/2),size,side.tint)
         local tip=side.label.." average PvP rank|nRanks reported for "..side.rankCount.." of "..side.total.." players."
         c:hit(left and center-rankArea or center,y,rankArea,h,nil,tip)

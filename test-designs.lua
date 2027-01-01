@@ -267,8 +267,9 @@ local function checkLive(live,scene)
     assert(t.sides[1].total==2 and t.sides[1].average=="8.5" and t.sides[2].average=="6.0")
     assert(t.peak==2 and t.classes[3].left==2 and t.classes[3].right=="—")
     assert(t.classes[5].left==0 and t.classes[5].right==1)
-    local avg=labelFor("8.5",940)
-    assert(avg.font>=20 and avg.rgb=="ffffff" and labelFor("6.0",940).y==avg.y)
+    local avg,other=labelFor("8.5",940),labelFor("6.0",940)
+    assert(avg.font==17 and other.font==avg.font and other.y==avg.y)
+    assert(avg.rgb==P.UI.palette.blue:lower() and other.rgb==P.UI.palette.red:lower())
     assert(t.sides[2].rankCount==1)
     local bars={}
     for i=1,icons.used do
@@ -281,16 +282,16 @@ local function checkLive(live,scene)
     click(mage.x+10,10-mage.y)
     assert(P.teams:IsShown() and not teams.compact and teams.classes[3].selected)
     assert(teams.sides[1].rows[1].name=="Two" and #teams.sides[2].rows==0)
-    local function checkRanks(size,countSize)
+    local function checkRanks(size)
         local labels=P.teams.ui.pools.text
         local averages,counts={},{}
         for i=1,labels.used do
             local l=labels[i]
             if l.text=="8.5" or l.text=="6.0" then
-                assert(l.font==size and l.rgb=="ffffff")
+                assert(l.font==size)
                 averages[#averages+1]=l
             elseif l.text=="2" and -l.y<124 then
-                assert(l.font==countSize)
+                assert(l.font==size)
                 counts[#counts+1]=l.x+l.width/2
             end
         end
@@ -306,6 +307,7 @@ local function checkLive(live,scene)
         local hits=P.teams.ui.pools.hits
         for i,side in ipairs(teams.sides) do
             local badge=badges[P.UI.palette[side.tint]:lower()]
+            assert(badge and averages[i].rgb==badge.tint)
             local hover
             for j=1,hits.used do
                 local hit=hits[j]
@@ -318,9 +320,9 @@ local function checkLive(live,scene)
             end
         end
     end
-    checkRanks(24,21)
+    checkRanks(21)
     teams.toggle()
-    checkRanks(20,17)
+    checkRanks(17)
     click(1210,329)
     assert(P.teams:IsShown() and not teams.classes[3].selected and #teams.sides[2].rows==2)
     local function checkMirror()
