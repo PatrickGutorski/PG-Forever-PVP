@@ -1065,24 +1065,27 @@ local function checkResultHUD()
     local match={map="Alterac Valley",duration=7385,events={},killingBlows=0,honorableKills=56,
         damageDone=1234567,healingDone=4879,honorGained=745,rp=136}
     local cfg={showReputation=false}
-    for _,width in ipairs({320,367,368,600}) do
+    for _,width in ipairs({320,350,351,367,368,600}) do
         for _,result in ipairs({"Win","Loss","Partial","Unknown"}) do
             match.result=result
             local pool,height=checkHUD(match,3,width,cfg)
             local labels={}
             for i=1,pool.used do labels[pool[i].text]=pool[i] end
-            assert(height==186 and labels.Result.y==-60 and labels.Duration.y==-60)
+            assert(height==154 and labels.Result.y==-60 and labels.Duration.y==-60)
             local outcome,timer=labels[result],labels["123:05"]
             assert(outcome.width>=outcome:GetStringWidth() and timer.width>=timer:GetStringWidth())
             assert(outcome.align=="RIGHT" and timer.align=="RIGHT" and timer.rgb==P.UI.statColors.duration)
             assert(labels.Result.rgb==labels.Duration.rgb and labels.Result.font==style.body)
             assert(labels["0"].rgb==P.UI.statColors.killingBlows and labels["—"].rgb==P.UI.palette.dim:lower())
             local damage,healing=labels["1,234,567"],labels["4,879"]
-            assert(damage.font==style.score and damage.y==healing.y)
-            assert(damage.x+damage.width+3*style.gap==healing.x)
-            for _,caption in ipairs({"Killing blows","Honor kills","Deaths","Damage","Healing"}) do
-                local label=labels[caption]
-                assert(label.font==style.detail and label.rgb==P.UI.palette.sub:lower() and label.align=="CENTER")
+            assert(damage.y==healing.y and labels.KB.y-damage.y==style.step)
+            assert(healing.x+healing.width-damage.x-damage.width==(width-2*style.inset+style.gap)/2)
+            for caption,text in pairs({KB="0",HK="56",Deaths="—",Damage="1,234,567",Healing="4,879"}) do
+                local label,amount=labels[caption],labels[text]
+                assert(label.font==(width<=350 and style.detail or style.body) and label.rgb==P.UI.palette.sub:lower())
+                assert(label.align=="LEFT" and amount.align=="RIGHT" and amount.font==style.value)
+                assert(label.y==amount.y and label.height==26 and amount.height==label.height)
+                assert(label.x+label.width+style.gap==amount.x and amount.width>=amount:GetStringWidth())
             end
             local x,y=outcome.x,outcome.y
             local compact,h=checkHUD(match,1,width,cfg)
@@ -1097,21 +1100,16 @@ local function checkResultHUD()
     end
     -- Simulate a wider client font, then confirm pooled captions recover on resize.
     local pool=checkHUD(match,3,320,cfg)
-    local targets={}
+    local duration
     for i=1,pool.used do
-        local l=pool[i]
-        if l.text=="Killing blows" or l.text=="Duration" then
-            targets[l.text]=l
-            l.IsTruncated=function(self) return self:GetStringWidth()>self.width-4 end
-        end
+        if pool[i].text=="Duration" then duration=pool[i] end
     end
+    duration.IsTruncated=function(self) return self:GetStringWidth()>self.width-4 end
     checkHUD(match,3,320,cfg)
-    assert(targets["Killing blows"].text=="KB" and targets.Duration.text=="Time")
+    assert(duration.text=="Time")
     checkHUD(match,3,600,cfg)
-    for title,label in pairs(targets) do
-        assert(label.text==title)
-        label.IsTruncated=nil
-    end
+    assert(duration.text=="Duration")
+    duration.IsTruncated=nil
 end
 local function checkTeamBanner(mapIndex)
     local textures=P.teams.ui.pools.tex

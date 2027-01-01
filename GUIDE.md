@@ -1,4 +1,4 @@
-# Forever PvP 0.3.121
+# Forever PvP 0.3.122
 
 For World of Warcraft Forever 1.60.1. Copy the ForeverPvP folder into the Forever client's Interface/AddOns folder and enable it at character select. Restart the client if the addon isn't listed.
 
@@ -152,7 +152,7 @@ Right-click the HUD background for settings. In a battleground, the view button 
 
 Cycle through the map and state buttons in **Edit HUD** to preview all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. Previewing a state leaves your battleground view unchanged.
 
-After a match, the scoreboard shows the result and duration below the rewards. Expand it to see killing blows, honor kills, deaths, damage and healing for 35 seconds. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/fpvp live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
+After a match, the scoreboard shows the result and duration below the rewards. Expand it to see two rows of single-line cards for 35 seconds. The first row shows **KB** (killing blows), **HK** (honor kills, including shared credit) and deaths. The second shows damage and healing. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/fpvp live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
 
 ### Reading the objective panel
 

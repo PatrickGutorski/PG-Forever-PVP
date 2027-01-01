@@ -281,11 +281,11 @@ function UI:hudRow(x,y,w,index,selected)
     self:rect(x,y,w,style.row,tint,-5)
 end
 -- Center the icon and the measured text together over the value's cell.
-function UI:compactStatTitle(x,y,w,key,title,tint,size,h,short)
+function UI:compactStatTitle(x,y,w,key,title,tint,size,h)
     size=size or 11
     h=h or size+6
     local offset=size+(size>11 and 7 or 4)
-    local label=self:hudLabel(x+offset,y,w-offset,h,title,size,tint or "sub","CENTER",short)
+    local label=self:hudLabel(x+offset,y,w-offset,h,title,size,tint or "sub","CENTER")
     local group=offset+math.min(w-offset,label:GetStringWidth())
     self:icon(self.statIcons[key],x+(w-group)/2,y+(h-size)/2,size,tint or self.statColors[key])
 end

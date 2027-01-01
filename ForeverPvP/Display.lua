@@ -56,49 +56,49 @@ end
 local function fraction(a,b)
     if a and b and b>0 then return a/b end
 end
--- The same summary row stays visible when the battle panel is collapsed.
-local function resultField(c,x,y,width,icon,caption,value,tint,fill,short)
-    local h,pad=style.header,8
-    c:card(x,y,width,h,fill or "raised")
-    c:icon(icon,x+pad,y+(h-style.smallIcon)/2,style.smallIcon,tint)
+local combatFields={
+    {"KB","killingBlows","gold"},{"HK","honorableKills","mint"},{"Deaths","deaths","red"},
+    {"Damage","damageDone","blue"},{"Healing","healingDone","mint"},
+}
+local summaryFills={wins="winFill",losses="lossFill",unknown="raised",duration="raised"}
+local function resultField(c,x,y,width,key,caption,value)
+    local fill=summaryFills[key]
+    local h=fill and style.header or style.row
+    local narrow=not fill and c.panelWidth<=350
+    local pad=narrow and 5 or 8
+    local tint=statColors[key] or "sub"
+    c:card(x,y,width,h,fill or "card")
+    c:icon(UI.statIcons[key] or "Scoreboard",x+pad,y+(h-style.smallIcon)/2,style.smallIcon,tint)
     local left=x+pad+style.smallIcon+style.gap
     local room=x+width-pad-left-style.gap
-    -- Reserve the caption's actual width, leaving room for Unknown and long games.
-    local limit=math.floor(room*.54)
-    local label=c:hudLabel(left,y,limit,h,caption,style.body,"sub","LEFT",short)
+    -- Share the row according to the caption's actual width, keeping a gap before the value.
+    local limit=math.floor(room*(width<130 and .66 or .54))
+    local label=c:hudLabel(left,y,limit,h,caption,narrow and style.detail or style.body,"sub","LEFT",key=="duration" and "Time")
     local used=math.min(limit,math.ceil(label:GetStringWidth())+1)
     label:SetWidth(used)
-    c:hudLabel(left+used+style.gap,y,room-used,h,value,style.value,tint,"RIGHT")
+    c:hudLabel(left+used+style.gap,y,room-used,h,value,style.value,value=="—" and "dim" or tint,"RIGHT")
 end
 local function matchStats(c,y,m,value,small)
     local width,gap=c.panelWidth-2*style.inset,style.gap
     local half=(width-gap)/2
-    local win,loss=m.result=="Win",m.result=="Loss"
-    resultField(c,style.inset,y,half,win and "Check" or loss and "Close" or "Scoreboard",
-        "Result",m.result,win and statColors.wins or loss and statColors.losses or "sub",
-        win and "winFill" or loss and "lossFill" or "raised")
-    resultField(c,style.inset+half+gap,y,half,"Clock","Duration",clock(m.duration),m.duration and statColors.duration or "dim",nil,"Time")
+    local outcome=m.result=="Win" and "wins" or m.result=="Loss" and "losses" or "unknown"
+    resultField(c,style.inset,y,half,outcome,"Result",m.result)
+    resultField(c,style.inset+half+gap,y,half,"duration","Duration",clock(m.duration))
     y=y+style.header
     if small then return y end
 
-    local cardHeight=42
-    local function stat(column,columns,key,title,short)
-        local w=(width-(columns-1)*gap)/columns
-        local x=style.inset+column*(w+gap)
-        local amount=value(m[key],key)
-        c:card(x,y,w,cardHeight)
-        c:hudLabel(x+gap,y+1,w-2*gap,22,digits(amount),style.score,amount and statColors[key] or "dim","CENTER")
-        c:compactStatTitle(x+gap,y+23,w-2*gap,key,title,nil,style.detail,17,short)
-    end
     y=y+gap
-    stat(0,3,"killingBlows","Killing blows","KB")
-    stat(1,3,"honorableKills","Honor kills","HK")
-    stat(2,3,"deaths","Deaths")
-    c:hit(style.inset+width/3,y,width/3,cardHeight,nil,"Honor kills include shared credit.")
-    y=y+cardHeight+gap
-    stat(0,2,"damageDone","Damage")
-    stat(1,2,"healingDone","Healing")
-    return y+cardHeight
+    local third=(width-2*gap)/3
+    for i,field in ipairs(combatFields) do
+        if i==4 then y=y+style.step end
+        local w=i<=3 and third or half
+        local x=style.inset+(i<=3 and i-1 or i-4)*(w+gap)
+        local title,key=field[1],field[2]
+        resultField(c,x,y,w,key,title,digits(value(m[key],key)))
+        if key=="killingBlows" then c:hit(x,y,w,style.row,nil,"Killing blows")
+        elseif key=="honorableKills" then c:hit(x,y,w,style.row,nil,"Honor kills include shared credit.") end
+    end
+    return y+style.row
 end
 local bannerHeight,stripHeight=74,style.strip
 local idleHeight,sessionHeight=84,style.row
@@ -551,10 +551,6 @@ local function battleGains(m,d)
     if m.ended then elapsed=A.playTime(m) end
     return honor,rp,elapsed,value
 end
-local combatFields={
-    {"KB","killingBlows","gold"},{"HK","honorableKills","mint"},{"Deaths","deaths","red"},
-    {"Damage","damageDone","blue"},{"Healing","healingDone","mint"},
-}
 function I.battleStats(m)
     local honor,rp,elapsed,value=battleGains(m,P.d)
     local stats={}
@@ -1438,7 +1434,7 @@ function G.diagnostics()
         out[#out+1]="Unavailable game events"
         for _,name in ipairs(P.unavailable) do out[#out+1]=name end
     end
-    copyReport("Forever PvP 0.3.121  •  Performance per minute, newest first",out)
+    copyReport("Forever PvP 0.3.122  •  Performance per minute, newest first",out)
 end
 SLASH_FOREVERPVPCONTROL1="/fpvp"
 SlashCmdList.FOREVERPVPCONTROL=function(input)

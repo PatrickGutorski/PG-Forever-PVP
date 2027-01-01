@@ -575,8 +575,18 @@ do
         assert(shown("Result") and shown("Duration") and shown("Win") and shown("02:00"))
         assert(buttons.Result.y==-81 and buttons.Duration.y==buttons.Result.y)
         assert(buttons.Win.y==buttons.Result.y and buttons["02:00"].y==buttons.Duration.y)
-        assert((not not shown("Killing blows"))==(v==3))
-        assert(P.hud.h==(v==1 and 115 or 207))
+        assert((not not shown("KB"))==(v==3))
+        assert(P.hud.h==(v==1 and 115 or 175))
+        for caption,tip in pairs({KB="Killing blows",HK="Honor kills include shared credit."}) do
+            local found=false
+            for _,hit in ipairs(P.hud.ui.pools.hits) do
+                if hit.visible and hit.tip==tip then
+                    assert(hit.y==buttons[caption].y and hit.height==26 and hit.width==112)
+                    found=true
+                end
+            end
+            assert(found==(v==3))
+        end
     end
     P.view=mode
     P.render()
@@ -860,7 +870,7 @@ do
     end
     assert(marks==4)
 end
-assert(P.hud.h==122 and shown("Enter now") and not shown("Killing blows") and not shown("0W   0L    —") and not shown("0W   1L    0%"))
+assert(P.hud.h==122 and shown("Enter now") and not shown("KB") and not shown("0W   0L    —") and not shown("0W   1L    0%"))
 assert(shown("+600") and shown("1,200/h") and shown("+100") and shown("200/h"))
 assert(buttons["Enter now"].x+buttons["Enter now"].width==buttons["200/h"].x+buttons["200/h"].width)
 do
@@ -2275,13 +2285,13 @@ do
                 end
             end
             if i>=11 then
-                assert(sampleShown("Healing") and sampleShown("Damage") and sampleShown("Deaths") and sampleShown("Killing blows"))
+                assert(sampleShown("Healing") and sampleShown("Damage") and sampleShown("Deaths") and sampleShown("KB") and sampleShown("HK"))
                 local damage,healing=buttons["124,820"],buttons["12,460"]
-                assert(damage.font==16 and healing.font==16 and damage.y==healing.y)
+                assert(damage.font==13 and healing.font==13 and damage.y==healing.y)
                 assert(buttons["8"].rgb=="ff994d")
                 assert(damage.rgb=="83bfff" and healing.rgb=="60e8c1")
-                assert(damage.y>buttons.Damage.y and buttons.Damage.y==buttons.Healing.y)
-                assert(damage.x+damage.width<healing.x and damage.width==healing.width)
+                assert(damage.y==buttons.Damage.y and buttons.Damage.y==buttons.Healing.y)
+                assert(damage.x+damage.width<healing.x and healing.x+healing.width-damage.x-damage.width==174)
                 assert(not sampleShown("On this map") and not sampleShown("Weekly rank points"))
             end
         end

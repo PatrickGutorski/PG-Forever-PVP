@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.122
+
+- Post-battleground stat cards now show each label and value on one line. The expanded HUD is 32 pixels shorter at default scale. Hover over KB or HK for details.
+- Battle HUD, Battle Alerts and Threat Tracker share consistent fonts, row spacing and alignment. Long labels adapt to narrower panels.
+- Wins and losses have distinct result colors. Missing combat stats appear as muted dashes so you can tell them apart from recorded zeros.
+
 ## 0.3.121
 
 - PvP sessions start on your first battleground entry and survive UI reloads. Reconnecting on the same character within 15 minutes can restore a saved session.
