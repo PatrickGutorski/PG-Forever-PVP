@@ -184,6 +184,19 @@ function pages.gear(c,v)
     end
 end
 local outcomeStats={Victory="wins",Death="deaths"}
+local function worldResult(c,e,y,marked)
+    if e.total then
+        local count=c.statText("games",e.total)..(e.total==1 and " encounter" or " encounters")
+        fit(c,764,y,144,60,count,15,"sub","RIGHT")
+    elseif marked and e.reason and e.result=="—" then
+        fit(c,696,y,212,60,e.reason,14,e.reason=="Rival" and "blue" or "timerGold","RIGHT")
+    elseif outcomeStats[e.result] then
+        c:card(826,y+17,82,26,e.result=="Victory" and "winFill" or "lossFill",-2)
+        fit(c,830,y+17,74,26,e.result,15,c.statColors[outcomeStats[e.result]],"CENTER")
+    else
+        fit(c,764,y,144,60,e.result,14,e.result=="—" and "dim" or "sub","RIGHT")
+    end
+end
 function pages.world(c,v)
     U.toolbar(c)
     U.search(c,v,940,84,360,"Search players")
@@ -196,17 +209,17 @@ function pages.world(c,v)
         if v.view.enemy==r.guid and v.view.at==r.at then pick=r; break end
     end
     pick=pick or v.enemies[a]
+    local marked=v.worldTab==2
     for i=a,b do
         local e,y=v.enemies[i],150+(i-a)*61
         if e==pick then c:card(236,y,688,60,"paper",-5) end
         c:rect(248,y+13,3,34,e.color,-2)
-        fit(c,264,y+6,184,26,e.name,15,e.reason and "red" or "text")
-        fit(c,264,y+32,184,22,e.identity,13,"dim")
-        fit(c,464,y+6,284,26,e.zone,15)
-        c:label(464,y+32,284,22,e.when,13,"dim")
-        local result=e.total and e.total..(e.total==1 and " encounter" or " encounters") or e.result
-        local tint=not e.total and c.statColors[outcomeStats[e.result]]
-        fit(c,764,y,144,60,result,15,tint or "sub","RIGHT")
+        local nameTint=v.worldTab==1 and e.reason and "red" or "sky"
+        fit(c,264,y+6,184,26,e.name,16,nameTint)
+        fit(c,264,y+32,184,22,e.identity,14,"sub")
+        fit(c,464,y+6,marked and 216 or 284,26,e.zone,15,e.zone=="—" and "dim" or "sub")
+        c:label(464,y+32,216,22,e.when,13,"dim")
+        worldResult(c,e,y,marked)
         c:hit(236,y,688,60,function() v.view.enemy,v.view.at=e.guid,e.at; v.refresh() end,e.tip)
         rule(c,236,y+60,688)
     end
@@ -215,18 +228,26 @@ function pages.world(c,v)
     end
     if not pick then return U.empty(c,236,370,1064,"No players found","Check your search or switch lists.") end
     frame(c,940,150,360,548)
-    fit(c,960,166,320,32,pick.name,19)
-    local summary=pick.total and c.statText("wins",pick.wins..(pick.wins==1 and " win" or " wins"))
-        .."   /   "..c.statText("deaths",pick.deaths..(pick.deaths==1 and " death" or " deaths"))
-    fit(c,960,198,320,24,summary or pick.identity,14,"dim")
+    fit(c,960,166,320,32,pick.name,21,pick.color=="text" and "sky" or pick.color)
+    local summary=pick.total and c.statText("wins",pick.wins)..(pick.wins==1 and " win" or " wins")
+        .."   /   "..c.statText("deaths",pick.deaths)..(pick.deaths==1 and " death" or " deaths")
+    fit(c,960,198,320,24,summary or pick.identity,15,"sub")
     button(c,960,236,320,"View encounters",pick.encounters,true)
     rule(c,960,286,320)
-    c:label(960,294,320,34,"Kill on Sight",19)
+    c:label(960,294,320,34,"Kill on Sight",18,"sky")
     for i,t in ipairs(v.reasons) do
         local y=336+(i-1)*38
-        button(c,960,y,320,t,function() pick.mark(t) end,pick.reason==t,t,31)
+        local selected=pick.reason==t
+        c:card(960,y,320,31,selected and "active" or "raised",-2)
+        if selected then c:icon("Check",973,y+8,15,"accent") end
+        fit(c,992,y,256,31,t,14,selected and "violet" or "sub","CENTER")
+        c:hit(960,y,320,31,function() pick.mark(t) end,t)
     end
-    if pick.reason then button(c,960,644,320,"Remove mark",function() pick.mark(nil) end) end
+    if pick.reason then
+        c:card(960,644,320,34,"lossFill",-2)
+        U.mid(c,960,644,320,34,"Remove mark",15,"red")
+        c:hit(960,644,320,34,function() pick.mark(nil) end)
+    end
 end
 function pages.settings(c,v)
     U.toolbar(c)
