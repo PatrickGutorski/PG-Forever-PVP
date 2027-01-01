@@ -1257,6 +1257,7 @@ function P.refresh()
 end
 function P.render()
     if L.draft then return L.update() end
+    if L.moving then return end
     if P.d.live and not P.minimap:IsShown() then P.minimap:Show() end
     if P.minimap.dimmed~=(not not P.uiHidden) then
         P.minimap.dimmed=not not P.uiHidden

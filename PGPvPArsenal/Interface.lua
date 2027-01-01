@@ -721,7 +721,6 @@ function I.draw(f,v)
     v.openQuests=function(button)
         if not v.linkQuest(v.currentQuest,button) then v.go("quests") end
     end
-    v.questLinkHint=v.currentQuest and P.UI.tooltip.action("Shift-left-click to link in chat") or ""
     v.close=function() f:Hide() end
     v.back,v.refresh,v.slice,v.search=back,P.refresh,slice,search
     v.resetPages=redraw

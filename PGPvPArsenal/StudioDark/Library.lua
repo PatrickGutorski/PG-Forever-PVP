@@ -19,11 +19,9 @@ local function code(v,m)
     return ids[m] or "—"
 end
 local function hint(v,m)
-    local id=v.page=="history" and "  •  "..code(v,m) or ""
-    local units=v.page~="history" and "|nKB = Killing blows    •    RP = Rank points" or ""
-    return m.map..id.."|n"..v.stamp(m.ended)
+    return m.map.."  •  "..code(v,m).."|n"..v.stamp(m.ended)
         .."|n"..T.field("Queue",v.clock(m.wait),"queue").."|n"..T.field("Duration",v.clock(m.duration),"duration")
-        ..units..T.action("Open battle report")
+        ..T.action("Open battle report")
 end
 local statTips={
     killingBlows="Killing blows (KB)|nEnemy players you dealt the last hit to.",
@@ -84,7 +82,7 @@ function U.row(c,v,y,m,open)
         end
     end
     if m then
-        c:hit(236,y,1024,h,open,hint(v,m))
+        c:hit(236,y,1024,h,open,library and hint(v,m) or nil)
         save(c,v,1267,y+6,m)
     end
 end

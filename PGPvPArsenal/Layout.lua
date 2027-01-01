@@ -142,8 +142,9 @@ local function parent(i,cfg)
     if attached(id,cfg) and dock(id,cfg).parent==i then return 1 end
     return id
 end
-local function follows(i,id,cfg)
+local function follows(i,id,cfg,frames)
     while i do
+        if frames and not frames[i]:IsShown() then return false end
         if id==i then return true end
         i=parent(i,cfg)
     end
@@ -334,24 +335,24 @@ local function selectMap(n)
     elseif L.state=="Outside battle" then L.state=L.views[L.viewFor(maps[n][2])] end
 end
 
-local function canParent(i,id)
+local function canParent(i,id,cfg)
     return (id==1 or id==5-i)
-        and not follows(id,i,L.draft)
+        and not follows(id,i,cfg)
 end
-local function validSide(i,id,side)
-    if not canParent(i,id) then return false end
+local function validSide(i,id,side,cfg)
+    if not canParent(i,id,cfg) then return false end
     local other=5-i
-    if parent(other,L.draft)==i and opposite[dock(other,L.draft).side]==side then return false end
-    if id==other and attached(other,L.draft) then
-        return opposite[dock(other,L.draft).side]~=side
+    if parent(other,cfg)==i and opposite[dock(other,cfg).side]==side then return false end
+    if id==other and attached(other,cfg) then
+        return opposite[dock(other,cfg).side]~=side
     end
-    return not (attached(other,L.draft) and parent(other,L.draft)==id and dock(other,L.draft).side==side)
+    return not (attached(other,cfg) and parent(other,cfg)==id and dock(other,cfg).side==side)
 end
 local function setDock(i,id,side,alignment,offset,gap)
-    if not canParent(i,id) then id=1 end
-    if not validSide(i,id,side) then
+    if not canParent(i,id,L.draft) then id=1 end
+    if not validSide(i,id,side,L.draft) then
         for _,v in ipairs(sides) do
-            if validSide(i,id,v) then side=v; break end
+            if validSide(i,id,v,L.draft) then side=v; break end
         end
     end
     L.draft[panels[i].dock]={parent=id,side=side,align=alignment,offset=offset,gap=gap}
@@ -376,7 +377,7 @@ local function placement(i,mode)
         if not cfg[p.dock] and i==2 and select(1,L.coordinates(L.frames[1]))>0 then side="Left" end
         -- Preserve the edge and offset on the first attachment of an aligned panel.
         if wasFree and not cfg[p.dock] and L.frames[i]:GetScale()==L.frames[1]:GetScale() then
-            local _,_,near=slide(i,L.frames[i],L.coordinates(L.frames[i]))
+            local _,_,near=slide(i,cfg,L.frames,L.coordinates(L.frames[i]))
             if near then d,side=near,near.side end
         end
         setDock(i,d.parent,side,d.align,d.offset,d.gap)
@@ -439,7 +440,7 @@ local function editorControls(ui,change)
     if anchored then
         local d,id=dock(i,cfg),parent(i,cfg)
         local other=id==1 and 5-i or 1
-        field("Attach to",panels[id].name,"Drag along an edge to reposition.",canParent(i,other) and function()
+        field("Attach to",panels[id].name,"Drag along an edge to reposition.",canParent(i,other,L.draft) and function()
             setDock(i,other,d.side,d.align,0,d.gap)
         end or nil)
         field("Panel gap",d.gap,"0–64 px • Shift-click for ±10",function(button)
@@ -505,22 +506,22 @@ end
 
 -- Top-center coordinates in the parent's scale. The nearest edge determines
 -- the perpendicular axis; movement along it changes only the alignment offset.
-slide=function(i,f,x,y)
-    local id=parent(i,L.draft)
-    local target=L.frames[id]
+slide=function(i,cfg,frames,x,y)
+    local id=parent(i,cfg)
+    local f,target=frames[i],frames[id]
     local tx,ty=L.coordinates(target)
     local tw,th=target:GetWidth(),target:GetHeight()
     local w,h=f:GetWidth(),f:GetHeight()
-    local d=dock(i,L.draft)
+    local d=dock(i,cfg)
     local dx,dy=x-tx,ty-y+(h-th)/2
     local horizontal=math.abs(dx)-(tw+w)/2
     local upright=math.abs(dy)-(th+h)/2
     local side=horizontal>upright and (dx>0 and "Right" or "Left") or (dy>0 and "Bottom" or "Top")
     local distance=math.max(horizontal,upright)
     if distance>d.gap+26/f:GetScale() then return end
-    if not validSide(i,id,side) then
+    if not validSide(i,id,side,cfg) then
         -- A blocked edge must not silently detach a panel over its sibling.
-        if not validSide(i,id,d.side) then return end
+        if not validSide(i,id,d.side,cfg) then return end
         side=d.side
     end
     local v=vertical(side)
@@ -550,14 +551,14 @@ end
 
 -- Capture the whole footprint before StartMoving changes the root anchor.
 -- A group taller than the screen can still be placed by its main panel.
-local function footprint(i,f)
+local function footprint(i,f,cfg,frames)
     local x,y=L.coordinates(f)
     local left,right,top,bottom=-f:GetWidth()/2,f:GetWidth()/2,0,-f:GetHeight()
     local linked=false
-    for id,child in ipairs(L.frames) do
-        if id~=i and child:IsShown() and follows(id,i,L.draft) then
+    for id,child in ipairs(frames) do
+        if id~=i and child:IsShown() and follows(id,i,cfg,frames) then
             linked=true
-            child.groupOutline:Show()
+            if L.draft then child.groupOutline:Show() end
             local cx,cy=L.coordinates(child)
             left=math.min(left,cx-x-child:GetWidth()/2)
             right=math.max(right,cx-x+child:GetWidth()/2)
@@ -571,28 +572,29 @@ local function footprint(i,f)
 end
 local function destination(f)
     local x,y=L.coordinates(f)
-    local cfg=L.draft
-    if L.solo and attached(L.moving,cfg) then return x,y end
-    if attached(L.moving,cfg) then
-        local sx,sy,d=slide(L.moving,f,x,y)
+    local drag=L.moving
+    local cfg=drag.cfg
+    if drag.linked then
+        if drag.solo then return x,y end
+        local sx,sy,d=slide(drag.index,cfg,drag.frames,x,y)
         if d then return sx,sy,d end
         return x,y
     end
-    if not L.bounds and (L.solo or not cfg.snapGrid) then return x,y end
+    if not drag.bounds and (drag.solo or not cfg.snapGrid) then return x,y end
     local scale=f:GetScale()
     local w,h=f:GetWidth(),f:GetHeight()
     local sx,sy=x,y
-    if cfg.snapGrid and not L.solo then
+    if cfg.snapGrid and not drag.solo then
         -- Saved positions use top center. Snap the visible top left in UIParent units.
         local halfW,halfH=UIParent:GetWidth()/2,UIParent:GetHeight()/2
-        local b=L.bounds
+        local b=drag.bounds
         local xmin,xmax,ymin,ymax=-halfW,halfW-w*scale,h*scale-halfH,halfH
         if b and b.xmin<=b.xmax then xmin,xmax=(b.xmin-w/2)*scale,(b.xmax-w/2)*scale end
         if b and b.ymin<=b.ymax then ymin,ymax=b.ymin*scale,b.ymax*scale end
         sx=gridLine((x-w/2)*scale,xmin,xmax)/scale+w/2
         sy=gridLine(y*scale,ymin,ymax)/scale
     end
-    local b=L.bounds
+    local b=drag.bounds
     if b then
         if b.xmin<=b.xmax then sx=math.max(b.xmin,math.min(b.xmax,sx)) end
         if b.ymin<=b.ymax then sy=math.max(b.ymin,math.min(b.ymax,sy)) end
@@ -618,7 +620,7 @@ local function guide(f)
     frame:ClearAllPoints()
     frame:SetPoint("TOP",UIParent,"CENTER",x,y)
     local caption=d and (d.side.."  •  Gap "..d.gap.."  •  Offset "..d.offset)
-        or attached(L.moving,L.draft) and "Release to detach" or ""
+        or L.moving.linked and "Release to detach" or ""
     if frame.caption~=caption then
         frame.caption=caption
         local ui=frame.ui
@@ -626,8 +628,9 @@ local function guide(f)
         ui:begin()
         dashed(ui,w,h)
         if caption~="" then
-            ui:card(w/2-104,5,208,24,"dark")
-            ui:label(w/2-104,5,208,24,caption,12,"mint","CENTER")
+            local top=math.min(5,(h-24)/2)
+            ui:card(w/2-104,top,208,24,"dark")
+            ui:label(w/2-104,top,208,24,caption,12,"mint","CENTER")
         end
         if d then
             local edge=opposite[d.side]
@@ -709,23 +712,57 @@ local function interaction(f,i)
     end)
 end
 
-local function endDrag()
-    local f=L.frames[L.moving]
+local function endDrag(save)
+    local drag=L.moving
+    if not drag then return end
+    local i,cfg=drag.index,drag.cfg
+    local f,p=drag.frames[i],panels[i]
     f:SetScript("OnUpdate",nil)
     f:StopMovingOrSizing()
+    if not L.draft then f:SetUserPlaced(false) end
     L.guide:Hide()
-    for _,sample in ipairs(L.frames) do sample.groupOutline:Hide() end
+    if L.draft then
+        for _,sample in ipairs(L.frames) do sample.groupOutline:Hide() end
+    end
+    if save and not P.read(InCombatLockdown) then
+        local x,y,d=destination(f)
+        if d then
+            cfg[p.dock]=d
+        else
+            if drag.linked then
+                local ratio=f:GetScale()/L.scale(i,cfg)
+                if i==2 then cfg.callAttached=false else cfg.worldFree=true end
+                x,y=x*ratio,y*ratio
+            end
+            cfg[p.x],cfg[p.y]=x,y
+        end
+    end
+    L.moving=nil
+    if L.draft then
+        if save then L.refresh() end
+    else
+        -- Re-anchor the group and bind secure click targets at the final position.
+        P.place()
+        P.render()
+    end
 end
-local function dragHandle(handle,i)
+
+local function dragHandle(handle,i,frames)
     handle:RegisterForDrag("LeftButton")
-    handle:SetScript("OnDragStart",function()
-        if not L.draft or L.moving or L.resizing then return end
-        local f=L.frames[i]
-        L.solo=P.read(IsShiftKeyDown)
-        L.moving=i
-        L.bounds=footprint(i,f)
+    handle:SetScript("OnDragStart",function(_,button)
+        if L.moving or L.resizing or (button and button~="LeftButton") then return end
+        if frames==L.frames then
+            if not L.draft then return end
+        elseif L.draft or not P.read(IsAltKeyDown) or P.read(InCombatLockdown) then return end
+        local f,cfg=frames[i],L.draft or P.cfg
+        local id=parent(i,cfg)
+        -- A hidden parent leaves its child at its independent position.
+        local linked=id and frames[id]:IsShown()
+        local solo=P.read(IsShiftKeyDown)
+        L.moving={index=i,frames=frames,cfg=cfg,linked=linked,solo=solo,
+            bounds=footprint(i,f,cfg,frames)}
         f:StartMoving()
-        if attached(i,L.draft) or (not L.solo and L.draft.snapGrid) then
+        if linked or (not solo and cfg.snapGrid) then
             local frame=L.guide
             frame.caption=nil
             frame:SetScale(f:GetScale())
@@ -736,24 +773,40 @@ local function dragHandle(handle,i)
         end
     end)
     handle:SetScript("OnDragStop",function()
-        local i=L.moving
-        if not i then return end
-        local f=L.frames[i]
-        endDrag()
-        local x,y,d=destination(f)
-        if d then
-            L.draft[panels[i].dock]=d
-        else
-            if attached(i,L.draft) then
-                local ratio=f:GetScale()/L.scale(i,L.draft)
-                placement(i,"Separate")
-                x,y=x*ratio,y*ratio
-            end
-            setPosition(i,x,y)
-        end
-        L.moving,L.solo,L.bounds=nil,nil,nil
-        L.refresh()
+        if L.moving and L.moving.index==i and L.moving.frames==frames then endDrag(true) end
     end)
+end
+
+-- Intercept drags over rows and secure buttons only while Alt is held out of combat.
+local function liveHandles()
+    local frames={P.hud,P.announcementPanel,P.world.panel}
+    for i,f in ipairs(frames) do
+        f:SetMovable(true)
+        local handle=CreateFrame("Frame",nil,f)
+        f.altDrag=handle
+        handle:SetAllPoints(f)
+        P.UI.hudLayer(handle,6)
+        handle:EnableMouse(true)
+        dragHandle(handle,i,frames)
+        handle:SetScript("OnHide",function()
+            if not L.draft and L.moving and L.moving.index==i then endDrag(false) end
+        end)
+    end
+    local function update(_,event)
+        local locked=event=="PLAYER_REGEN_DISABLED" or P.read(InCombatLockdown)
+        local enabled=not locked and P.read(IsAltKeyDown)
+        if not enabled and not L.draft then endDrag(not locked) end
+        for _,f in ipairs(frames) do
+            if enabled then f.altDrag:Show() else f.altDrag:Hide() end
+        end
+    end
+    local listener=frames[1].altDrag
+    listener:RegisterEvent("MODIFIER_STATE_CHANGED")
+    listener:RegisterEvent("PLAYER_REGEN_DISABLED")
+    listener:RegisterEvent("PLAYER_REGEN_ENABLED")
+    listener:RegisterEvent("PLAYER_ENTERING_WORLD")
+    listener:SetScript("OnEvent",update)
+    update()
 end
 
 local function mover(f,i)
@@ -773,7 +826,7 @@ local function mover(f,i)
     end)
     resizeHandle(f,i)
     interaction(f,i)
-    dragHandle(f,i)
+    dragHandle(f,i,L.frames)
     f:Hide()
 end
 
@@ -828,11 +881,13 @@ function L.setup(panel,drawHUD,drawCalls,openTeams)
         mover(sample,i)
         L.frames[i]=sample
     end
+    liveHandles()
 end
 
 function L.open(i)
     if P.read(InCombatLockdown) then print("PvP Arsenal • Edit the HUD after combat."); return end
     if L.draft then return end
+    endDrag(false)
     L.returnToWindow=P.window:IsShown()
     L.returnToTeams=P.teams and P.teams:IsShown()
     L.returnToCopy=P.copy and P.copy:IsShown()
@@ -878,10 +933,7 @@ function L.close(save,stayClosed)
     if not L.draft then return end
     stopResize()
     finishInput(save)
-    if L.moving then
-        endDrag()
-        L.moving,L.solo,L.bounds=nil,nil,nil
-    end
+    endDrag(false)
     if save and not P.read(InCombatLockdown) then
         copyLayout(L.draft,P.cfg)
         P.cfg.showGrid,P.cfg.snapPanels=nil,nil

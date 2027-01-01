@@ -436,7 +436,7 @@ function W.drawSample(ui,cfg)
 end
 
 function W.draw()
-    if P.layout.draft then return end
+    if P.layout.draft or P.layout.moving then return end
     local f=W.panel
     local locked=P.read(InCombatLockdown)
     local pinned=locked and bindings[1]

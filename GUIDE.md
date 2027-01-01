@@ -56,7 +56,7 @@ The **Honor** bar compares your current balance with the total known honor cost 
 
 Clock icons mark **RP/h** in the Rank section and **Honor/h** in the Honor section. Both rates use the current session, including queues and idle time, just like the HUD. They stay independent of the history period and show a dash when unavailable or viewing an offline character. Click the quest to open **Weekly quests**. Hover over the rank for weekly RP or over a mark count for the battleground name. Select **PvP Arsenal** in the sidebar to return to **Now**.
 
-The purple reputation bar shows points and percentage toward the next standing. Hover over a battleground card for the remaining points. At Exalted the bar reads **Maximum standing**.
+The purple reputation bar shows points and percentage toward the next standing. At Exalted the bar reads **Maximum standing**.
 
 In **World PvP**, search for players beside the tabs. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from the sort dropdown. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
@@ -66,7 +66,7 @@ See the [Studio previews](README.md#studio).
 
 Select your portrait at the bottom of the sidebar to browse profiles. Each card shows the character’s class in its class color and their PvP rank. The logged-in character uses the live rank. Offline characters show their last saved rank, or a dash if it is unknown. Portraits use the race and body type saved for each character. Skyborne portraits also reflect the character’s faction. If a profile still shows the generic icon, log in on that character once to refresh its details. Hover over the rank bar for points remaining and the estimated battle time. The estimate uses recorded matches with known rank gains and excludes queues. Offline profiles use the last logout snapshot. Log in and out once on each character to populate missing data. Exports and live tracking always use the logged-in character.
 
-Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Hover to see the active week and completion total. Quest progress is available for the logged-in character.
+Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Open the quest list to see your completion total. Quest progress is available for the logged-in character.
 
 **Shift-left-click** the current quest in the header or **Up next**, or a row in **Weekly quests**, to insert its quest link into chat. Press Enter to send it. If WoW has no link for that week, check that the quest is in your log.
 
@@ -146,6 +146,8 @@ The check covers visible, connected, living players with readable buffs. It chec
 
 ### Edit HUD
 
+Outside combat, hold **Alt** and drag any visible HUD panel with the **left mouse button**. Release to save its position immediately. The Battle HUD carries its attached panels with it. Drag Battle Alerts or Threat Tracker along an edge to slide it, or pull it away to detach it. If combat starts during a drag, the previous position is restored.
+
 Choose **Settings → Edit HUD** or type `/pvpa edit` outside combat. Drag the title to move the editor. Choose a preview map and state, then select the panel to adjust. Left-click to cycle forward and right-click to go back.
 
 At **100%**, the HUD follows WoW’s UI scale. Drag the **Scale** slider to preview sizes from 50% to 200%, click the percentage to type an exact value, or drag the sample’s bottom-right corner. Choose **Reset to 100%** beside the slider to restore the selected panel’s scale. Attached panels resize with their parent. Dashboard scale stays independent.
@@ -160,7 +162,7 @@ Choose **Attached** and pick the panel to follow under **Attach to**. Drag the p
 
 Use **Panel gap** to change the space between attached panels. Shift-click adjusts the gap by ten. Occupied edges and circular links are unavailable.
 
-Panels stay fixed during play. Drag their samples in Edit HUD to reposition them. Use the X and Y minus and plus buttons to nudge the panel one unit at a time. Shift-click moves it ten units. Click an X or Y value to type a signed coordinate. Enter or Tab applies it to the draft. Escape cancels the entry. X and Y measure the panel’s top center relative to the center of the screen. Switching back to **Separate** restores the last independent position. Hidden panels appear dimmed so you can still arrange them.
+In Edit HUD, use the X and Y minus and plus buttons to nudge the panel one unit at a time. Shift-click moves it ten units. Click an X or Y value to type a signed coordinate. Enter or Tab applies it to the draft. Escape cancels the entry. X and Y measure the panel’s top center relative to the center of the screen. Switching back to **Separate** restores the last independent position. Hidden panels appear dimmed so you can still arrange them.
 
 Use **Grid** to toggle snapping for all three panels. Shift-drag to bypass snapping. Typed coordinates and the minus and plus buttons allow fine adjustments.
 

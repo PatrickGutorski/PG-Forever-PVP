@@ -202,7 +202,8 @@ end
 function U.save(c,v,x,y,m)
     if m.bookmarked then c:art("Tile",x,y,30,30,"active",-2); c:icon("Check",x+8,y+8,14,"accent")
     else art(c,"Bookmark",x+8,y+7,15,16,"dim",1) end
-    c:hit(x,y,30,30,function() v.toggleBookmark(m) end,m.bookmarked and "Remove bookmark" or "Bookmark match")
+    local tip=v.page~="home" and (m.bookmarked and "Remove bookmark" or "Bookmark match")
+    c:hit(x,y,30,30,function() v.toggleBookmark(m) end,tip)
 end
 function U.map(v,m)
     for _,e in ipairs(v.maps) do if m and m.map==e.name then return e end end
@@ -396,17 +397,15 @@ local function questSummary(c,v)
     local q=v.currentQuest
     local x,w=936,180
     headerLabel(c,x,q and w-72 or w,q and "PvP Quest" or "PvP Quests","Field","accent")
-    local tip="Field of Honor|n"..T.color(v.questSummary,"violet")
     if q then
         fit(c,x+w-68,9,68,20,"Week "..q.week,14,"violet","RIGHT")
         local status=q.status=="Ready to turn in" and "Ready" or q.status
         local progress=q.pct and q.short.."  "..status:gsub(" / ","/") or status
         headerProgress(c,x,w,q.pct,progress,"questFill","violet",status)
-        tip=tip.."|n"..q.title.."|n"..T.field("Week "..q.week,q.status,"mint")
     else
         headerProgress(c,x,w,v.questCompletion,v.questSummary,"questFill","violet")
     end
-    c:hit(x-12,5,w+24,53,v.openQuests,tip..T.action("Open weekly quests")..v.questLinkHint)
+    c:hit(x-12,5,w+24,53,v.openQuests)
 end
 
 local function honorSummary(c,v)

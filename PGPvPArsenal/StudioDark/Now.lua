@@ -31,7 +31,7 @@ local function nextUp(c,v)
     local current=v.currentQuest
     step(206,"Season","accent",current and current.title or "Weekly quests",
         current and current.status.."    •    "..statText("rp",current.reward) or v.questSummary,
-        v.openQuests,v.questSummary..v.questLinkHint)
+        v.openQuests)
     rule(c,998,258,280)
     step(267,"Bolt",c.statColors.honorGained,v.queued and "Best honor/h incl. queues" or "Best honor per hour",
         v.bestHonor,function() v.map() end,v.periods[v.period].." • "..(v.queued and "Including queues" or "Play time only"))
@@ -302,8 +302,6 @@ local function live(c,v)
         stat(i,s.key,i==1 and "Killing blows" or i==2 and "Honor kills" or s.label,s.value,s.paint)
     end
     stat(6,"honorGained","Honor",v.digits(ctx.honor))
-    c:hit(236,208,edge(5)-236,76,nil,"Personal scoreboard|nA dash means WoW has not supplied a displayable value.")
-    c:hit(edge(5),208,edge(6)-edge(5),76,nil,"Honor gained since entry|nThe final payout may arrive after the battle.")
     objectives(c,ctx)
     teamSummary(c,ctx)
 end
@@ -350,12 +348,6 @@ function U.mapStats(c,v,e,x,y,pace)
     end
 end
 
-function U.mapTip(v,e)
-    return e.name.."|n"..T.field("Record",e.lifetime and "Lifetime" or v.periods[v.period],"violet")
-        .."|n"..T.field("Battles",v.digits(e.games),"games").."|n"..T.field("Win rate",e.rate,"winRate")
-        ..(e.detail and "|n"..e.detail or "")
-end
-
 function pages.home(c,v)
     local kind=v.context.kind
     if v.view.activity~=kind then v.view.pick,v.view.activity=nil,kind end
@@ -383,9 +375,7 @@ function pages.home(c,v)
             if b=="RightButton" then v.history(e)
             elseif on then v.map(e)
             else v.view.pick=i; v.refresh() end
-        end,U.mapTip(v,e).."|nRates exclude queues.|n|n"
-            ..T.field("Left-click",on and "Map details" or "Feature map","violet")
-            .."|n"..T.field("Right-click","Match history","violet"))
+        end)
     end
     local matches=chosen and chosen.summary.matches or v.s.matches
     local recent=y+height

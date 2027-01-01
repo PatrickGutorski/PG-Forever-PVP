@@ -307,4 +307,92 @@ editor.reset()
 editor.save()
 assert(P.hud.width==368 and P.announcementPanel.width==272)
 assert(P.window:IsShown())
+
+-- Exercise live handles over the real HUDs, separate from the editor samples.
+do
+    local battle,alerts,tracker=P.hud,P.announcementPanel,P.world.panel
+    local oldAlt,oldCombat=IsAltKeyDown,InCombatLockdown
+    local alt,combat=false,false
+    IsAltKeyDown=function() return alt end
+    InCombatLockdown=function() return combat end
+    local function update(event)
+        battle.altDrag.scripts.OnEvent(battle.altDrag,event or "MODIFIER_STATE_CHANGED")
+    end
+    local function start(f,button)
+        f.altDrag.scripts.OnDragStart(f.altDrag,button or "LeftButton")
+    end
+    local function stop(f)
+        f.altDrag.scripts.OnDragStop(f.altDrag)
+        assert(not L.moving and not L.guide:IsShown())
+    end
+    local visibility=cfg.visibility
+    cfg.visibility={[L.area()]={true,true,true}}
+    cfg.callScale=.5
+    P.render()
+    for _,f in ipairs({battle,alerts,tracker}) do
+        assert(f:IsShown() and not f.altDrag:IsShown())
+        function f:GetWidth() return self.width end
+        function f:GetHeight() return rawget(self,"h") or self.height end
+        function f:StartMoving() self:SetPoint("TOP",UIParent,"CENTER",L.coordinates(self)) end
+        start(f)
+        assert(not L.moving)
+    end
+    alt=true
+    update()
+    assert(battle.altDrag:IsShown() and alerts.altDrag:IsShown() and tracker.altDrag:IsShown())
+    start(battle,"RightButton")
+    assert(not L.moving)
+    start(battle)
+    assert(L.moving.bounds)
+    battle.cx,battle.top=-110,140
+    P.render()
+    stop(battle)
+    assert(cfg.x==-110 and cfg.y==140 and alerts.x==battle and tracker.x==battle)
+    start(alerts)
+    alerts.cx,alerts.top=cfg.x-(battle.width+alerts.width)/2-4,cfg.y
+    stop(alerts)
+    assert(cfg.callAttached and cfg.callDock.side=="Left" and alerts.x==battle)
+    start(alerts)
+    alerts.cx,alerts.top=395,270
+    alt=false
+    update()
+    stop(alerts)
+    assert(not cfg.callAttached and cfg.callX==790 and cfg.callY==540 and alerts.scale==.5)
+    assert(not battle.altDrag:IsShown() and not tracker.altDrag:IsShown())
+    alt=true
+    update()
+    start(tracker)
+    tracker.cx,tracker.top=340,-180
+    P.world.draw()
+    stop(tracker)
+    assert(cfg.worldFree and cfg.worldX==340 and cfg.worldY==-180)
+    start(tracker)
+    tracker.cx,tracker.top=80,60
+    combat=true
+    update("PLAYER_REGEN_DISABLED")
+    assert(not L.moving and not tracker.altDrag:IsShown() and tracker.cx==340 and tracker.top==-180)
+    start(tracker)
+    assert(not L.moving)
+    combat=false
+    update("PLAYER_REGEN_ENABLED")
+    assert(tracker.altDrag:IsShown())
+    -- Moving a fallback position must not destroy the link to a hidden parent.
+    cfg.hidden,cfg.worldFree=true,nil
+    P.render()
+    start(tracker)
+    tracker.cx,tracker.top=50,130
+    stop(tracker)
+    assert(not cfg.worldFree and cfg.worldX==50 and cfg.worldY==130)
+    cfg.hidden=false
+    P.render()
+    assert(tracker.x==battle)
+    alt=false
+    update()
+    IsAltKeyDown,InCombatLockdown=oldAlt,oldCombat
+    cfg.visibility=visibility
+    for _,f in ipairs({battle,alerts,tracker}) do f.GetWidth,f.GetHeight,f.StartMoving=nil,nil,nil end
+    L.open()
+    editor.reset()
+    editor.save()
+end
 return press

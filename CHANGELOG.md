@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Hold **Alt** and left-drag the Battle HUD, Battle Alerts or Threat Tracker outside combat to move them directly. Release to save the position.
+- Removed tooltips from Recent matches rows, the active battleground personal scoreboard, the PvP Quest header, weekly quest rows and battleground cards.
+
 ## 0.3.129
 
 - The HUD, dashboard and previews use WoW’s objective markers and faction flags across all four battlegrounds.

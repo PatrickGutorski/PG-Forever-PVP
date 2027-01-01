@@ -285,6 +285,7 @@ local function checkLive(live,scene)
     assert(title.rgb==P.UI.palette.sub:lower() and title.font==13 and -title.y>192 and -title.y+title.height < -labelFor("Team composition").y)
     assert(not pcall(labelFor,"Rank points") and labelFor("Honor kills").y==title.y)
     assert(labelFor("Honor",1100).y==title.y)
+    assert(not hitAt(300,240) and not hitAt(1200,240))
     local icons=P.window.ui.pools.tex
     local count=0
     for i=1,icons.used do
@@ -470,6 +471,8 @@ local function checkCards(compare)
     for i,e in ipairs(model.maps) do
         local x=236+(i-1)*270
         checkCardArt(x,compare)
+        assert(not rawget(hitAt(x+60,450),"tip"))
+        if compare then assert(not rawget(hitAt(x+150,715),"tip")) end
         local function expect(text,column)
             for j=1,labels.used do
                 local l=labels[j]
@@ -569,6 +572,7 @@ local function checkQuests()
         assert(math.abs(width-180*(pct or 0))<.01)
     end
     checkBar("Arena kills  0/25",0)
+    assert(not rawget(hitAt(1010,32),"tip"))
     local shift,getLink,insert,util,worldMap=IsShiftKeyDown,GetQuestLink,ChatEdit_InsertLink,ChatFrameUtil,OpenWorldMap
     local linked,opened,map,questID
     local link="|cffffff00|Hquest:96919:60|h[Field of Honor]|h|r"
@@ -583,6 +587,7 @@ local function checkQuests()
     P.summary=character.matches[23]
     P.refresh()
     labelFor("Up next")
+    assert(not rawget(hitAt(1050,215),"tip"))
     click(1050,215)
     assert(linked==link and model.page=="home")
     P.summary=summary
@@ -616,6 +621,7 @@ local function checkQuests()
     local previous
     for i=1,10 do
         local row=labelFor("Week "..i,nil,150)
+        assert(not rawget(hitAt(450,10-row.y),"tip"))
         assert(row.height<=48 and -row.y+row.height<=750)
         assert(not previous or previous.y>row.y)
         previous=row
@@ -691,6 +697,10 @@ local function checkMatchRow()
     end
     local pools=P.window.ui.pools
     local library=model.page=="history"
+    local match=hitAt(300,10-row.y)
+    assert(rawget(match,"action") and (rawget(match,"tip")~=nil)==library)
+    local bookmark=hitAt(1280,16-row.y)
+    assert(rawget(bookmark,"action") and (not not bookmark.tip)==library)
     local resultX=library and 576 or 469
     local result=labelFor("Victory",resultX,-row.y)
     assert(result.x==resultX+4 and result.y==row.y-9 and row.x+row.width<resultX)

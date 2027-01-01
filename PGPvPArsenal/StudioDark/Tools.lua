@@ -104,7 +104,7 @@ function pages.maps(c,v)
         U.mapStats(c,v,e,x,445,e.rates)
         c:hit(x,150,254,446,function(b)
             if b=="RightButton" then v.history(e) else v.map(e) end
-        end,U.mapTip(v,e).."|n|n"..T.field("Left-click","Map details","violet").."|n"..T.field("Right-click","Match history","violet"))
+        end)
         for j,k in ipairs({{"Average queue",e.queue},{"Marks",v.digits(e.marks)}}) do
             local y=596+(j-1)*43
             local tint=k[2]=="—" and "dim" or j==1 and c.statColors.queue or c.statColors.marks
@@ -113,7 +113,7 @@ function pages.maps(c,v)
             rule(c,x+14,y+43,226)
         end
         button(c,x+14,701,98,"Reports",function() v.history(e) end)
-        button(c,x+122,701,118,"Map details",function() v.map(e) end,true,e.detail)
+        button(c,x+122,701,118,"Map details",function() v.map(e) end,true)
     end
 end
 function pages.quests(c,v)
@@ -130,13 +130,12 @@ function pages.quests(c,v)
         local status=q.color=="text" and "violet" or q.status=="—" and "dim" or q.color
         c:art("Disc",252,y+floor((step-9)/2),9,9,status)
         c:label(277,y,105,step,"Week "..q.week,15,q.current and "violet" or "dim")
-        local title=fit(c,388,y,492,step,q.title,16,q.current and "text" or "sky")
+        fit(c,388,y,492,step,q.title,16,q.current and "text" or "sky")
         fit(c,896,y,158,step,q.reward,16,q.reward=="—" and "dim" or c.statColors.rp,"RIGHT")
         fit(c,1070,y,212,step,q.status,14,status,"RIGHT")
-        local tip=title:IsTruncated() and q.title..T.action("Show quest giver") or "Show quest giver"
         c:hit(236,y,1064,step,function(button)
             if not v.linkQuest(q,button) then v.questMap() end
-        end,tip..T.action("Shift-left-click to link in chat"))
+        end)
     end
 end
 
