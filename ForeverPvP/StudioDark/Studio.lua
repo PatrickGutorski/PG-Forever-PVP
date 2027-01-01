@@ -327,24 +327,24 @@ function U.search(c,v,x,y,w,hint)
     v.search(x+27,y,w-30,34,hint)
 end
 
-local valueSize=12
+local progressSize=13
 local function headerLabel(c,x,w,title,file,tint)
     if file then
         c:icon(file,x,12,14,tint)
         x,w=x+20,w-20
     end
-    fit(c,x,9,w,20,title,14,"sub")
+    fit(c,x,9,w,20,title,15,"sky")
 end
 
-local function headerProgress(c,x,barWidth,pct,progress,short)
+local function headerProgress(c,x,barWidth,pct,progress,fill,tint,short)
     if pct then pct=min(1,max(0,pct)) end
     c:rect(x,33,barWidth,20,"202C41",-4)
-    c:bar(x,33,barWidth,20,pct,"187363",0)
-    local label=c:label(x+8,33,barWidth-(pct and 66 or 16),20,progress,valueSize,"white")
-    c.fitHudText(label,valueSize,short)
+    c:bar(x,33,barWidth,20,pct,fill,0)
+    local label=c:label(x+8,33,barWidth-(pct and 66 or 16),20,progress,progressSize,pct and "text" or "sub","LEFT",true)
+    c.fitHudText(label,progressSize,short)
     if pct then
         local percent=pct<1 and min(99.9,pct*100) or 100
-        right(c,x+barWidth-58,33,50,20,string.format("%.1f%%",percent),valueSize,"white")
+        fit(c,x+barWidth-58,33,50,20,string.format("%.1f%%",percent),progressSize,tint,"RIGHT")
     end
 end
 
@@ -354,20 +354,21 @@ local function sessionRates(c,v)
         or "Current session • Honor and rank points per hour|nIncludes queue and idle time. Independent of the selected period."
     local function rate(x,w,value,unit,tint)
         local text=value and v.digits(value)..unit or "—"
-        local label=fit(c,x+18,9,w-18,20,text,13,tint,"RIGHT")
-        c:icon("Clock",x+w-min(w-18,math.ceil(label:GetStringWidth()))-18,13,12,tint)
+        local color=value and tint or "dim"
+        local label=fit(c,x+18,9,w-18,20,text,14,color,"RIGHT")
+        c:icon("Clock",x+w-min(w-18,math.ceil(label:GetStringWidth()))-18,13,12,color)
         c:hit(x,5,w,26,nil,tip)
     end
-    rate(334,114,v.sessionRPHour," RP/h","mint")
-    rate(554,94,v.sessionHonorHour,"/h","gold")
+    rate(334,114,v.sessionRPHour," RP/h",c.statColors.rp)
+    rate(554,94,v.sessionHonorHour,"/h",c.statColors.honorGained)
 end
 
 local function rankSummary(c,v)
     local pct=U.pct(v)
     local progress=v.rank==14 and "Maximum" or pct and v.digits(v.step).." / "..v.digits(v.threshold) or "Unavailable"
     local x,w=224,224
-    headerLabel(c,x,110,"Rank "..(v.rank or "—"),"Ranks","mint")
-    headerProgress(c,x,w,pct,progress)
+    headerLabel(c,x,110,"Rank "..(v.rank or "—"),"Ranks",c.statColors.rp)
+    headerProgress(c,x,w,pct,progress,"rankFill",c.statColors.rp)
     c:hit(x,5,110,26,nil,v.rankTip)
     c:hit(x,31,w,27,nil,v.rankTip)
 end
@@ -378,13 +379,13 @@ local function questSummary(c,v)
     headerLabel(c,x,q and w-72 or w,q and "PvP Quest" or "PvP Quests","Field","accent")
     local tip="Field of Honor • "..v.questSummary
     if q then
-        fit(c,x+w-68,9,68,20,"Week "..q.week,14,"sub","RIGHT")
+        fit(c,x+w-68,9,68,20,"Week "..q.week,14,"violet","RIGHT")
         local status=q.status=="Ready to turn in" and "Ready" or q.status
         local progress=q.pct and q.short.."  "..status:gsub(" / ","/") or status
-        headerProgress(c,x,w,q.pct,progress,status)
+        headerProgress(c,x,w,q.pct,progress,"questFill","violet",status)
         tip=tip.."|n"..q.title.."|n"..q.status
     else
-        headerProgress(c,x,w,v.questCompletion,v.questSummary)
+        headerProgress(c,x,w,v.questCompletion,v.questSummary,"questFill","violet")
     end
     c:hit(x-12,5,w+24,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
 end
@@ -409,21 +410,22 @@ local function honorSummary(c,v)
         end
     end
     if totals and totals.unknown>0 then tip=tip.."|nUnpriced items excluded." end
-    headerLabel(c,x,68,"Honor","Honor","gold")
-    headerProgress(c,x,w,pct,progress,short)
+    headerLabel(c,x,68,"Honor","Honor",c.statColors.honorGained)
+    headerProgress(c,x,w,pct,progress,"honorFill",c.statColors.honorGained,short)
     c:hit(x,5,74,26,nil,tip)
     c:hit(x,31,w,27,function() v.rewards("favorites") end,tip.."|nOpen wishlist")
 end
 
 local function marksSummary(c,v)
     local left,width=680,224
-    headerLabel(c,left,width,"Marks","Marks","blue")
+    headerLabel(c,left,width,"Marks","Marks",c.statColors.marks)
     c:hit(left,9,80,20,nil,"Battleground marks|nHover over a count to see the battleground name.")
     -- Distribute the space between complete icon/count pairs. Fixed icon
     -- positions leave visibly different gaps for single and triple digits.
     local labels,free={},width
     for i,e in ipairs(v.maps) do
-        local label=fit(c,left,33,28,20,v.digits(e.marks),valueSize)
+        local tint=(e.marks or 0)>0 and c.statColors.marks or "dim"
+        local label=fit(c,left,33,28,20,v.digits(e.marks),14,tint)
         local span=26+min(28,math.ceil(label:GetStringWidth()))
         labels[i]={text=label,span=span}
         free=free-span
@@ -450,7 +452,7 @@ local function header(c,v)
     marksSummary(c,v)
     questSummary(c,v)
     icon(c,1136,16,"Left",function() v.setPeriod(1+(v.period-2)%#v.periods) end,"Previous period")
-    fit(c,1167,15,62,34,v.periods[v.period],14,nil,"CENTER")
+    fit(c,1167,15,62,34,v.periods[v.period],14,"violet","CENTER")
     icon(c,1229,16,"Right",function() v.setPeriod(1+v.period%#v.periods) end,"Next period")
     icon(c,1275,16,"Close",v.close,"Close")
     rule(c,208,63,v.w-208)

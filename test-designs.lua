@@ -511,17 +511,24 @@ local function checkQuests()
     }
     home()
     local title,week=labelFor("PvP Quest",936),labelFor("Week 8",936)
+    assert(title.font==15 and title.rgb==P.UI.palette.sky:lower() and week.rgb==P.UI.palette.violet:lower())
     assert(title.x==956 and title.y==-9 and week.y==title.y)
     assert(week.align=="RIGHT" and week.x+week.width==1116 and title.x+title.width<week.x)
     local function checkBar(text,pct)
         local label=labelFor(text,936)
         assert(label.y==-33 and label.height==20)
-        if pct then assert(labelFor(string.format("%.1f%%",pct*100),936).y==label.y) end
+        if pct then
+            local percent=labelFor(string.format("%.1f%%",pct*100),936)
+            assert(percent.y==label.y and percent.rgb==P.UI.palette.violet:lower())
+        end
         local textures=P.window.ui.pools.tex
         local width=0
         for i=1,textures.used do
             local t=textures[i]
-            if t.x==936 and t.y==-33 and t.drawOrder==-1 then width=t.width end
+            if t.x==936 and t.y==-33 and t.drawOrder==-1 then
+                assert(t.tint==P.UI.palette.questFill:lower())
+                width=t.width
+            end
         end
         assert(math.abs(width-180*(pct or 0))<.01)
     end
@@ -605,7 +612,9 @@ local function checkMatchRow()
         row=labelFor("WG-23")
     else
         row=labelFor("Warsong Gulch",249,630)
-        assert(row.width==316 and row.x==249)
+        assert(row.width==316 and row.x==249 and row.font==16 and row.rgb==P.UI.palette.sky:lower())
+        local title=labelFor("Recent matches")
+        assert(title.font==19 and title.rgb==P.UI.palette.sky:lower())
         for _,id in ipairs({"WG-23","AB-22","AV-21"}) do assert(not pcall(labelFor,id)) end
     end
     local pools=P.window.ui.pools
@@ -626,6 +635,26 @@ local function checkMatchRow()
     end
     if model.page=="history" then
         checkColumns(150,184,660,1012,{"killingBlows","honorGained","rp"})
+    else
+        local units={}
+        for i=1,3 do
+            local m=model.s.matches[i]
+            local y=-row.y+43*(i-1)
+            local function metric(x,value,unit)
+                local number=labelFor(value,x,y)
+                local suffix=labelFor(unit,x,y)
+                assert(number.x==x and -number.y==y and number.align=="RIGHT")
+                assert(number.font==16 and number.x+number.width<suffix.x)
+                assert(-suffix.y==y and suffix.font==13 and suffix.rgb==P.UI.palette.sub:lower())
+                assert(not units[unit] or units[unit]==suffix.x)
+                units[unit]=suffix.x
+            end
+            metric(660,model.digits(m.killingBlows),"KB")
+            metric(790,model.honorText(m),"honor")
+            metric(920,model.digits(m.rp),"RP")
+            assert(labelFor(model.clock(m.duration),1020,y).rgb==P.UI.statColors.duration)
+            assert(labelFor(model.stamp(m.ended),1114,y).rgb==P.UI.palette.dim:lower())
+        end
     end
 end
 local function checkReports()
@@ -697,7 +726,19 @@ local function checkStudio()
     home()
     checkReports()
     checkCards(false)
+    local latest=character.matches[23]
+    local rp,duration,honor=latest.rp,latest.duration,latest.honorGained
+    latest.honorGained=725
+    P.refresh()
     checkMatchRow()
+    latest.honorGained=honor
+    latest.rp,latest.duration=nil,nil
+    P.refresh()
+    local missing=labelFor("—",920,630)
+    assert(missing.x==920 and missing.align=="CENTER" and missing.rgb==P.UI.palette.dim:lower())
+    assert(labelFor("RP",920,630).y<missing.y and labelFor("—",1020,630).rgb==missing.rgb)
+    latest.rp,latest.duration=rp,duration
+    P.refresh()
     click(495,650)
     assert(model.m==character.matches[23])
     model.back()
@@ -1268,12 +1309,15 @@ local function checkHeader()
             assert(header:find(value,1,true),value)
         end
         local rpRate,honorRate=labelFor("642 RP/h"),labelFor("2,468/h")
+        assert(rpRate.font==14 and rpRate.rgb==P.UI.statColors.rp)
+        assert(honorRate.font==14 and honorRate.rgb==P.UI.statColors.honorGained)
+        assert(labelFor("59.0%",224).rgb==rpRate.rgb and labelFor("38.9%",480).rgb==honorRate.rgb)
         assert(rpRate.x>labelFor("Rank 8",208).x and rpRate.x+rpRate.width<464)
         assert(honorRate.x>labelFor("Honor").x and honorRate.x+honorRate.width<664)
         assert(not header:find("Honor/h",1,true))
         assert(labelFor(model.periods[model.period],1132).width==62)
         local progress,balance=labelFor("4,250 / 7,200"),labelFor("9,730 / 25,000")
-        assert(balance.font==progress.font and balance.y==progress.y)
+        assert(balance.font==progress.font and progress.font==13 and balance.y==progress.y)
         local marks,honor
         local bars,rateIcons={},{}
         local textures=P.window.ui.pools.tex
@@ -1284,6 +1328,7 @@ local function checkHeader()
                 if t.x<208 then assert(not t.texturePath:match("Left%.tga$")) end
             end
             if t.y==-33 and t.drawOrder==-2 then bars[t.x]=t end
+            if t.y==-33 and t.drawOrder==-1 and t.x==224 then assert(t.tint==P.UI.palette.rankFill:lower()) end
             if -t.y<24 and t.texturePath:match("Marks%.tga$") then marks=t end
             if -t.y<24 and t.x>464 and t.texturePath:match("Honor%.tga$") then honor=t end
             if -t.y<64 and t.x>=208 and t.x<664 and t.texturePath:match("Clock%.tga$") then
@@ -1292,8 +1337,8 @@ local function checkHeader()
         end
         assert(marks and honor and marks.width==honor.width and marks.y==honor.y)
         assert(marks.x-honor.x==labelFor("Marks").x-labelFor("Honor").x)
-        assert(rateIcons[P.UI.palette.gold:lower()].x>464)
-        assert(rateIcons[P.UI.palette.mint:lower()].x<464)
+        assert(rateIcons[P.UI.statColors.honorGained].x>464)
+        assert(rateIcons[P.UI.statColors.rp].x<464)
         assert(bars[480].width==168 and bars[480].height==bars[224].height)
         assert(bars[224].width==224 and bars[224].height==bars[936].height)
         local items=P.window.ui.pools.item
@@ -1305,7 +1350,8 @@ local function checkHeader()
             if i>1 then assert(icon.x>items[i-1].x and icon.y==items[i-1].y) end
             assert(entry.marks==amounts[entry.id])
             local count=labelFor(tostring(entry.marks),664)
-            assert(count.font==progress.font and count.y==progress.y and count.x==icon.x+24)
+            assert(count.font==14 and count.y==progress.y and count.x==icon.x+24)
+            assert(count.rgb==(entry.marks>0 and P.UI.statColors.marks or P.UI.palette.dim:lower()))
             if edge then
                 gap=gap or icon.x-edge
                 assert(gap>0 and math.abs(icon.x-edge-gap)<=1)
@@ -1337,7 +1383,7 @@ local function checkHeader()
     C_Item.GetItemCount,C_Item.GetItemIconByID=getCount,getIcon
     P.rank,P.step,P.threshold,P.week=nil,nil,nil,nil
     P.refresh()
-    labelFor("Unavailable")
+    assert(labelFor("Unavailable").rgb==P.UI.palette.sub:lower())
     P.rank,P.step,P.threshold,P.week,P.cap=rank,step,threshold,week,cap
     P.d.honor,P.d.rp=honor,rp
     P.start=time()
@@ -1362,7 +1408,10 @@ local function checkHonorBar()
         local width=0
         for i=1,tex.used do
             local t=tex[i]
-            if t.x==480 and t.y==-33 and t.drawOrder==-1 then width=t.width end
+            if t.x==480 and t.y==-33 and t.drawOrder==-1 then
+                assert(t.tint==P.UI.palette.honorFill:lower())
+                width=t.width
+            end
         end
         assert(math.abs(width-168*fraction)<.01)
         for i=1,hits.used do

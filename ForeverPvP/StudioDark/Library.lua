@@ -34,9 +34,9 @@ end
 
 -- Headers and rows use the same cells, including recent matches on Now.
 local matchColumns={
-    {660,126,"killingBlows","Killing blows","KB"},
-    {790,122,"honorGained","Honor","honor"},
-    {920,92,"rp","RP","RP"},
+    {660,126,"killingBlows","Killing blows","KB",62},
+    {790,122,"honorGained","Honor","honor",60},
+    {920,92,"rp","RP","RP",52},
     {1020,86,"duration","Duration"},
     {1114,140,"ended","Played"},
 }
@@ -51,21 +51,32 @@ function U.row(c,v,y,m,open)
         mid(c,576,y,73,h,"Result",13,"dim")
     end
     local library=v.page=="history"
-    fit(c,249,y,library and 208 or 316,h,m and m.map or "Battleground",m and 15 or 13,m and "text" or "dim")
-    if library then fit(c,469,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER") end
+    if library then
+        fit(c,249,y,208,h,m and m.map or "Battleground",m and 15 or 13,m and "text" or "dim")
+        fit(c,469,y,96,h,m and code(v,m) or "ID",13,"dim","CENTER")
+    else
+        c.fitHudText(c:label(249,y,316,h,m.map,16,"sky","LEFT",true),16)
+    end
     for _,col in ipairs(matchColumns) do
-        local x,w,key,title,unit=unpack(col)
+        local x,w,key,title,unit,numberWidth=unpack(col)
         if not m then
             if unit then statHeading(c,x,y,w,key,title)
             else mid(c,x,y,w,h,title,13,"dim") end
         elseif unit then
             local value=key=="honorGained" and v.honorText(m) or v.digits(m[key])
             local missing=value=="—"
-            if v.page~="history" and not missing then value=value.." "..unit end
-            fit(c,x,y,w,h,value,15,missing and "dim" or c.statColors[key],"CENTER")
+            if library or missing then
+                fit(c,x,y,w,h,value,15,missing and "dim" or c.statColors[key],"CENTER")
+            else
+                -- Keep units aligned down the column regardless of the number of digits.
+                fit(c,x,y,numberWidth,h,value,16,c.statColors[key],"RIGHT")
+                fit(c,x+numberWidth+5,y,w-numberWidth-5,h,unit,13,"sub")
+            end
+        elseif key=="duration" then
+            local tint=library and "sub" or m.duration and c.statColors.duration or "dim"
+            fit(c,x,y,w,h,v.clock(m.duration),library and 14 or 15,tint,"CENTER")
         else
-            local duration=key=="duration"
-            fit(c,x,y,w,h,duration and v.clock(m.duration) or v.stamp(m.ended),14,duration and "sub" or "dim","CENTER")
+            fit(c,x,y,w,h,v.stamp(m.ended),library and 14 or 13,"dim","CENTER")
         end
     end
     if m then

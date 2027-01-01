@@ -13,5 +13,6 @@ P.UI.palette={white="ffffff",
     text="F1F4FF",sub="C7CFE2",dim="9AA9C5",accent="ACB4FF",active="2A3057",dark="0B1020",
     violet="C7C9FF",blue="79BDFF",red="FF879C",mint="63DEB7",gold="FFCA75",timerGold="FFD28C",
     line="283043",faint="191F2D",paper="232B47",soft="8E97EB",sky="DCE5FB",
+    rankFill="16544C",honorFill="62471F",questFill="493E79",
     primary="6260DB",tab="37415C",inactive="626D86",winFill="143B36",lossFill="482537",shade="10162D",
 }

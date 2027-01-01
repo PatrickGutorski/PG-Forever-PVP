@@ -361,7 +361,7 @@ function pages.home(c,v)
     local chosen=v.maps[v.view.pick]
     if chosen then focusMap(c,v,chosen) else modes[kind](c,v) end
     local function section(y,title,link,action)
-        c:label(236,y,735,48,title,20)
+        c:label(236,y,735,48,title,19,"sky")
         right(c,1088,y,187,48,link,14,"accent")
         c:icon("Right",1286,y+18,12,"accent")
         c:hit(1100,y+6,200,36,action)
