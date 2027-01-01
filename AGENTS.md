@@ -17,8 +17,8 @@ If `main` advances before the push, fetch and rebase onto it again, verify the
 result, and retry. Never force-push `main`.
 
 After every completed change, update the user's local WoW Forever addon from
-the verified files on the latest pushed `main`. Copy the contents of `ForeverPvP/`
-into `/Applications/World of Warcraft/_forever_/Interface/AddOns/ForeverPvP/`,
+the verified files on the latest pushed `main`. Copy the contents of `PGForeverPVP/`
+into `/Applications/World of Warcraft/_forever_/Interface/AddOns/PGForeverPVP/`,
 including media and the manifest. Verify the installed files match the source.
 Preserve saved settings, the client's `WTF` folder, and unrelated files. The user
 has authorized routine local addon updates without further confirmation. Report
@@ -29,10 +29,10 @@ in chat. Ordinary changes, commits, pushes, and addon version changes do not aut
 a release. Continue committing and pushing completed work as described above.
 
 When the addon version changes, keep `CHANGELOG.md` up to date. When the user asks
-for a release, rebuild `ForeverPvP.zip` from the completed addon files and verify
+for a release, rebuild `PGForeverPVP.zip` from the completed addon files and verify
 that it matches the version and includes all required addon assets. After pushing
 the changes to `main`, create a GitHub release tagged `v<version>` at that commit
-and attach the latest `ForeverPvP.zip`. Include concise release notes and verify
+and attach the latest `PGForeverPVP.zip`. Include concise release notes and verify
 that the release is published and the ZIP is available to download. An explicit
 release request authorizes this workflow without an additional confirmation.
 

@@ -1312,7 +1312,7 @@ function I.makeMinimapButton(parent,name)
         local texture=b:CreateTexture(nil,"ARTWORK",nil,order)
         texture:SetSize(size,size)
         texture:SetPoint("CENTER")
-        texture:SetTexture("Interface\\AddOns\\ForeverPvP\\Media\\"..asset..".tga")
+        texture:SetTexture(P.UI.media..asset..".tga")
         texture:SetVertexColor(r,g,blue)
     end
     layer("WheelDisc",32,-3,.03,.05,.09)

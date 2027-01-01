@@ -1,4 +1,4 @@
-local _, P = ...
+local addon, P = ...
 -- Only aggregate counts in the hot path. The current bucket is saved too.
 local metrics
 local function logMinute()
@@ -860,7 +860,7 @@ function P.previewCall(m,text)
 end
 f:SetScript("OnEvent",function(_,event,a,b,...)
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
-        if clean(a)=="ForeverPvP" then
+        if clean(a)==addon then
             local name=clean(b) or "unknown action"
             if not reported[name] then
                 reported[name]=true

@@ -830,7 +830,7 @@ local function wheelArt(menu,attack,prefix)
     menu:Hide()
     local function layer(asset,size,r,g,b,level)
         local t=menu:CreateTexture(nil,"ARTWORK",nil,level)
-        t:SetTexture("Interface\\AddOns\\ForeverPvP\\Media\\"..asset..".tga")
+        t:SetTexture(P.UI.media..asset..".tga")
         t:SetSize(size,size)
         t:SetPoint("CENTER")
         t:SetVertexColor(r,g,b)
@@ -1288,7 +1288,7 @@ local function modeIcon(enemy)
 end
 local function showMode(slot,enemy)
     local asset=modeIcon(enemy)
-    slot.glyph:SetTexture("Interface\\AddOns\\ForeverPvP\\Media\\"..asset..".tga")
+    slot.glyph:SetTexture(P.UI.media..asset..".tga")
     if enemy then slot.glyph:SetVertexColor(1,.82,.5)
     else slot.glyph:SetVertexColor(.38,.91,.76) end
 end

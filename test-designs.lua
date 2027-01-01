@@ -27,7 +27,7 @@ function P.UI:finish()
     for i=1,textures.used or 0 do
         local path=textures[i].texturePath
         if type(path)=="string" and not checked[path] then
-            local file=path:gsub("\\","/"):match("^Interface/AddOns/(ForeverPvP.*%.tga)$")
+            local file=path:gsub("\\","/"):match("^Interface/AddOns/(.+%.tga)$")
             if file then assert(io.open(file,"rb")):close() end
             checked[path]=true
         end

@@ -30,7 +30,7 @@ for v in 0...3 where CommandLine.arguments.count == 1 || CommandLine.arguments.l
  ctx.saveGState()
  NSBezierPath(roundedRect:r(0,0,374,height),xRadius:7,yRadius:7).addClip()
  fill(0,0,374,height,card)
- let cg=NSImage(contentsOfFile:"ForeverPvP/Media/"+asset+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!
+ let cg=NSImage(contentsOfFile:"PGForeverPVP/Media/"+asset+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!
  ctx.draw(cg,in:r(0,0,374,119))
  let history="\(logged) logged   •   \(honor) honor/h"
  if v==0 {

@@ -17,7 +17,7 @@ function UI.hudLayer(frame,level)
     frame:SetFrameLevel(level)
 end
 UI.panelIcons={"BattleHUD","BattleAlerts","ThreatTracker"}
-local media="Interface\\AddOns\\"..name.."\\Media\\"
+UI.media="Interface\\AddOns\\"..name.."\\Media\\"
 local read=P.read
 local items=C_Item or {}
 UI.classes={"WARRIOR","HUNTER","MAGE","ROGUE","PRIEST","DRUID","WARLOCK","PALADIN","SHAMAN"}
@@ -88,7 +88,7 @@ function UI:art(file,x,y,w,h,color,layer,alpha)
     local t=nextRegion(self,"tex",texture)
     place(t,x,y,w,h)
     t:SetDrawLayer("ARTWORK",layer or 1)
-    t:SetTexture(media..file..".tga")
+    t:SetTexture(UI.media..file..".tga")
     -- Large background fills use the opaque center. UI:card adds the corners.
     local fill=panelSize(w,h) and (file=="Strip" or file=="Tile" or file=="Card")
     local edge=(self.square or fill) and inset[file] or 0

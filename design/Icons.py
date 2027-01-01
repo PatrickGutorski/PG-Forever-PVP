@@ -1,7 +1,7 @@
 """Generate original interface textures. Requires only the Python standard library."""
 from math import hypot, sin, cos, pi
 import struct, os
-OUT='ForeverPvP/Media/'
+OUT='PGForeverPVP/Media/'
 os.makedirs(OUT,exist_ok=True)
 def tga(name,w,h,pixel):
     with open(OUT+name+'.tga','wb') as f:

@@ -1,22 +1,18 @@
-# Forever PvP 0.3.124
+# PG Forever PVP 0.3.124
 
-For World of Warcraft Forever 1.60.1. Copy the ForeverPvP folder into the Forever client's Interface/AddOns folder and enable it at character select. Restart the client if the addon isn't listed.
-
-When upgrading from a standalone Studio installation, move the old standalone folders out of AddOns and restart the client. Keep your saved data in the WTF folder.
+For World of Warcraft Forever 1.60.1. The addon appears as **Forever PvP** in game.
 
 ## Installation
 
-1. Download [ForeverPvP.zip](https://github.com/PatrickGutorski/WoWForeverPvPAddon/releases/latest/download/ForeverPvP.zip) and extract it.
-2. Copy the **ForeverPvP** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
-3. Check that the addon manifest is at `Interface/AddOns/ForeverPvP/ForeverPvP.toc`. Avoid an extra nested project or `ForeverPvP` folder.
+If your previous folder was `ForeverPvP`, [copy your saved data and move the old addon out of AddOns](INSTALL.md#updating-and-saved-data) before launching WoW.
+
+1. Download [PGForeverPVP.zip](https://github.com/PatrickGutorski/PG-Forever-PVP/raw/refs/heads/main/PGForeverPVP.zip) and extract it.
+2. Copy the **PGForeverPVP** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
+3. Check that the addon manifest is at `Interface/AddOns/PGForeverPVP/PGForeverPVP.toc`. Avoid an extra nested project or `PGForeverPVP` folder.
 4. Start or restart the client. At character selection, open **AddOns** and enable **Forever PvP**.
 5. Log in and complete the HUD tutorial on a fresh install. Click the helmet minimap icon to open the journal. If the icon is hidden, enter `/fpvp minimap` to restore it.
 
-The repository also includes `ForeverPvP.zip` from the last release. Use the source folder from `main` for the latest changes. Keep all files inside the addon folder, including its media assets. The `design` and `previews` folders and `test.lua` are development files and do not need to be installed.
-
-To update, close the client and replace the installed `ForeverPvP` folder with the new one. Keep your client's **WTF** folder to preserve saved records and settings. For supported updates from 0.3.49 onward, `/reload` can reload replaced addon files; restart the client if the addon is missing from the list or you are updating from an older version.
-
-This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTALL.md) for troubleshooting and [CHANGELOG.md](CHANGELOG.md) for changes.
+Keep all files inside the addon folder, including `Media` and `StudioDark`. For later updates, replace `PGForeverPVP` with the latest folder and keep your client's **WTF** folder. See [installation help](INSTALL.md) and the [changelog](CHANGELOG.md).
 
 ## First login
 
@@ -40,7 +36,7 @@ Accounts with existing saved data can continue using the addon after an update. 
 
 ## Studio
 
-Forever PvP includes one interface, Studio Dark. Open it with the minimap helmet or `/fpvp`. To preview the HUD outside a battle, type `/fpvp edit`.
+PG Forever PVP includes one interface, Studio Dark. Open it with the minimap helmet or `/fpvp`. To preview the HUD outside a battle, type `/fpvp edit`.
 
 **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Outside a capital, **Field report** summarizes up to five recent matches in the selected period. Once you play this session, **Session recap** uses all matches in the session. Select a highlight to open its battle report.
 
@@ -236,7 +232,7 @@ In **Library**, choose a battleground and select a match to see its roster. Use 
 
 The session HUD uses positive honor changes since the session began. Map efficiency uses recorded rewards and personal battle time. CSV exports include personal seconds, late joins, reputation, honor source and observed honor alongside the original columns. Unknown or partial results don't count as losses. Dashes mean unavailable. Gear snapshots contain equipped item IDs. The rank list follows Blizzard's published progression overview (https://worldofwarcraft.blizzard.com/en-us/news/24303316). Verify prices and requirements in the client.
 
-The client controls access to scores, player names, widgets, currencies and system announcements. The addon doesn't use unrestricted combat log access. No whisper or group chat is stored. Names and game announcements remain local. The scoreboard keeps the most recent 100 match rosters, with up to 2,000 matches and 5,000 balance changes per character in account SavedVariables ForeverPvPDB. Back up ForeverPvP.lua after exiting WoW before clearing data. Match export excludes rosters.
+The client controls access to scores, player names, widgets, currencies and system announcements. The addon doesn't use unrestricted combat log access. No whisper or group chat is stored. Names and game announcements remain local. The scoreboard keeps the most recent 100 match rosters, with up to 2,000 matches and 5,000 balance changes per character in account SavedVariables ForeverPvPDB. Back up `PGForeverPVP.lua` after exiting WoW before clearing data. Match export excludes rosters.
 
 ## Live verification
 
@@ -255,7 +251,7 @@ Studio Dark’s live **Now** view shows honor gained since joining the battle. W
 
 HUD objectives use Blizzard’s map icons when available and fall back to the addon’s symbols. The callout buttons and their positions stay the same.
 
-Forever PvP requests a score refresh every five seconds when supported, listens for UPDATE_BATTLEFIELD_SCORE, and checks both the personal record and your roster row. The server controls delivery. After 20 seconds without a score event or changed values, the expanded panel shows the age of the last update and suppresses unconfirmed zeroes. If WoW withholds values, the addon cannot recover them. Compare with the native scoreboard and the final totals.
+PG Forever PVP requests a score refresh every five seconds when supported, listens for UPDATE_BATTLEFIELD_SCORE, and checks both the personal record and your roster row. The server controls delivery. After 20 seconds without a score event or changed values, the expanded panel shows the age of the last update and suppresses unconfirmed zeroes. If WoW withholds values, the addon cannot recover them. Compare with the native scoreboard and the final totals.
 
 The pre-match clock counts down in gold, turns red for the last ten seconds and switches to mint elapsed time at the start. Before the first warning, Est. uses a two-minute preparation window and the instance age when available. A PvP start timer or battleground countdown message replaces that estimate. Waiting means the game has not supplied enough timing information.
 

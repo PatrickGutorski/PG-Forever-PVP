@@ -14,7 +14,7 @@ let img=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:1800,pixelsHigh:940,bit
  let str=NSAttributedString(string:text,attributes:[.foregroundColor:color(tint),.font:NSFont.systemFont(ofSize:size,weight:bold ? .semibold:.regular)])
  str.draw(at:CGPoint(x:x-(right ? str.size().width:0),y:h-y-str.size().height/2))
  }
- func asset(_ name:String)->CGImage {NSImage(contentsOfFile:"ForeverPvP/Media/"+name+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!}
+ func asset(_ name:String)->CGImage {NSImage(contentsOfFile:"PGForeverPVP/Media/"+name+".tga")!.cgImage(forProposedRect:nil,context:nil,hints:nil)!}
  func icon(_ name:String,_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ tint:Int){
  ctx.saveGState();ctx.clip(to:r(x,y,w,w),mask:asset(name));box(x,y,w,w,tint);ctx.restoreGState()
  }

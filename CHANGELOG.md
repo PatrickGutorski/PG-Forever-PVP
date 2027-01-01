@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Renamed the project and package to **PG Forever PVP**. In-game names, labels and `/fpvp` stay the same. [Copy your existing settings and history](INSTALL.md#updating-and-saved-data) before first login with the renamed folder.
+
 ## 0.3.124
 
 - Step 11 of the HUD tutorial lets you practice requesting missing buffs. Click the highlighted button to preview an instance chat message without sending it.

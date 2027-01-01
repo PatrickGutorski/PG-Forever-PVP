@@ -95,9 +95,12 @@ issecretvalue=function(x) return x==secret end
 local row={guid="ID",faction=1,honorGained=secret,damageDone=secret,name="Player"}
 C_PvP={GetScoreInfoByPlayerGuid=const(row),GetScoreInfo=function(i) if i==1 then return row end end}
 C_Item={}
-for file in io.lines("ForeverPvP/ForeverPvP.toc") do
+local addon="PGForeverPVP"
+for file in io.lines(addon.."/"..addon..".toc") do
+    if file:match("^## Title:") then assert(file=="## Title: Forever PvP") end
+    if file:match("^## SavedVariables:") then assert(file=="## SavedVariables: ForeverPvPDB") end
     file=file:gsub("\\","/")
-    if file:match("%.lua$") then assert(loadfile("ForeverPvP/"..file))("ForeverPvP",P) end
+    if file:match("%.lua$") then assert(loadfile(addon.."/"..file))(addon,P) end
 end
 -- Check the actual text rectangles emitted by each page and HUD state.
 -- The mock cannot measure the glyph widths of fonts in the game client.
@@ -168,8 +171,8 @@ do
     local output,previous={},print
     print=function(line) output[#output+1]=line end
     event("ADDON_ACTION_BLOCKED","Other","TestAction")
-    event("ADDON_ACTION_FORBIDDEN","ForeverPvP","TestAction")
-    event("ADDON_ACTION_FORBIDDEN","ForeverPvP","TestAction")
+    event("ADDON_ACTION_FORBIDDEN",addon,"TestAction")
+    event("ADDON_ACTION_FORBIDDEN",addon,"TestAction")
     print=previous
     assert(#output==1 and output[1]:find("TestAction"))
     Enum,TooltipDataProcessor,hooksecurefunc=nil,nil,nil
@@ -1282,7 +1285,7 @@ for _,style in ipairs({"Tile","Card","Strip","Dusk","Frost","Basin","Pines","Isl
     local journal=P.window.ui:art(style,0,0,20,20)
     assert(journal.uv[1]==0 and journal.uv[2]==1)
     assert((hud.uv[1]>0)==(style~="Clock"))
-    local src=assert(io.open("ForeverPvP/Media/"..style..".tga","rb"))
+    local src=assert(io.open(addon.."/Media/"..style..".tga","rb"))
     local bytes=src:read("*a"); src:close()
     local w,h=bytes:byte(13)+256*bytes:byte(14),bytes:byte(15)+256*bytes:byte(16)
     if style~="Clock" then

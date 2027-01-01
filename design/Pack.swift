@@ -35,5 +35,5 @@ for (index,name) in ["Dusk","Pines","Basin","Frost","Isles"].enumerated() {
             bytes.append(UInt8(min(255,max(0,(1.03-curve)*4100))))
         }
     }
-    try Data(bytes).write(to:URL(fileURLWithPath:"ForeverPvP/Media/"+name+".tga"))
+    try Data(bytes).write(to:URL(fileURLWithPath:"PGForeverPVP/Media/"+name+".tga"))
 }
