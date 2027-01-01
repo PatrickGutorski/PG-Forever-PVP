@@ -859,7 +859,7 @@ do
     assert(shown("225 / 1,650"))
     local amount,pct=buttons["225 / 1,650"],buttons["13.6%"]
     assert(amount.height==16 and pct.height==16 and amount.y==-7 and pct.y==amount.y)
-    assert(amount.x+amount.width==pct.x and pct.x+pct.width<335)
+    assert(amount.x+amount.width==pct.x and pct.x+pct.width==P.hud.ui.panelWidth-P.UI.hud.inset-8)
     local rank,step,threshold=P.rank,P.step,P.threshold
     P.rank,P.step,P.threshold=14,nil,nil
     P.render()
@@ -871,7 +871,7 @@ do
     P.render()
 end
 for _,hit in ipairs(P.hud.ui.pools.hits) do
-    assert(not hit.visible or hit.tip~="Expand or collapse")
+    assert(not hit.visible or (hit.tip~="Expand or collapse" and hit.tip~="Open journal"))
 end
 now=now+1800
 points=points+600

@@ -1644,9 +1644,11 @@ local function checkHeader()
     assert(model.page=="settings")
     verify()
     for _,option in ipairs(model.options) do assert(option.label~="Hourly rates") end
+    assert(not rawget(hitAt(75,44),"tip"))
     click(75,44)
     assert(model.page=="home")
     model.history()
+    assert(not rawget(hitAt(30,32),"tip"))
     click(30,32)
     assert(model.page=="home")
     C_Item.GetItemCount,C_Item.GetItemIconByID=getCount,getIcon
@@ -2161,6 +2163,17 @@ local function checkStudioUI()
     P.summary=s.matches[1]
     P.view=3
     P.render()
+    local toggleFound=false
+    for _,hit in ipairs(P.hud.ui.pools.hits) do
+        if hit.visible then
+            assert(hit.tip~="Open journal")
+            if hit.tip=="Expand or collapse" then
+                assert(hit.x==P.hud.ui.panelWidth-33)
+                toggleFound=true
+            end
+        end
+    end
+    assert(toggleFound)
     checkHUD(P.summary,3)
     checkResultHUD()
     P.summary=nil

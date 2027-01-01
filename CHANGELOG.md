@@ -2,9 +2,10 @@
 
 ## Unreleased
 
+- Removed the Open Journal button from the HUD and the Open Now tooltip from the sidebar logo. Click the minimap helmet or type `/pvpa` to open the dashboard.
 - Removed item and equipment row tooltips in Rewards, Wishlist, Ready to buy and match reports. Wishlist action hints and Shift-click links are still available.
 - Select **Open Rewards** in the empty Wishlist message to browse gear.
-- Removed the tooltip from the sidebar character panel. Select the panel to switch characters.
+- Removed tooltips from the PvP Arsenal header and character panel in the sidebar. Both shortcuts still work.
 - Rewards and Wishlist use one **Class & specialization** menu. Hover over a class with a right arrow to see its specializations.
 
 ## 0.3.130

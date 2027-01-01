@@ -322,7 +322,7 @@ local function sidebar(c,v)
     c:rect(207,0,1,v.h,"line",-7)
     c:helmet(18,16)
     fit(c,60,0,137,63,"PvP Arsenal",19,"sky")
-    c:hit(12,6,184,50,function() v.go("home") end,"Open Now")
+    c:hit(12,6,184,50,function() v.go("home") end)
     local y=74
     local tint
     local function section(label,color)
