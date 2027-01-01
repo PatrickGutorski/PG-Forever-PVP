@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.124
+
+- Step 11 of the HUD tutorial lets you practice requesting missing buffs. Click the highlighted button to preview an instance chat message without sending it.
+- Watch Fortitude and Mark of the Wild reach all five players. The button then dims and shows **No buffs missing**.
+- To try the new step, select **Replay tutorial** in Settings or type `/fpvp tutorial`.
+
 ## 0.3.123
 
 - New installations now start with a ten-step HUD tutorial. Practice callouts, targeting, pings and minimap controls without sending real messages or changing settings. Existing players can choose **Replay tutorial** in Settings or type `/fpvp tutorial`.
