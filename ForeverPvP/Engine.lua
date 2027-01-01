@@ -773,10 +773,7 @@ function P.tick()
     P.world.scan()
     P.render()
 end
-local function login()
-    ForeverPvPDB=ForeverPvPDB or {version=1,characters={},settings={}}
-    P.db=ForeverPvPDB
-    P.cfg=P.db.settings
+local function startAddon()
     if P.cfg.showReputation==nil then P.cfg.showReputation=false end
     if P.cfg.hideExalted==nil then P.cfg.hideExalted=true end
     P.cfg.reputationMaps=P.cfg.reputationMaps or {}
@@ -811,6 +808,15 @@ local function login()
     P.setup()
     P.tick()
     C_Timer.NewTicker(1,P.tick)
+end
+local function login()
+    -- Only a fresh installation needs onboarding. Existing accounts keep their
+    -- settings and can replay the lesson with /fpvp tutorial.
+    ForeverPvPDB=ForeverPvPDB or {version=1,characters={},settings={},tutorialStep=1}
+    P.db=ForeverPvPDB
+    P.cfg=P.db.settings
+    if P.db.tutorialStep then return P.tutorial.start(startAddon) end
+    startAddon()
 end
 -- A single frame can contain dozens of notifications for the same data.
 -- Batch reads by match, keeping announcements themselves synchronous.

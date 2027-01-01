@@ -4,7 +4,7 @@ local P,emit,hooks
 local function login(reload,delay,skipLogout)
     if emit and not skipLogout then emit("PLAYER_LOGOUT") end
     now=now+(delay or 0)
-    local env=setmetatable({ForeverPvPDB=P and P.db},{__index=_G})
+    local env=setmetatable({ForeverPvPDB=P and P.db or {version=1,characters={},settings={}}},{__index=_G})
     env._G=env
     env.loadfile=function(path) return setfenv(assert(loadfile(path)),env) end
     P=env.loadfile("test.lua")("design-tests")

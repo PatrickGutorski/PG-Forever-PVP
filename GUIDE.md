@@ -10,13 +10,21 @@ When upgrading from a standalone Studio installation, move the old standalone fo
 2. Copy the **ForeverPvP** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
 3. Check that the addon manifest is at `Interface/AddOns/ForeverPvP/ForeverPvP.toc`. Avoid an extra nested project or `ForeverPvP` folder.
 4. Start or restart the client. At character selection, open **AddOns** and enable **Forever PvP**.
-5. Log in and click the helmet minimap icon to open the journal. If the icon is hidden, enter `/fpvp minimap` to restore it.
+5. Log in and complete the HUD tutorial on a fresh install. Click the helmet minimap icon to open the journal. If the icon is hidden, enter `/fpvp minimap` to restore it.
 
 The repository also includes `ForeverPvP.zip` from the last release. Use the source folder from `main` for the latest changes. Keep all files inside the addon folder, including its media assets. The `design` and `previews` folders and `test.lua` are development files and do not need to be installed.
 
 To update, close the client and replace the installed `ForeverPvP` folder with the new one. Keep your client's **WTF** folder to preserve saved records and settings. For supported updates from 0.3.49 onward, `/reload` can reload replaced addon files; restart the client if the addon is missing from the list or you are updating from an older version.
 
 This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTALL.md) for troubleshooting and [CHANGELOG.md](CHANGELOG.md) for changes.
+
+## First login
+
+On a fresh install, complete seven actions in a practice Arathi Basin match to unlock Forever PvP. Follow the mint outline on the HUD. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer. Left-click Stables and choose **3** to warn your team, then open the wheel again and choose **Clear**. Click the bell on Battle Alerts to practice muting pings. Select **Unlock Forever PvP** to start using the addon immediately.
+
+Practice sends no chat, records no match and leaves your settings alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
+
+Accounts with existing saved data can continue using the addon after an update. Use `/fpvp tutorial` to replay the lesson at any time outside the HUD editor.
 
 ## Studio
 
@@ -196,6 +204,7 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | Command | Action |
 |---|---|
 | /fpvp | Open or close the journal |
+| /fpvp tutorial | Replay HUD practice or return to your current step |
 | /fpvp edit | Open the HUD editor or cancel the current draft |
 | /fpvp live | Dismiss the match summary |
 | /fpvp hud | Toggle visibility |

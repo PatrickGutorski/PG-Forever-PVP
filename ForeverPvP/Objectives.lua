@@ -820,10 +820,9 @@ local function background(f,r,g,b)
     t:SetColorTexture(r,g,b,1)
     return t
 end
-local function makeWheel(toggle,attack)
-    local prefix="ForeverPvPCall"..used..(attack and "Attack" or "Defense")
-    local menu=CreateFrame("Frame",nil,toggle,"SecureHandlerShowHideTemplate")
-    P.UI.hudLayer(menu,5)
+-- Practice shares the live wheel's artwork and hit boxes. Only live
+-- buttons receive secure templates, macros and temporary key bindings.
+local function wheelArt(menu,attack,prefix)
     menu:SetSize(182,182)
     -- Keep the cursor anchor unless the outer disc would cross a screen edge.
     menu:SetClampedToScreen(true)
@@ -857,13 +856,12 @@ local function makeWheel(toggle,attack)
     -- Keep secure click regions separate. The center has no macro.
     local positions={{-54,-31},{-54,31},{0,62},{54,31},{54,-31},{0,-62},{0,0}}
     for i,caption in ipairs({"1","2","3","4","5+","Clear","Cancel"}) do
-        local b=CreateFrame("Button",prefix..i,menu,"SecureActionButtonTemplate")
+        local b=CreateFrame("Button",prefix and prefix..i,menu,prefix and "SecureActionButtonTemplate")
         local x,y=unpack(positions[i])
         if i==7 then b:SetSize(58,62)
         elseif x==0 then b:SetSize(60,46)
         else b:SetSize(48,58) end
         b:SetPoint("CENTER",x,y)
-        b:RegisterForClicks("LeftButtonDown","LeftButtonUp")
         if i<7 then
             local wedge=layer("Wheel"..i,182,1,1,1,0)
             local label=text(b,i==6 and 12 or 19,i==6 and 5 or 0)
@@ -890,8 +888,6 @@ local function makeWheel(toggle,attack)
                 detail:SetText(slot.direction or attack and (i==6 and "Attack" or caption.." def") or (i==6 and "Clear" or caption.." inc"))
             end)
             b:SetScript("OnLeave",reset)
-            b:SetAttribute("type1","macro")
-            SecureHandlerWrapScript(b,"OnClick",menu,"return button, true",[[if not down then control:Hide() end]])
         else
             -- Keep Cancel visible alongside route directions and call previews.
             local cancel=text(b,12,-16)
@@ -901,13 +897,33 @@ local function makeWheel(toggle,attack)
             normal()
             b:SetScript("OnEnter",function() cancel:SetTextColor(1,1,1) end)
             b:SetScript("OnLeave",normal)
+        end
+        slot.choices[i]=b
+    end
+    return slot
+end
+function O.practiceWheel(parent)
+    local menu=CreateFrame("Frame",nil,parent)
+    menu:SetFrameLevel(parent:GetFrameLevel()+5)
+    return wheelArt(menu,false)
+end
+local function makeWheel(toggle,attack)
+    local prefix="ForeverPvPCall"..used..(attack and "Attack" or "Defense")
+    local menu=CreateFrame("Frame",nil,toggle,"SecureHandlerShowHideTemplate")
+    P.UI.hudLayer(menu,5)
+    local slot=wheelArt(menu,attack,prefix)
+    for i,b in ipairs(slot.choices) do
+        if i<7 then
+            b:RegisterForClicks("LeftButtonDown","LeftButtonUp")
+            b:SetAttribute("type1","macro")
+            SecureHandlerWrapScript(b,"OnClick",menu,"return button, true",[[if not down then control:Hide() end]])
+        else
             b:RegisterForClicks("LeftButtonUp","RightButtonUp")
             SecureHandlerWrapScript(b,"OnClick",menu,[[
                 control:Hide()
                 if button=="RightButton" then control:GetFrameRef("alternate"):Show() end
             ]])
         end
-        slot.choices[i]=b
     end
     -- Bind only while visible, including in combat. Use the same secure
     -- buttons for mouse and keyboard.
@@ -1424,6 +1440,7 @@ local function callButton(c,m,node,x,y,w,rowLeft)
         local asset,tint=modeIcon(enemyHeld(m,node))
         c:icon(asset,x+(w-14)/2,y+(h-14)/2,14,tint)
     end
+    if c.practice then c:practice(node.name,rowLeft,y,x+w-rowLeft,h) end
     if c.readOnly then return end
     secureCall(m,node,x,y,w,h,rowLeft)
     x,w=rowLeft,x+w-rowLeft
@@ -1568,6 +1585,7 @@ local timeTextWidth=timerWidth-18
 local function rowTimer(c,m,n,x,y,width,right)
     if not n.ends or n.ends<=time() or m.ended or m.result then return end
     local bubble=right-(n.state=="Resetting" and respawnWidth or timerWidth)
+    if c.practice then c:practice("timer",bubble,y,19,21) end
     local show,b=objectiveHit(c,m,n,bubble,y,19,nil,21)
     if b then
         b.reportGlow:ClearAllPoints()
@@ -1757,6 +1775,10 @@ O.announcementHeaderHeight=P.UI.panelHeaderHeight
 function O.announcementHeader(c,count)
     local height,x,y=style.header,panelInset,0
     local muted=P.announcementsMuted()
+    if c.practice then
+        muted=c.practiceMuted
+        c:practice("mute",x-5,y,24,height)
+    end
     c:panelHeader(y,c.panelWidth,P.UI.panelIcons[2],"Battle Alerts",count,muted)
     if muted then c:icon("Close",x+8,y+height/2,9,"red"):SetDrawLayer("ARTWORK",2) end
     if not c.readOnly then
@@ -1815,6 +1837,11 @@ function O.drawAnnouncements(c,m)
     return y
 end
 
+function O.estimateReport(m)
+    local outcome,eta=O.forecast(m,currentScores(m))
+    if outcome then return "Estimated "..clock(eta).." left ("..outcome..")." end
+end
+
 local function estimate(c,m,scene,y,a,b,compact,scoreOnly)
     local innerWidth=c.panelWidth-2*panelInset
     local result,seconds,reason,needed=O.forecast(m,a,b)
@@ -1850,14 +1877,8 @@ local function estimate(c,m,scene,y,a,b,compact,scoreOnly)
     c:hudLabel(40,y+3,start-42,style.row,title,style.body,"sub")
     c:hudLabel(start,y+3,c.panelWidth-(canReport and 41 or 20)-start,style.row,text,style.value,tint,"RIGHT")
     if canReport then reportIcon(c,m,c.panelWidth-33,y+3+math.floor((style.row-13)/2)) end
-    local share
-    if canReport and not c.readOnly then
-        share=function()
-            local outcome,eta=O.forecast(m,currentScores(m))
-            if not outcome then return end
-            return "Estimated "..clock(eta).." left ("..outcome..")."
-        end
-    end
+    if canReport and c.practice then c:practice("estimate",panelInset,y+3,innerWidth,style.row) end
+    local share=canReport and not c.readOnly and O.estimateReport or nil
     local tip=share and "Click to announce estimate in instance chat|n"..reason
         or reason or "A forecast needs both scores and enough information about the battle."
     reportHit(c,m,panelInset,y+3,innerWidth,style.row,share,tip,m)
@@ -2002,11 +2023,7 @@ function O.describe(c,m,h)
         h.estimate="Next capture wins for "..(a==b and "either team" or a==2 and A or H)
     end
     h.estimateHit=function(x,y,w,height)
-        local function share()
-            local result,eta=O.forecast(m,currentScores(m))
-            if result then return "Estimated "..clock(eta).." left ("..result..")." end
-        end
-        reportHit(c,m,x,y,w,height,outcome and share or scene=="Pines" and report or nil,
+        reportHit(c,m,x,y,w,height,outcome and O.estimateReport or scene=="Pines" and report or nil,
             reason or h.estimate or "Waiting for scores",m)
     end
     if not scene or h.mode~="Objectives" then return end

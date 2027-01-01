@@ -46,7 +46,7 @@ do
 end
 local character={matches={},favorites={}}
 local alt={displayName="Offline",team=0,matches={},favorites={},rank=14}
-ForeverPvPDB=specific and {version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design="original"}} or nil
+ForeverPvPDB=specific and {version=1,characters={["Player-Realm"]=character,Alt=alt},settings={design="original"}} or {version=1,characters={},settings={}}
 local tickers=0
 C_Timer.NewTicker=function(delay,fn) if fn==P.tick then tickers=tickers+1 end end
 UnitRace=function() return "Night Elf","NightElf",4 end

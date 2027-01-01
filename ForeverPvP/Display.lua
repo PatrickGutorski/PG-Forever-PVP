@@ -565,8 +565,8 @@ function I.battleStats(m)
     return stats,honor,rp,elapsed
 end
 local hud
-local function drawHUD(c,m,mode,cfg)
-    local d=P.d
+function P.drawHUD(c,m,mode,cfg)
+    local d=P.d or {}
     local duel=not c.readOnly and (P.duel or P.encounter)
     local title=m and m.map or duel and (P.duel and "Duel" or "World PvP") or "Forever PvP"
     local live=m and not m.result
@@ -624,6 +624,7 @@ local function drawHUD(c,m,mode,cfg)
         local top,size=(style.header-22)/2,22
         c:card(x,top,size,size,"dark")
         c:icon(icon,x+4,top+4,14,"text")
+        if c.practice and fn==switch then c:practice("view",x,top,size,size) end
         c:hit(x,top,size,size,fn,tip)
     end
     local tip=live and ("Show "..L.views[L.nextView(mode)]) or "Expand or collapse"
@@ -706,7 +707,7 @@ hud=function()
     P.metrics.renders=P.metrics.renders+1
     f:Show()
     f.ui:begin()
-    local height=drawHUD(f.ui,P.d.live or P.summary,P.view,P.cfg)
+    local height=P.drawHUD(f.ui,P.d.live or P.summary,P.view,P.cfg)
     f.ui:finish()
     O.endCalls()
     f:SetHeight(height)
@@ -1371,7 +1372,7 @@ function P.setup()
         if f.filterMenu then f.filterMenu:Hide() end
     end)
     P.world.setup(fixedPanel)
-    L.setup(panel,drawHUD,drawCalls,openTeams)
+    L.setup(panel,P.drawHUD,drawCalls,openTeams)
     f.ui=UI.canvas(f)
     f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:Hide()
     f:SetScale(math.min(1,(UIParent:GetWidth()-20)/width,(UIParent:GetHeight()-20)/height))
@@ -1439,6 +1440,8 @@ end
 SLASH_FOREVERPVPCONTROL1="/fpvp"
 SlashCmdList.FOREVERPVPCONTROL=function(input)
     local cmd=input:match("^(%S*)")
+    if P.tutorial.active then return P.tutorial.focus() end
+    if not P.d then return end
     if cmd=="threats" then return P.world.diagnose() end
     if cmd=="edit" then
         if L.draft then L.close(false) else L.open() end
@@ -1450,6 +1453,7 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
         return
     end
     if P.uiHidden and cmd=="export" then P.uiHidden=nil end
+    if cmd=="tutorial" then return P.tutorial.start() end
     if cmd=="" then toggle()
     elseif cmd=="live" then return dismissSummary()
     elseif cmd=="session" then P.startSession()
@@ -1470,6 +1474,6 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     elseif cmd=="settings" then show("settings")
     elseif cmd=="export" then export()
     elseif cmd=="gear" then show("gear")
-    else print("/fpvp  •  hud, settings, debug, testalert, threats, edit, live, session, gear, export") end
+    else print("/fpvp  •  tutorial, hud, settings, debug, testalert, threats, edit, live, session, gear, export") end
     P.render()
 end

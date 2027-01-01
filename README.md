@@ -12,7 +12,8 @@ PvP companion for **World of Warcraft Forever 1.60.1**.
 - Download the latest [ForeverPvP.zip](https://github.com/PatrickGutorski/WoWForeverPvPAddon/releases/latest/download/ForeverPvP.zip).
 - Extract it and copy the entire **ForeverPvP** folder, including **StudioDark**, into your client’s **Interface/AddOns** folder.
 - Restart WoW and enable **Forever PvP** at character selection.
-- Click the helmet minimap icon to open it. Missing icon? Use `/fpvp minimap`.
+- On first login, complete the [HUD tutorial](GUIDE.md#first-login) to unlock the addon. Existing users can replay it with `/fpvp tutorial`.
+- Click the helmet minimap icon to open the journal. Missing icon? Use `/fpvp minimap`.
 
 Updating? Replace the addon folder and keep your **WTF** folder to preserve saved data.
 
