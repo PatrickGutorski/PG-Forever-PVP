@@ -6,10 +6,11 @@ P.UI=UI
 UI.hud={
     title=14, body=12, value=13, detail=11, score=16,
     header=28, row=26, gap=4, inset=12, icon=16,
-    strip=20, bar=2,
+    strip=20, bar=2, rowInset=6, smallIcon=14,
 }
 local style=UI.hud
 style.step=style.row+style.gap
+style.titleX=style.inset+style.icon+style.rowInset
 -- Independent secure controls must stay above HUD rows but below Blizzard windows.
 function UI.hudLayer(frame,level)
     frame:SetFrameStrata("LOW")
@@ -268,26 +269,36 @@ function UI:icon(name,x,y,size,color)
     end
     return self:art(name,x-size*.16,y-size*.16,size*1.32,size*1.32,color or "sub")
 end
+-- Only for ordinary text. Restricted player names and live scoreboard
+-- values must go straight to their font strings without a measurement.
+function UI:hudLabel(x,y,w,h,value,size,color,align,short,shadow)
+    local label=self:label(x,y,w,h,value,size,color,align,shadow)
+    UI.fitHudText(label,size,short)
+    return label
+end
+function UI:hudRow(x,y,w,index,selected)
+    local tint=selected and "active" or index%2==1 and "card" or "nav"
+    self:rect(x,y,w,style.row,tint,-5)
+end
 -- Center the icon and the measured text together over the value's cell.
-function UI:compactStatTitle(x,y,w,key,title,tint,size,h)
+function UI:compactStatTitle(x,y,w,key,title,tint,size,h,short)
     size=size or 11
     h=h or size+6
     local offset=size+(size>11 and 7 or 4)
-    local label=self:label(x+offset,y,w-offset,h,title,size,tint or "sub","CENTER")
-    UI.fitHudText(label,size)
+    local label=self:hudLabel(x+offset,y,w-offset,h,title,size,tint or "sub","CENTER",short)
     local group=offset+math.min(w-offset,label:GetStringWidth())
     self:icon(self.statIcons[key],x+(w-group)/2,y+(h-size)/2,size,tint or self.statColors[key])
 end
 function UI:rowIndicator(left,y,height,tint)
-    self:art("Strip",left+6,y+3,2,height-6,tint)
+    self:art("Strip",left+style.rowInset,y+3,2,height-6,tint)
 end
 UI.panelHeaderHeight=style.header
 function UI:panelHeader(y,w,icon,title,count,muted)
     local h=UI.panelHeaderHeight
     self:card(0,y,w,h,"raised",-4)
     self:icon(icon,style.inset,y+(h-style.icon)/2,style.icon,muted and "dim" or "mint")
-    self:label(34,y,w-100,h,title,style.title,"white")
-    self:label(w-60,y,42,h,count,style.value,"text","RIGHT")
+    self:hudLabel(style.titleX,y,w-100,h,title,style.title,"text")
+    self:label(w-60,y,60-style.inset,h,count,style.value,"sub","RIGHT")
     return y+h+style.gap
 end
 local function itemData(key)

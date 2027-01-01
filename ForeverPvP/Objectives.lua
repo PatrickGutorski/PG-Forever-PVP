@@ -1444,7 +1444,7 @@ local function objectiveIcon(c,asset,x,y,tint,contested)
     if contested then c:icon("Clock",x+11,y-3,9,"gold"):SetDrawLayer("ARTWORK",2) end
 end
 O.hudWidth=368
-local panelInset,rowInset=style.inset,6
+local panelInset,rowInset=style.inset,style.rowInset
 local function columns(c)
     local inner=c.panelWidth-2*panelInset
     local width=math.floor((inner-20)/2)
@@ -1563,9 +1563,6 @@ end
 
 local timerWidth,respawnWidth=59,130
 local timeTextWidth=timerWidth-18
-local function rowBackground(c,x,y,width,index)
-    c:art("Strip",x,y,width,buttonSize,index%2==1 and "card" or "nav",-5):SetTexCoord(.25,.75,.25,.75)
-end
 -- Reserve just the chat bubble for a direct timer report. The countdown,
 -- progress bar and name all open the objective wheel.
 local function rowTimer(c,m,n,x,y,width,right)
@@ -1654,7 +1651,7 @@ local function ownerColor(n)
 end
 local function nodeRow(c,m,n,y,icon,flagHome,centerFlag,index)
     local rowLeft,width=panelInset,c.panelWidth-2*panelInset
-    rowBackground(c,rowLeft,y,width,index)
+    c:hudRow(rowLeft,y,width,index)
     local side=n.side or n.state
     local tint=colors[side] or "sub"
     local owner=ownerColor(n)
@@ -1688,10 +1685,10 @@ local function nodeRow(c,m,n,y,icon,flagHome,centerFlag,index)
     objectiveIcon(c,icon,rowLeft+rowInset,y+3,flagHome and owner or tint,n.state=="Contested" and status~="")
     local left,right=rowLeft+rowInset+24,rowLeft+width-buttonSize-buttonGap
     local split=math.min(math.floor(c.panelWidth/2)+9,right-(n.state=="Resetting" and respawnWidth or 92))
-    c:label(left,y,split-left,21,n.name,style.body,owner or "white")
+    c:hudLabel(left,y,split-left,21,n.name,style.body,owner or "white","LEFT",shortNames[n.name])
     local showChat=rowTimer(c,m,n,rowLeft,y,width,right)
     if showChat then chatTimer(c,n,right,y,21,status)
-    else c:label(split,y,right-split,21,status,style.body,n.ends and "timerGold" or tint,"RIGHT") end
+    else c:hudLabel(split,y,right-split,21,status,style.body,n.ends and "timerGold" or tint,"RIGHT") end
     local isFlag=flagHome or centerFlag
     local atHome=isFlag and n.state=="Home"
     c:bar(left,y+barTop,right-left,barHeight,fill,atHome and "white" or tint,nil,atHome and .5 or 1)
@@ -1707,7 +1704,7 @@ function O.avHeader(c,m)
 end
 -- Keep call targets stationary when a timer appears.
 local function avRow(c,m,index,rowLeft,y,w,stripe)
-    rowBackground(c,rowLeft,y,w,stripe)
+    c:hudRow(rowLeft,y,w,stripe)
     local x=rowLeft+rowInset
     local n=m.nodes[index]
     local destroyed=n.state=="Destroyed"
@@ -1719,13 +1716,12 @@ local function avRow(c,m,index,rowLeft,y,w,stripe)
     local nameWidth=width-(showChat and timerWidth+3 or timer and timeTextWidth or 0)
     -- Contested bars show the attacker. Only confirmed control colors the name.
     local owner=ownerColor(n)
-    local label=c:label(x,y,nameWidth,buttonSize,avNames[index],style.body,destroyed and "dim" or owner or "white")
     local short=shortNames[n.name]
     if nameWidth<54 then
         -- Leave the clock and its report button intact on narrow AV columns.
         short=narrowAV[index] or short
     end
-    P.UI.fitHudText(label,style.body,short)
+    c:hudLabel(x,y,nameWidth,buttonSize,avNames[index],style.body,destroyed and "dim" or owner or "white","LEFT",short)
     if timer and showChat then chatTimer(c,n,x+width,y,buttonSize,timer)
     elseif timer then c:label(x+width-timeTextWidth,y,timeTextWidth,buttonSize,timer,style.body,"timerGold","RIGHT") end
     if contested and n.ends then
@@ -1773,9 +1769,8 @@ function O.announcementHeader(c,count)
 end
 -- Match the estimate value, shrinking longer calls to fit the available column.
 local function announcementText(c,x,y,width,r)
-    local label=c:label(x,y,width,style.row,r.tag,style.value,r.tint)
     local short=r.incoming and r.tag:gsub("Incoming","Inc")
-    P.UI.fitHudText(label,style.value,short)
+    local label=c:hudLabel(x,y,width,style.row,r.tag,style.value,r.tint,"LEFT",short)
     return label:IsTruncated() or label:GetText()~=r.tag
 end
 function O.drawAnnouncements(c,m)
@@ -1795,23 +1790,23 @@ function O.drawAnnouncements(c,m)
     local messageX=math.floor(width*.44)-3
     local messageEnd,textX=width-49,14
     local y=style.header+style.gap
-    c:card(0,0,width,y+count*style.step)
+    c:card(0,0,width,y+count*style.step,"bg",-6)
     O.announcementHeader(c,count)
     for i=#list,#list-count+1,-1 do
         local r=list[i]
         local remaining=r.expires-now
+        c:hudRow(rowInset,y,width-2*rowInset,#list-i+1)
         c:rowIndicator(0,y,style.row,r.tint)
         local abbreviated
         if not r.name or r.tag:match("^E?FC ") then
             abbreviated=announcementText(c,textX,y,messageEnd-textX-4,r) or r.name~=nil
         else
             local name=#r.name>12 and shortNames[r.name] or r.name
-            local label=c:label(textX,y,messageX-textX-6,style.row,name,style.body,"white")
-            P.UI.fitHudText(label,style.body,shortNames[r.name])
+            local label=c:hudLabel(textX,y,messageX-textX-rowInset,style.row,name,style.body,"text","LEFT",shortNames[r.name])
             abbreviated=announcementText(c,messageX,y,messageEnd-messageX-4,r)
                 or label:IsTruncated() or label:GetText()~=r.name
         end
-        c:label(width-49,y,29,style.row,math.ceil(remaining).."s",style.detail,"sub","RIGHT")
+        c:label(messageEnd,y,width-panelInset-messageEnd,style.row,math.ceil(remaining).."s",style.detail,"sub","RIGHT")
         if abbreviated then
             c:hit(0,y,width,style.row,nil,r.name and r.name.." • "..r.tag or r.tag)
         end
@@ -1852,10 +1847,8 @@ local function estimate(c,m,scene,y,a,b,compact,scoreOnly)
     c:icon("Clock",18,y+3+(style.row-style.icon)/2,style.icon,tint)
     local canReport=result and not m.ended and not m.result
     local start=inline and math.min(215,c.panelWidth-148) or 125
-    local caption=c:label(40,y+3,start-42,style.row,title,style.body,"sub")
-    P.UI.fitHudText(caption,style.body)
-    local value=c:label(start,y+3,c.panelWidth-(canReport and 41 or 20)-start,style.row,text,style.value,tint,"RIGHT")
-    P.UI.fitHudText(value,style.value)
+    c:hudLabel(40,y+3,start-42,style.row,title,style.body,"sub")
+    c:hudLabel(start,y+3,c.panelWidth-(canReport and 41 or 20)-start,style.row,text,style.value,tint,"RIGHT")
     if canReport then reportIcon(c,m,c.panelWidth-33,y+3+math.floor((style.row-13)/2)) end
     local share
     if canReport and not c.readOnly then

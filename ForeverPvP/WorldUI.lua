@@ -310,9 +310,9 @@ local function row(ui,e,y,w,preview,active,assignedName)
     local now,h=time(),style.row
     local age=math.max(0,now-e.at)
     local selected=preview and e.selected or e.guid and e.guid==W.units.target
-    if selected then ui:card(6,y,w-12,h,"active")
-    elseif e.reason then ui:rowIndicator(0,y,h,"red") end
-    ui:art("Strip",12,y+h,w-24,1,"track",-2,.35)
+    local index=1+math.floor((y-style.header-style.gap)/style.step)
+    ui:hudRow(style.rowInset,y,w-2*style.rowInset,index,selected)
+    if e.reason and not selected then ui:rowIndicator(0,y,h,"red") end
     local coords=CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[e.class]
     if coords then
         local icon=ui:art("Strip",14,y+(h-style.icon)/2,style.icon,style.icon,"white")
@@ -325,10 +325,7 @@ local function row(ui,e,y,w,preview,active,assignedName)
     local kit=preview and e.samplePing or pingKit(e)
     if kit then width=width-24 end
     local name=ui:label(40,y,width,h,assignedName or e.name,style.body,color(e))
-    if not e.plate and name:GetStringWidth()>width then
-        local font,_,flags=name:GetFont()
-        if font then name:SetFont(font,style.detail,flags) end
-    end
+    if not e.plate then P.UI.fitHudText(name,style.body) end
     if kit then
         local x=44+math.min(width,math.ceil(name:GetStringWidth()))
         local atlas="Ping_Marker_Icon_"..kit
@@ -346,7 +343,7 @@ local function row(ui,e,y,w,preview,active,assignedName)
     elseif targeting then ui:label(w-157,y,69,h,"Targets you",style.detail,"red","RIGHT") end
     local playerLevel=P.read(UnitLevel,"player")
     local danger=playerLevel and playerLevel>0 and e.level and e.level>playerLevel+2
-    ui:label(w-36,y,26,h,level(e),style.body,danger and "red" or "white","RIGHT")
+    ui:label(w-36,y,36-style.inset,h,level(e),style.body,danger and "red" or "sub","RIGHT")
     if warning then
         local spell=abilities[e.warning]
         local texture=spell and P.read(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture,spell)
@@ -389,8 +386,8 @@ end
 
 local function prominentWarning(ui,alert,y,w,now)
     if alert and alert.warning and now-alert.warned<3 and P.cfg.prominent~=false then
-        ui:card(6,y+3,w-12,style.row,"raised")
-        ui:label(14,y+3,w-28,style.row,alert.warning.."   •   "..alert.name,style.value,"violet","CENTER")
+        ui:card(style.rowInset,y+3,w-2*style.rowInset,style.row,"raised")
+        ui:hudLabel(14,y+3,w-28,style.row,alert.warning.."   •   "..alert.name,style.value,"violet","CENTER")
         return y+style.row+6
     end
     return y
@@ -460,7 +457,7 @@ function W.draw()
         if not P.cfg.onlyKos and stats and (stats.unknownPlayer>0 or stats.unknownTeam>0) then
             message="Some nameplates cannot be identified"
         end
-        ui:label(14,y,w-28,style.row,message,style.body,"sub")
+        ui:hudLabel(14,y,w-28,style.row,message,style.body,"sub")
         y=y+style.row
     end
     local slots,used,live={},{},{}
@@ -507,7 +504,7 @@ function W.draw()
     if extra>0 then ui:label(12,y,w-24,style.row,"+"..extra.." more enemies",style.body,"sub"); y=y+style.row end
     y=prominentWarning(ui,alert,y,w,now)
     if W.nameplatesOff() then
-        ui:label(14,y,w-28,style.row,"Nameplates off • Settings → Tracking",style.body,"gold","CENTER")
+        ui:hudLabel(14,y,w-28,style.row,"Nameplates off • Settings → Tracking",style.body,"gold","CENTER")
         y=y+style.row
     end
     f:SetSize(w,y+style.gap)

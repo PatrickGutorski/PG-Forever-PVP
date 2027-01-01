@@ -185,6 +185,19 @@ assert(not P.duel and P.d.log==nil)
 assert(P.d.displayName=="Player Example" and P.key=="Player-Realm")
 local cmd=SlashCmdList.FOREVERPVPCONTROL
 function P.checkPanelIcon(frame,index)
+    if index~=1 then
+        local count=frame.ui.pools.text[2]
+        assert(count.x+count.width==frame.width-P.UI.hud.inset and count.align=="RIGHT")
+        local rows=0
+        for _,t in ipairs(frame.ui.pools.tex) do
+            if t.visible and t.height==26 and t.width==frame.width-12 and t.drawOrder==-5 then
+                assert(t.x==6 and -t.y==32+rows*30)
+                assert(t.tint==P.UI.palette.active:lower() or t.tint==(rows%2==0 and "1a202e" or "0c101a"))
+                rows=rows+1
+            end
+        end
+        assert(rows>0)
+    end
     for _,tex in ipairs(frame.ui.pools.tex) do
         if tex.visible and type(tex.texturePath)=="string" and tex.texturePath:find(P.UI.panelIcons[index]..".tga",1,true) then
             local title=index==1 and frame.ui.pools.text[1] or buttons[index==2 and "Battle Alerts" or "Threat Tracker"]
@@ -2365,6 +2378,7 @@ do
     assert(panel.ui.pools.text.used==8 and panel.ui.pools.text[2].text=="2" and panel.ui.pools.text[4].text=="3 Incoming")
     local labels=panel.ui.pools.text
     assert(labels[1].font==14 and labels[2].font==13 and labels[3].font==12 and labels[4].font==13 and labels[5].font==11)
+    assert(labels[5].x+labels[5].width==labels[2].x+labels[2].width)
     local arrival=GetTime and GetTime() or time()
     GetTime=function() return arrival+9.9 end; P.render()
     assert(panel.ui.pools.text.used==8 and panel.ui.pools.text[2].text=="2")

@@ -1050,14 +1050,68 @@ local function checkStudio()
     assert(model.s==s and model.context.kind=="field")
 end
 -- Verify the editor HUD still renders at live width without secure controls.
-local function checkHUD(m,mode)
+local function checkHUD(m,mode,width,cfg)
     local c=P.layout.frames[1].ui
-    c.panelWidth=P.hud.ui.panelWidth
+    c.panelWidth=width or P.hud.ui.panelWidth
     c:begin()
-    local height=P.layout.drawHUD(c,m,mode,P.cfg)
+    local height=P.layout.drawHUD(c,m,mode,cfg or P.cfg)
     c.frame:SetSize(c.panelWidth,height)
     c:finish()
     assert(height>0 and c.pools.text.used>0 and not c.pools.hits)
+    return c.pools.text,height
+end
+local function checkResultHUD()
+    local style=P.UI.hud
+    local match={map="Alterac Valley",duration=7385,events={},killingBlows=0,honorableKills=56,
+        damageDone=1234567,healingDone=4879,honorGained=745,rp=136}
+    local cfg={showReputation=false}
+    for _,width in ipairs({320,367,368,600}) do
+        for _,result in ipairs({"Win","Loss","Partial","Unknown"}) do
+            match.result=result
+            local pool,height=checkHUD(match,3,width,cfg)
+            local labels={}
+            for i=1,pool.used do labels[pool[i].text]=pool[i] end
+            assert(height==186 and labels.Result.y==-60 and labels.Duration.y==-60)
+            local outcome,timer=labels[result],labels["123:05"]
+            assert(outcome.width>=outcome:GetStringWidth() and timer.width>=timer:GetStringWidth())
+            assert(outcome.align=="RIGHT" and timer.align=="RIGHT" and timer.rgb==P.UI.statColors.duration)
+            assert(labels.Result.rgb==labels.Duration.rgb and labels.Result.font==style.body)
+            assert(labels["0"].rgb==P.UI.statColors.killingBlows and labels["—"].rgb==P.UI.palette.dim:lower())
+            local damage,healing=labels["1,234,567"],labels["4,879"]
+            assert(damage.font==style.score and damage.y==healing.y)
+            assert(damage.x+damage.width+3*style.gap==healing.x)
+            for _,caption in ipairs({"Killing blows","Honor kills","Deaths","Damage","Healing"}) do
+                local label=labels[caption]
+                assert(label.font==style.detail and label.rgb==P.UI.palette.sub:lower() and label.align=="CENTER")
+            end
+            local x,y=outcome.x,outcome.y
+            local compact,h=checkHUD(match,1,width,cfg)
+            assert(h==94 and not damage.visible)
+            local found=false
+            for i=1,compact.used do
+                local label=compact[i]
+                if label.text==result then found=label.x==x and label.y==y end
+            end
+            assert(found)
+        end
+    end
+    -- Simulate a wider client font, then confirm pooled captions recover on resize.
+    local pool=checkHUD(match,3,320,cfg)
+    local targets={}
+    for i=1,pool.used do
+        local l=pool[i]
+        if l.text=="Killing blows" or l.text=="Duration" then
+            targets[l.text]=l
+            l.IsTruncated=function(self) return self:GetStringWidth()>self.width-4 end
+        end
+    end
+    checkHUD(match,3,320,cfg)
+    assert(targets["Killing blows"].text=="KB" and targets.Duration.text=="Time")
+    checkHUD(match,3,600,cfg)
+    for title,label in pairs(targets) do
+        assert(label.text==title)
+        label.IsTruncated=nil
+    end
 end
 local function checkTeamBanner(mapIndex)
     local textures=P.teams.ui.pools.tex
@@ -1902,6 +1956,7 @@ local function checkStudioUI()
     P.view=3
     P.render()
     checkHUD(P.summary,3)
+    checkResultHUD()
     P.summary=nil
     P.render()
     checkHUD(nil,1)
