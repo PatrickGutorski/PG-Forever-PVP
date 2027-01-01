@@ -100,7 +100,7 @@ function D.teams(c,v)
     c:art("MapFade",w-112,0,112,58,"nav",-5,.82)
     fit(c,16,3,math.min(440,w-190),20,v.map,13,"violet")
     U.heading(c,16,23,math.min(440,w-190),30,"Team composition",18)
-    button(c,w-157,12,108,v.compact and "Full roster" or "Summary",v.toggle,true)
+    if v.toggle then button(c,w-157,12,108,v.compact and "Full roster" or "Summary",v.toggle,true) end
     icon(c,w-41,13,"Close",v.close,"Close")
     U.teamHeader(c,v,0,58,w,v.compact)
     if v.compact then

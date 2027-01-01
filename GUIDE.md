@@ -20,7 +20,11 @@ This addon targets **World of Warcraft Forever 1.60.1**. See [INSTALL.md](INSTAL
 
 ## First login
 
-On a fresh install, complete seven actions in a practice Arathi Basin match to unlock Forever PvP. Follow the mint outline on the HUD. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer. Left-click Stables and choose **3** to warn your team, then open the wheel again and choose **Clear**. Click the bell on Battle Alerts to practice muting pings. Select **Unlock Forever PvP** to start using the addon immediately.
+On a fresh install, complete eight steps in a practice Arathi Basin match to unlock Forever PvP. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer. Left-click Stables and choose **3** to warn your team, then open the wheel again and choose **Clear**.
+
+**Battle Alerts** appears on its own in step seven. Click the bell to mute pings, then click it again to restore them. The calls stay visible while muted.
+
+In step eight, click the crossed swords in the HUD header to open **Team composition**. Compare player counts, average ranks and classes, then close the sample window using the X with the red border. Select **Unlock Forever PvP** to start using the addon immediately.
 
 Practice sends no chat, records no match and leaves your settings alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/fpvp` to bring it back to the center of the screen.
 

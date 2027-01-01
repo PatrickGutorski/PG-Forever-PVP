@@ -12,29 +12,31 @@ local steps={
     {view=4,target="estimate",title="Share the forecast",
         why="The estimate assumes bases stay held\nand current captures finish uncontested.",
         action="Click the Estimate row to report\nthe predicted result and time left."},
-    {view=4,target="view",title="Find the objectives",report=O.estimateReport,
+    {view=4,target="view",title="Find the objectives",
         why="Objectives view adds a row for each\nbase, with capture timers and callouts.",
         action="Click + again to show Objectives."},
-    {view=2,target="timer",title="Share a capture timer",report=O.estimateReport,
+    {view=2,target="timer",title="Share a capture timer",
         why="The Horde is taking Lumber Mill. The\ngold timer shows how long you have.",
         action="Click the chat bubble beside the\nLumber Mill timer."},
     {view=2,target="Stables",choice=3,title="Call for help",
         why="Three enemies are heading for Stables.\nWarn your team with the callout wheel.",
-        action="Left-click Stables, then click 3\nat the top of the wheel.",
-        report="Lumber Mill contested by Horde - 00:28 remaining"},
+        action="Left-click Stables, then click 3\nat the top of the wheel."},
     {view=2,target="Stables",choice=6,title="Give the all clear",
         why="Stables is safe again. Clear replaces\nthe incoming warning in Battle Alerts.",
-        action="Left-click Stables again, then click\nClear at the bottom of the wheel.",
-        report="ST - 3 incoming"},
-    {view=2,target="mute",title="Silence alert pings",
-        why="Keep reading calls without hearing a\nping. Click the same icon to unmute.",
-        action="Click the bell to the left of\nBattle Alerts in this panel.",
-        report="ST clear"},
+        action="Left-click Stables again, then click\nClear at the bottom of the wheel."},
+    {target="mute",title="Battle Alerts",
+        why="The newest call appears at the top.\nMuting pings keeps all calls visible.",
+        action="Click the bell beside Battle Alerts\nto mute pings.",
+        after="The red X means pings are muted.\nClick the bell again to restore them."},
+    {view=2,target="teams",title="Team composition",
+        why="Compare team sizes, average PvP ranks\nand class counts for both factions.",
+        action="Click the crossed swords in the top\nright corner of the Battle HUD.",
+        after="Compare the two teams, then click\nthe X with the red border."},
 }
-local complete={view=2,title="Ready for battle",report="ST clear",
+local complete={view=2,title="Ready for battle",
     why="Open the journal with the minimap\nhelmet or /fpvp. Use /fpvp edit to\narrange your HUD outside combat."}
 local width,height=766,450
-local index,unlock
+local index,unlock,followUp
 local draw
 local function finish()
     if not T.active or index~=#steps+1 then return end
@@ -47,6 +49,7 @@ local function finish()
     end
 end
 local function advance()
+    followUp=false
     index=index+1
     if unlock then P.db.tutorialStep=index end
     draw()
@@ -56,7 +59,33 @@ local function choose(i)
     if not T.active or not step or not step.choice or not T.wheel.menu:IsShown() then return end
     T.wheel.menu:Hide()
     if i==step.choice then advance()
-    elseif i~=7 then draw(true) end
+    else draw(i~=7) end
+end
+
+-- Anchor a single border to the active button, including wheel choices
+-- and the scaled team window. It never intercepts the player's clicks.
+local function makeOutline()
+    local f=CreateFrame("Frame",nil,T.frame)
+    f:SetFrameLevel(T.frame:GetFrameLevel()+12)
+    for _,edge in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+        local t=f:CreateTexture(nil,"OVERLAY")
+        t:SetColorTexture(1,.14,.15,1)
+        if edge=="TOP" or edge=="BOTTOM" then
+            t:SetHeight(3)
+            t:SetPoint(edge.."LEFT")
+            t:SetPoint(edge.."RIGHT")
+        else
+            t:SetWidth(3)
+            t:SetPoint("TOP"..edge)
+            t:SetPoint("BOTTOM"..edge)
+        end
+    end
+    return f
+end
+local function highlight(button)
+    T.outline:ClearAllPoints()
+    T.outline:SetPoint("TOPLEFT",button,"TOPLEFT",-2,2)
+    T.outline:SetPoint("BOTTOMRIGHT",button,"BOTTOMRIGHT",2,-2)
 end
 
 -- Read-only canvases ignore all live actions. Only the requested control
@@ -64,22 +93,26 @@ end
 local function practice(c,key,x,y,w,h)
     local step=steps[index]
     if not step or step.target~=key then return end
-    c:rect(x,y,w,h,"mint",3,.13)
-    for _,dy in ipairs({0,h-2}) do c:rect(x,y+dy,w,2,"mint",4) end
-    for _,dx in ipairs({0,w-2}) do c:rect(x+dx,y,2,h,"mint",4) end
-    UI.hit(c,x,y,w,h,function(button)
+    highlight(UI.hit(c,x,y,w,h,function(button)
         if button~="LeftButton" or not T.active or steps[index]~=step then return end
-        if not step.choice then return advance() end
-        local menu=T.wheel.menu
-        menu:ClearAllPoints()
-        menu:SetPoint("CENTER",c.frame,"TOPLEFT",x+w/2,-y-h/2)
-        menu:Show()
-    end)
+        if step.choice then
+            local menu=T.wheel.menu
+            menu:ClearAllPoints()
+            menu:SetPoint("CENTER",c.frame,"TOPLEFT",x+w/2,-y-h/2)
+            menu:Show()
+            highlight(T.wheel.choices[step.choice])
+        elseif step.after and not followUp then
+            followUp=true
+            draw()
+        else advance() end
+    end))
 end
-local function samplePanel(x,y,w)
+local function samplePanel(w,h)
     local f=CreateFrame("Frame",nil,T.frame)
-    f:SetPoint("TOPLEFT",x,-y)
-    f:SetSize(w,1)
+    local scale=h and math.min(1,(height-74)/h) or 1
+    f:SetScale(scale)
+    f:SetPoint("TOP",T.frame,"TOP",175/scale,-62/scale)
+    f:SetSize(w,h or 1)
     local bg=f:CreateTexture(nil,"BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(UI.rgb("bg"))
@@ -88,27 +121,56 @@ local function samplePanel(x,y,w)
     f.ui=c
     return f
 end
+local function showTeams()
+    local rows={}
+    local function side(id,counts)
+        for j,count in ipairs(counts) do
+            for i=1,count do
+                rows[#rows+1]={side=id,class=UI.classes[j],rank=4+(j+i+id)%10}
+            end
+        end
+    end
+    side(1,{3,2,2,1,2,1,1,3,0})
+    side(0,{2,1,3,3,2,1,1,0,2})
+    local v=P.interface.teamCounts(rows)
+    v.map,v.scene,v.compact="Arathi Basin","Basin",true
+    v.w,v.h=P.studio.compactWidth,P.studio.compactHeight
+    v.close=advance
+    local c=T.teams.ui
+    c.hit=function(self,x,y,w,h,fn)
+        if fn==v.close then practice(self,"teams",x,y,w,h) end
+    end
+    c:begin()
+    P.studio.teams(c,v)
+    c:finish()
+    T.teams:Show()
+end
 local function scene(step)
+    T.hud:Hide()
+    T.alerts:Hide()
+    T.teams:Hide()
+    if step.target=="teams" and followUp then return showTeams() end
     local m={map="Arathi Basin",duration=812,bars="1240 / 980",honorGained=380,layout={},events={}}
     O.preview(m)
+    if step.target=="mute" then
+        -- Only this lesson shows the feed. Keep the same calls visible
+        -- while the player switches the sample bell off and back on.
+        O.report(m,"ST clear",nil,3,"test")
+        O.report(m,"LM 2 incoming",nil,1,"test")
+        O.report(m,"BS help",nil,0,"test")
+        local alerts=T.alerts.ui
+        alerts.practiceMuted=followUp
+        alerts:begin()
+        T.alerts:SetSize(alerts.panelWidth,O.drawAnnouncements(alerts,m))
+        alerts:finish()
+        T.alerts:Show()
+        return
+    end
     local hud=T.hud.ui
     hud:begin()
     T.hud:SetSize(hud.panelWidth,P.drawHUD(hud,m,step.view,m.layout))
     hud:finish()
-
-    -- Local reports go through the normal alert parser without a live match.
-    if step.report then
-        local text=step.report
-        if type(text)=="function" then text=text(m) end
-        O.report(m,text,nil,nil,"test")
-    end
-    local alerts=T.alerts.ui
-    alerts.practiceMuted=step==complete
-    alerts:begin()
-    local h=O.drawAnnouncements(alerts,m)
-    if h==0 then O.announcementHeader(alerts,0); h=O.announcementHeaderHeight end
-    T.alerts:SetSize(alerts.panelWidth,h)
-    alerts:finish()
+    T.hud:Show()
 end
 local function lines(c,y,text,size,tint)
     for line in text:gmatch("[^\n]+") do
@@ -126,23 +188,25 @@ draw=function(retry)
     c:icon("BattleHUD",24,20,22,"gold")
     c:label(54,18,174,26,"Forever PvP",17,"text")
     U.right(c,228,18,98,26,step==complete and "Complete" or ("Step "..index.." / "..#steps),13,"mint")
+    local spacing=308/#steps
     for i=1,#steps do
-        c:rect(25+(i-1)*44,58,38,4,i<index and "mint" or i==index and "gold" or "track")
+        c:rect(25+(i-1)*spacing,58,spacing-6,4,i<index and "mint" or i==index and "gold" or "track")
     end
     U.fit(c,26,82,302,32,step.title,21,"text")
     lines(c,123,step.why,14,"sub")
     if step==complete then
-        U.button(c,26,206,298,unlock and "Unlock Forever PvP" or "Finish practice",finish,true,nil,42)
+        highlight(U.button(c,26,206,298,unlock and "Unlock Forever PvP" or "Finish practice",finish,true,nil,42))
     else
         c:card(16,190,318,64,"raised")
         c:rect(16,198,3,48,"mint",1)
-        lines(c,201,step.action,15,"mint")
+        lines(c,201,followUp and step.after or step.action,15,"mint")
     end
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
     U.rule(c,24,370,302)
-    local hint=unlock and "Finish all seven steps to unlock the addon." or "Replay practice with /fpvp tutorial."
+    local hint=unlock and "Finish all steps to unlock the addon." or "Replay practice with /fpvp tutorial."
+    if index==1 then hint="Follow the red border to get started." end
     lines(c,384,hint.."\nPractice calls never go to chat.",13,"dim")
-    c:label(374,18,282,26,"Battle HUD practice",16,"text")
+    c:label(374,18,282,26,step.target=="mute" and "Battle Alerts practice" or "Battle HUD practice",16,"text")
     if not unlock then
         U.icon(c,718,16,"Close",function() T.active=false; T.frame:Hide() end,"Close practice")
     end
@@ -175,8 +239,10 @@ local function setup()
     f:SetScript("OnDragStart",function(self) self:StartMoving() end)
     f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
     f.ui=UI.canvas(f)
-    T.hud=samplePanel(374,62,368)
-    T.alerts=samplePanel(24,287,302)
+    T.hud=samplePanel(368)
+    T.alerts=samplePanel(368)
+    T.teams=samplePanel(P.studio.compactWidth,P.studio.compactHeight)
+    T.outline=makeOutline()
     T.wheel=O.practiceWheel(T.hud)
     T.wheel.title:SetText("ST")
     for i,b in ipairs(T.wheel.choices) do
@@ -196,7 +262,7 @@ local function setup()
 end
 function T.start(startAddon)
     if not T.frame then setup() end
-    T.active,unlock=true,startAddon
+    T.active,unlock,followUp=true,startAddon,false
     index=P.db.tutorialStep or 1
     if not steps[index] and index~=#steps+1 then index=1 end
     T.wheel.menu:Hide()

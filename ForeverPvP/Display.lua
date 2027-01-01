@@ -384,8 +384,11 @@ local function composition()
         end
         return v
     end
+    function I.teamCounts(rows)
+        return summary(grouped(rows))
+    end
     function I.teamSummary(m)
-        local v=summary(grouped(P.teamMatch==m and P.teamRows or {}))
+        local v=I.teamCounts(P.teamMatch==m and P.teamRows or {})
         v.open=function() I.openRoster(m) end
         for j,k in ipairs(v.classes) do
             k.choose=function() I.openRoster(m,j) end
@@ -620,16 +623,16 @@ function P.drawHUD(c,m,mode,cfg)
         if not idle then c:label(style.inset,style.header,210,style.strip,"Rank "..val(P.rank).."     "..UI.statText("honorGained",digits(d.honor)).." honor",style.body,"mint") end
         gainStrip(c,headerHeight-sessionHeight,P.earned,P.earnedRP,P.start and time()-P.start,false)
     end
-    local function tool(x,icon,fn,tip)
+    local function tool(x,icon,fn,tip,target)
         local top,size=(style.header-22)/2,22
         c:card(x,top,size,size,"dark")
         c:icon(icon,x+4,top+4,14,"text")
-        if c.practice and fn==switch then c:practice("view",x,top,size,size) end
+        if c.practice and target then c:practice(target,x,top,size,size) end
         c:hit(x,top,size,size,fn,tip)
     end
     local tip=live and ("Show "..L.views[L.nextView(mode)]) or "Expand or collapse"
-    if m then tool(c.panelWidth-62,(small or scoreOnly) and "Plus" or "Minus",switch,tip) end
-    if live then tool(c.panelWidth-33,"Battle",openTeams,"Team composition")
+    if m then tool(c.panelWidth-62,(small or scoreOnly) and "Plus" or "Minus",switch,tip,"view") end
+    if live then tool(c.panelWidth-33,"Battle",openTeams,"Team composition","teams")
     else tool(c.panelWidth-33,"Overview",toggle,"Open journal") end
     local y=headerHeight+6
     local function row(a,b,color,icon)

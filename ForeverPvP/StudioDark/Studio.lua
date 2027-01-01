@@ -110,7 +110,7 @@ local function button(c,x,y,w,t,fn,primary,tip,h)
     local label=mid(c,x+pad,y,w-pad*2,h,t,size,primary and "white" or "sky")
     c.fitHudText(label,size)
     if tip==t and not label:IsTruncated() then tip=nil end
-    c:hit(x,y,w,h,fn,tip)
+    return c:hit(x,y,w,h,fn,tip)
 end
 -- Use the client font at the regular size unless a dynamic value needs fitting.
 local function fit(c,x,y,w,h,t,size,color,align)

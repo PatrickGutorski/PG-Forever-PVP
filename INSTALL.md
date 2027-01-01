@@ -17,7 +17,7 @@ Forever PvP targets World of Warcraft Forever 1.60.1.
    ```
 
 5. Restart the client. At character selection, select **AddOns** and enable **Forever PvP**.
-6. Log in. On a fresh install, follow the highlighted HUD controls through the [seven practice steps](GUIDE.md#first-login) and select **Unlock Forever PvP**. You only need to do this once per account.
+6. Log in. On a fresh install, follow the highlighted HUD controls through the [eight practice steps](GUIDE.md#first-login) and select **Unlock Forever PvP**. You only need to do this once per account.
 7. Click the helmet minimap icon to open the journal. Use `/fpvp minimap` to restore the icon if needed.
 
 Copy the entire addon folder, including all media files. Development files such as `design`, `previews`, and `test.lua` are not required. No other addon is required.
