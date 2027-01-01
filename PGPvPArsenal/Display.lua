@@ -478,7 +478,9 @@ local function composition()
             frame=panel("ForeverPvPTeams",P.studio.teamWidth,P.studio.teamHeight)
             P.teams=frame
             frame.ui=UI.canvas(frame,true)
-            frame:SetPoint("CENTER"); frame:SetFrameStrata("DIALOG")
+            frame:SetPoint("CENTER")
+            -- Keep the whole roster above the dashboard, including its clickable rows.
+            frame:SetFrameStrata("FULLSCREEN")
             table.insert(UISpecialFrames,"ForeverPvPTeams")
             frame:SetScript("OnHide",function() match,seen,teams,lines=nil,nil,nil,nil end)
         end

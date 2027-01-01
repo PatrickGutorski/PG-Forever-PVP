@@ -323,8 +323,15 @@ local function checkLive(live,scene)
     end
     local blue,red=bars[P.UI.palette.blue:lower()],bars[P.UI.palette.red:lower()]
     assert(blue.x+blue.width<red.x and math.abs(blue.width-2*red.width)<=1)
+    -- Frames sharing a stratum can interleave the dashboard and roster draw layers.
+    local function checkRosterLayer()
+        assert(P.window:IsShown() and P.teams:IsShown())
+        assert(P.window.strata=="DIALOG" and P.teams.strata=="FULLSCREEN",
+            "Team composition must render above the dashboard")
+    end
     local mage=labelFor("Mage",940)
     click(mage.x+10,10-mage.y)
+    checkRosterLayer()
     assert(P.teams:IsShown() and not teams.compact and teams.classes[3].selected)
     assert(teams.sides[1].rows[1].name=="Two" and #teams.sides[2].rows==0)
     local function checkRanks(size)
@@ -368,7 +375,9 @@ local function checkLive(live,scene)
     checkRanks(21)
     teams.toggle()
     checkRanks(17)
+    checkRosterLayer()
     click(1210,329)
+    checkRosterLayer()
     assert(P.teams:IsShown() and not teams.classes[3].selected and #teams.sides[2].rows==2)
     local function checkMirror()
         local pool=P.teams.ui.pools.text
@@ -397,6 +406,7 @@ local function checkLive(live,scene)
     teams.clear()
     teams.nextGrouping()
     teams.close()
+    assert(P.window:IsShown() and not P.teams:IsShown())
     local nodes=model.context.nodes
     local labels=P.window.ui.pools.text
     for j=1,labels.used do
