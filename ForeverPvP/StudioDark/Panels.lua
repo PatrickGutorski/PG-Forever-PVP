@@ -92,8 +92,11 @@ end
 function D.teams(c,v)
     local w=v.w
     c:rect(0,0,w,v.h,"bg",-8)
-    c:rect(0,0,w,58,"nav")
-    fit(c,16,3,math.min(440,w-190),20,v.map,12,"dim")
+    U.cover(c,v,0,0,w,58,nil,nil,-7)
+    c:rect(0,0,w,58,"shade",-6,.34)
+    c:art("MapFade",0,0,math.min(w,410),58,"nav",-5,.97):SetTexCoord(1,0,0,1)
+    c:art("MapFade",w-112,0,112,58,"nav",-5,.82)
+    fit(c,16,3,math.min(440,w-190),20,v.map,12,"sub")
     fit(c,16,23,math.min(440,w-190),30,"Team composition",17)
     button(c,w-157,12,108,v.compact and "Full roster" or "Summary",v.toggle,true)
     icon(c,w-41,13,"Close",v.close,"Close")
@@ -103,8 +106,9 @@ function D.teams(c,v)
         return
     end
 
-    button(c,w-311,12,144,v.headings and "Hide groups" or "Show groups",v.toggleHeadings)
-    if v.headings then
+    button(c,w-311,12,144,"Group by  •  "..v.grouping,v.nextGrouping,false,
+        "Group both rosters by class or rank, or choose None.|nClick to cycle. Right-click to go back.")
+    if v.grouping~="None" then
         button(c,w-581,12,125,"Expand all",function() v.foldAll(false) end)
         button(c,w-446,12,125,"Collapse all",function() v.foldAll(true) end)
     end

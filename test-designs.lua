@@ -341,9 +341,16 @@ local function checkLive(live,scene)
         assert(row.Two.x<row.R10.x and row.R6.x<row.Three.x)
     end
     checkMirror()
-    teams.toggleHeadings()
+    teams.nextGrouping()
     checkMirror()
-    teams.toggleHeadings()
+    teams.nextGrouping()
+    assert(teams.grouping=="Rank" and teams.sides[1].rows[1].name=="Rank 10 (1)")
+    assert(teams.sides[1].rows[3].name=="Rank 7 (1)")
+    assert(teams.sides[2].rows[3].name=="Unknown rank (1)")
+    teams.classes[3].choose()
+    assert(#teams.sides[2].rows==0 and teams.sides[2].average=="6.0")
+    teams.clear()
+    teams.nextGrouping()
     teams.close()
     local nodes=model.context.nodes
     local labels=P.window.ui.pools.text
@@ -892,6 +899,20 @@ local function checkHUD(m,mode)
     c.frame:SetSize(c.panelWidth,height)
     c:finish()
     assert(height>0 and c.pools.text.used>0 and not c.pools.hits)
+end
+local function checkTeamBanner(mapIndex)
+    local textures=P.teams.ui.pools.tex
+    for i=1,textures.used do
+        local t=textures[i]
+        if t.texturePath:match("Rows%.tga$") then
+            local l,r,top,bottom=unpack(t.uv)
+            assert(t.x==0 and t.y==0 and t.width==teams.w and t.height==58)
+            assert(top>(mapIndex-1)/4 and bottom<mapIndex/4)
+            assert(math.abs((r-l)/(bottom-top)-teams.w/t.height)<.001)
+            return
+        end
+    end
+    error("Missing battleground banner")
 end
 local function hudTool(tip)
     local hits=P.hud.ui.pools.hits
@@ -1484,26 +1505,43 @@ local function checkStudioUI()
         checkHUD(live,2)
         P.teamMatch,P.teamRows=live,{}
         for j=1,80 do
-            P.teamRows[j]={side=j%2,name="Player"..j,class=j%3==0 and "MAGE" or "ROGUE",rank=j%14}
+            P.teamRows[j]={side=j%2,name="Player"..j,class=j%3==0 and "MAGE" or "ROGUE",rank=1+math.floor((j-1)/2)%14}
         end
         hudTool("Team composition")()
         if teams.compact then teams.toggle() end
+        checkTeamBanner(i)
         assert(teams.sides[1].total==40 and #teams.sides[2].rows==40)
         local _,last,prev,nextPage=teams.slice(1,15)
         assert(last==15 and not prev and nextPage)
         nextPage()
         assert(teams.slice(1,15)==16 and teams.slice(2,15)==1)
-        teams.toggleHeadings()
-        assert(teams.headings and #teams.sides[2].rows==42)
+        teams.nextGrouping()
+        assert(teams.grouping=="Class" and #teams.sides[2].rows==42)
         teams.sides[1].rows[1].toggle()
         assert(teams.sides[1].rows[1].folded)
         teams.foldAll(true)
         assert(#teams.sides[1].rows==2)
         teams.foldAll(false)
-        teams.toggleHeadings()
-        assert(not teams.headings and teams.slice(1,15)==1)
+        teams.nextGrouping()
+        assert(teams.grouping=="Rank" and teams.sides[2].rows[1].name:find("Rank 14 ",1,true))
+        teams.close()
+        hudTool("Team composition")()
+        assert(teams.grouping=="Rank")
+        teams.sides[1].rows[1].toggle()
+        assert(teams.sides[1].rows[1].folded and teams.sides[2].rows[1].folded)
+        assert(teams.sides[2].rows[2].name=="Rank 13 (2)")
+        teams.foldAll(true)
+        assert(#teams.sides[1].rows==14 and #teams.sides[2].rows==14)
+        teams.nextGrouping("RightButton")
+        assert(teams.grouping=="Class" and #teams.sides[1].rows==42)
+        teams.nextGrouping()
+        assert(#teams.sides[1].rows==14)
+        teams.foldAll(false)
+        teams.nextGrouping()
+        assert(teams.grouping=="None" and teams.slice(1,15)==1)
         teams.toggle()
         assert(teams.compact and P.teams.width==P.studio.compactWidth)
+        checkTeamBanner(i)
         teams.classes[3].choose()
         assert(not teams.compact and teams.classes[3].selected and #teams.sides[1].rows<42)
         teams.toggle()

@@ -265,15 +265,41 @@ local function composition()
         if a.rank~=b.rank then return (a.rank or -1)>(b.rank or -1) end
         return a.name<b.name
     end
+    local grouping
+    local function appendGroup(column,players,key,title,color)
+        if key then
+            column[#column+1]={heading=key,title=title,count=#players,color=color}
+            if folded[key] then return end
+        end
+        for _,player in ipairs(players) do column[#column+1]=player end
+    end
     local function rebuild()
         lines={{},{}}
         for s,t in ipairs(teams) do
             local column=lines[s]
+            -- Filter the same class buckets in every view. Only the roster
+            -- order changes, never the counts or the team rank averages.
+            local ranks=grouping=="Rank" and {}
             for j,players in ipairs(t) do
                 if #players>0 and (not filter or filter==j) then
-                    if P.cfg.teamHeadings then column[#column+1]={heading=j} end
-                    if not P.cfg.teamHeadings or not folded["class"..j] then
-                        for _,player in ipairs(players) do column[#column+1]=player end
+                    if ranks then
+                        for _,player in ipairs(players) do
+                            local rank=player.rank or 0
+                            ranks[rank]=ranks[rank] or {}
+                            table.insert(ranks[rank],player)
+                        end
+                    elseif grouping=="Class" then
+                        appendGroup(column,players,"class"..j,classNames[j] or "Unknown class",classColors[j])
+                    else appendGroup(column,players) end
+                end
+            end
+            if ranks then
+                for rank=14,0,-1 do
+                    local players=ranks[rank]
+                    if players then
+                        table.sort(players,byRank)
+                        local title=rank>0 and "Rank "..rank or "Unknown rank"
+                        appendGroup(column,players,"rank"..rank,title,tints[s])
                     end
                 end
             end
@@ -323,7 +349,7 @@ local function composition()
     local function setFilter(j)
         filter=j
         P.cfg.teamClassFilter=classes[j]
-        if j then folded["class"..j]=nil end
+        if j and grouping=="Class" then folded["class"..j]=nil end
     end
     local function selectClass(j)
         if compact then P.cfg.teamOverview=false; resize() end
@@ -331,7 +357,11 @@ local function composition()
         resetPages()
     end
     local function foldAll(value)
-        for j=1,unknown do folded["class"..j]=value end
+        if grouping=="Rank" then
+            for rank=0,14 do folded["rank"..rank]=value end
+        else
+            for j=1,unknown do folded["class"..j]=value end
+        end
         resetPages()
     end
     -- Build the same summary for Now and the roster, independently of
@@ -364,9 +394,12 @@ local function composition()
         local v=summary(teams)
         v.map,v.scene,v.compact=match.map,scenic(match.map),compact
         v.w,v.h,v.foldAll=teamWidth,teamHeight,foldAll
-        v.headings=P.cfg.teamHeadings
-        v.toggleHeadings=function()
-            P.cfg.teamHeadings=not P.cfg.teamHeadings
+        v.grouping=grouping
+        v.nextGrouping=function(button)
+            local modes={"None","Class","Rank"}
+            local index=grouping=="Class" and 2 or grouping=="Rank" and 3 or 1
+            grouping=modes[1+(index-1+(button=="RightButton" and -1 or 1))%#modes]
+            P.cfg.teamGrouping=grouping
             resetPages()
         end
         if filter then v.clear=function() selectClass(nil) end end
@@ -382,21 +415,22 @@ local function composition()
                 if filter==j and not compact then selectClass(nil) else selectClass(j) end
             end
         end
-        for s,t in ipairs(teams) do
-            local side=v.sides[s]
+        for s,side in ipairs(v.sides) do
             side.rows={}
             if not compact then
                 for _,p in ipairs(lines[s]) do
-                    local j=p.heading or classIndex[p.class] or unknown
-                    local title=classNames[j] or "Unknown class"
-                    local r={color=classColors[j] or "sub",heading=p.heading~=nil}
+                    local r={heading=p.heading~=nil}
                     if p.heading then
-                        local key="class"..j
+                        local key=p.heading
+                        r.color=p.color or "sub"
                         r.folded=folded[key]
-                        r.name=title.." ("..#t[j]..")"
-                        r.tip=(r.folded and "Expand " or "Collapse ")..title
+                        r.name=p.title.." ("..p.count..")"
+                        r.tip=(r.folded and "Expand " or "Collapse ")..p.title
                         r.toggle=function() folded[key]=not folded[key]; rebuild(); draw() end
                     else
+                        local j=classIndex[p.class] or unknown
+                        local title=classNames[j] or "Unknown class"
+                        r.color=classColors[j] or "sub"
                         r.name,r.rank,r.own=p.name,p.rank,p.own
                         r.tip=p.name.."|n"..title.." • "..(p.rank and "Rank "..p.rank or "Rank unavailable")
                     end
@@ -445,6 +479,7 @@ local function composition()
         match,offset,lines=P.d.live,{0,0},nil
         P.cfg.teamFolded=P.cfg.teamFolded or {}
         folded=P.cfg.teamFolded
+        grouping=P.cfg.teamGrouping or (P.cfg.teamHeadings and "Class" or "None")
         if fromDashboard then
             P.cfg.teamOverview=false
             setFilter(j)
