@@ -183,8 +183,12 @@ function pages.gear(c,v)
         for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
         U.wishlistButton(c,1265,y+6,item,"accent")
     end
-    if b<a then
-        U.empty(c,491,378,801,"No items in this view",wishlist and "Change the filters or save items using the plus button." or "Change or reset your filters.")
+    if v.wishlistEmpty then
+        U.empty(c,491,378,801,"Your wishlist is empty",
+            T.color("Open Rewards","accent").." and click the plus beside an item to save it.",
+            function() v.rewards("ranks") end)
+    elseif b<a then
+        U.empty(c,491,378,801,"No items in this view","Change or reset your filters.")
     end
 end
 local outcomeStats={Victory="wins",Death="deaths"}

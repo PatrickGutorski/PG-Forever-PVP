@@ -398,24 +398,33 @@ local function options(v)
     end
 end
 
--- Class-wide choices occupy the first column. Qualify each specialty
--- with its class because some names occur in more than one class.
-local function classFilter(catalog,g,filter)
-    local labels={"All classes",unpack(catalog.classNames)}
-    local current=catalog.classIndex[catalog.selectedClass()] or 0
-    local selected=current+1
-    local specs={}
-    for index,token in ipairs(catalog.classes) do
-        for _,spec in ipairs(catalog.logic.specs[token] or {}) do
-            local i=#labels+1
-            labels[i]=catalog.classNames[index].." • "..spec
-            specs[i]={index,spec}
-            if index==current and spec==g.spec then selected=i end
-        end
+-- Sort only the menu. Saved filters use the original class indices.
+local classOrder,classLabels={},{"All classes"}
+for i in ipairs(P.UI.classNames) do classOrder[i]=i end
+table.sort(classOrder,function(a,b) return P.UI.classNames[a]<P.UI.classNames[b] end)
+for i,index in ipairs(classOrder) do classLabels[i+1]=P.UI.classNames[index] end
+
+-- The first option in each menu clears that filter.
+local function selection(values,current)
+    for i,value in ipairs(values) do
+        if value==current then return i+1 end
     end
-    filter("Class & specialization",labels,selected,function(i)
-        local choice=specs[i]
-        g.classIndex,g.spec=choice and choice[1] or i-1,choice and choice[2]
+    return 1
+end
+
+local function classFilters(catalog,g,filter)
+    local token=catalog.selectedClass()
+    filter("Class",classLabels,selection(classOrder,P.UI.classIndex[token]),function(i)
+        g.classIndex,g.spec=classOrder[i-1] or 0,nil
+    end)
+
+    local specs=catalog.logic.specs[token]
+    if not specs then g.spec=nil; return end
+    local choice=selection(specs,g.spec)
+    -- Ignore an obsolete saved specialization before filtering items.
+    if choice==1 then g.spec=nil end
+    filter("Specialization",{"All specializations",unpack(specs)},choice,function(i)
+        g.spec=specs[i-1]
     end)
 end
 
@@ -545,6 +554,7 @@ local function gearView(v,preview)
     local book=catalog.open(g,wishlist and "wishlistFilters" or "gearFilters")
     local G=catalog.logic
     local favorites,saved=wishlistItems(v,book)
+    v.wishlistEmpty=wishlist and #favorites==0
     local currency={}
     for _,map in ipairs(v.maps) do currency[map.id]=map end
     v.filters={}
@@ -560,7 +570,7 @@ local function gearView(v,preview)
             redraw()
         end
     end
-    classFilter(catalog,g,filter)
+    classFilters(catalog,g,filter)
     if g.scope=="ranks" then rankFilter(book,g,filter) end
     filter("Slot",catalog.slots,g.slot or 1,function(i) g.slot=i end)
     if g.scope=="maps" then

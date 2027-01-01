@@ -1181,8 +1181,8 @@ function G.book(state,filterKey)
     end
     return book
 end
-I.catalog={open=G.book,logic=G,entries=G.entries,selectedClass=selectedClass,classIndex=classIndex,
-    classes=classes,classNames=classNames,slots=slots,tierNames=tierNames,coins=coins,requirement=requirement,vendor=vendor,favorite=favorite}
+I.catalog={open=G.book,logic=G,entries=G.entries,selectedClass=selectedClass,
+    slots=slots,tierNames=tierNames,coins=coins,requirement=requirement,vendor=vendor,favorite=favorite}
 function G.rankTip(tip,remaining,amount,left)
     if remaining and remaining>0 then
         local rate=A.summary(5,profile).rpHour

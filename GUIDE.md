@@ -313,7 +313,7 @@ Choose **Summary** for a compact comparison. Select any class in Summary to open
 
 Open **Rewards → Faction** and choose a battleground to browse reputation and quest rewards. **Honor** lists purchases without a rank requirement.
 
-Open **Rewards** or **Wishlist** from the sidebar. In **Class & specialization**, choose a class on the left for all its specializations or a class and specialization on the right. **All classes** clears the restriction. Each page has its own filters and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. Use the plus to add an item to your wishlist and the red minus to remove it. Wishlist totals include saved items hidden by filters.
+Open **Rewards** or **Wishlist** from the sidebar. Choose **Class** first. For Druid, Paladin, Priest and Shaman, a **Specialization** dropdown appears with just that class’s gear sets. Choose **All specializations** to see every set for that class. Changing class clears the specialization. **All classes** hides the specialization dropdown. Each page has its own filters and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. When your wishlist is empty, select **Open Rewards** in the message to browse gear. Use the plus to add an item to your wishlist and the red minus to remove it. Wishlist totals include saved items hidden by filters.
 
 The **Marks** column pairs each battleground’s in-game icon with the required quantity. A red number beneath it shows how many more you need. Hover over the row to see the battleground name and exact amounts. Disable **Missing requirements** in Equipment settings to hide the shortfalls.
 

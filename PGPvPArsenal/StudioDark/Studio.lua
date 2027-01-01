@@ -252,9 +252,13 @@ function U.itemRow(c,x,y,w,textWidth,key,title,detail,detailWidth)
     return click,tip
 end
 function U.pct(v) return v.rank==14 and 1 or v.threshold and v.threshold>0 and v.step and v.step/v.threshold end
-function U.empty(c,x,y,w,label,hint)
+function U.empty(c,x,y,w,label,hint,action)
     mid(c,x,y,w,33,label,19,"sky")
-    mid(c,x,y+34,w,26,hint,15,"dim")
+    local description=mid(c,x,y+34,w,26,hint,15,"dim")
+    if action then
+        local width=min(w,math.ceil(description:GetStringWidth())+16)
+        c:hit(x+floor((w-width)/2),y+34,width,26,action)
+    end
 end
 U.mid,U.right,U.rule,U.frame=mid,right,rule,frame
 U.art,U.cover,U.landscape,U.corners=art,cover,landscape,corners
@@ -332,7 +336,7 @@ local function sidebar(c,v)
     fit(c,66,722,106,21,v.name,16,v.selectedCharacter and v.selectedCharacter.classColor or "sky")
     fit(c,66,743,106,19,(v.offline and "Saved • " or "").."Rank "..(v.rank or "—"),13,v.rank and c.statColors.rp or "dim")
     c:icon("Right",178,736,12,"accent")
-    c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip..T.action("Switch character"))
+    c:hit(11,707,186,66,function() v.go("characters") end)
 end
 function U.search(c,v,x,y,w,hint)
     frame(c,x,y,w,34,"faint")
