@@ -283,26 +283,40 @@ local function checkLive(live,scene)
     assert(teams.sides[1].rows[1].name=="Two" and #teams.sides[2].rows==0)
     local function checkRanks(size,countSize)
         local labels=P.teams.ui.pools.text
-        local found,counts=0,{}
+        local averages,counts={},{}
         for i=1,labels.used do
             local l=labels[i]
             if l.text=="8.5" or l.text=="6.0" then
                 assert(l.font==size and l.rgb=="ffffff")
-                found=found+1
+                averages[#averages+1]=l
             elseif l.text=="2" and -l.y<124 then
                 assert(l.font==countSize)
                 counts[#counts+1]=l.x+l.width/2
             end
         end
-        assert(found==2 and #counts==2)
-        assert(counts[1]+counts[2]==teams.w and counts[2]-counts[1]<teams.w*.4)
+        assert(#averages==2 and #counts==2)
+        assert(counts[1]<teams.w*.2 and counts[2]>teams.w*.8)
+        assert(averages[1].x+averages[1].width+averages[2].x==teams.w)
         local textures=P.teams.ui.pools.tex
         local badges={}
         for i=1,textures.used do
             local t=textures[i]
             if t.texturePath:match("AverageRank%.tga$") then badges[t.tint]=t end
         end
-        assert(badges[P.UI.palette.blue:lower()] and badges[P.UI.palette.red:lower()])
+        local hits=P.teams.ui.pools.hits
+        for i,side in ipairs(teams.sides) do
+            local badge=badges[P.UI.palette[side.tint]:lower()]
+            local hover
+            for j=1,hits.used do
+                local hit=hits[j]
+                if type(hit.tip)=="string" and hit.tip:find(side.label.." average PvP rank",1,true) then hover=hit end
+            end
+            assert(hover and hover.tip:find(side.rankCount.." of 2",1,true))
+            for _,part in ipairs({badge,averages[i]}) do
+                assert(part.x>=hover.x and part.x+part.width<=hover.x+hover.width)
+                assert(part.y<=hover.y and part.y-part.height>=hover.y-hover.height)
+            end
+        end
     end
     checkRanks(24,21)
     teams.toggle()

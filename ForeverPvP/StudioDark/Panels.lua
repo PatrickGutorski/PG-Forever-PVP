@@ -7,42 +7,34 @@ local floor,fit=math.floor,U.fit
 D.teamWidth,D.teamHeight=1062,572
 D.compactWidth,D.compactHeight=394,502
 
--- Mirror both sets of numbers around the center seam. In narrow panels
--- the count and average share a column, with the faction name above the rank label.
+-- Keep faction totals at the outer edges and both rank averages at the seam.
 function U.teamHeader(c,v,x,y,w,narrow)
     local half,h=floor(w/2),narrow and 66 or 60
     local center=x+half
+    local rankW,size=narrow and 48 or 56,narrow and 16 or 18
+    local rankArea=rankW+size+11
     for i,side in ipairs(v.sides) do
         local left=i==1
         local edge=left and x or center
-        local function inset(distance,width)
-            return left and center-distance-width or center+distance
-        end
-        local align=left and "RIGHT" or "LEFT"
         local count=side.total>0 and side.total or "—"
         c:rect(edge,y,half,h,side.tint,-5,.11)
         c:rect(edge,y,half,2,side.tint,-4)
-        local rankY,rankH=y,h
         if narrow then
-            fit(c,inset(52,half-62),y+3,half-62,28,side.label,14,side.tint,align)
-            mid(c,inset(4,44),y+3,44,28,count,17,side.tint)
-            rankY,rankH=y+31,30
+            local outer=left and edge+6 or edge+half-86
+            fit(c,outer,y+4,80,28,side.label,14,side.tint,"CENTER")
+            mid(c,outer,y+32,80,28,count,17,side.tint)
         else
-            fit(c,inset(212,124),y,124,h,side.label,18,side.tint,align)
-            mid(c,inset(162,44),y,44,h,count,21,side.tint)
-            c:rect(inset(160,1),y+16,1,h-32,side.tint,-3,.4)
+            local outer=left and edge+18 or edge+half-18
+            local width=left and 88 or 66
+            fit(c,left and outer or outer-width,y,width,h,side.label,18,side.tint,left and "LEFT" or "RIGHT")
+            mid(c,left and outer+width or outer-width-42,y,42,h,count,21,side.tint)
         end
-        local rankW=narrow and 48 or 54
-        local labelW=narrow and 64 or 68
-        local size=narrow and 16 or 18
-        local labelOffset=rankW+6
-        local iconOffset=labelOffset+labelW+5
-        fit(c,inset(3,rankW),rankY,rankW,rankH,side.average,narrow and 20 or 24,"white","CENTER")
-        fit(c,inset(labelOffset,labelW),rankY,labelW,rankH,"Avg. rank",narrow and 13 or 14,"sub",align)
-        c:icon("AverageRank",inset(iconOffset,size),rankY+floor((rankH-size)/2),size,side.tint)
-        local tip=side.label.." average rank|n"..side.rankCount.." of "..side.total.." players with known ranks"
-        local width=iconOffset+size+2
-        c:hit(inset(0,width),rankY,width,rankH,nil,tip)
+        local rankX=left and center-5-rankW or center+5
+        local iconX=left and rankX-size-2 or rankX+rankW+2
+        fit(c,rankX,y,rankW,h,side.average,narrow and 20 or 24,"white","CENTER")
+        c:icon("AverageRank",iconX,y+floor((h-size)/2),size,side.tint)
+        local tip=side.label.." average PvP rank|nRanks reported for "..side.rankCount.." of "..side.total.." players."
+        c:hit(left and center-rankArea or center,y,rankArea,h,nil,tip)
     end
 end
 

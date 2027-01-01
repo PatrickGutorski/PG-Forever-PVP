@@ -848,7 +848,7 @@ do
         end
     end
     assert(f:IsShown() and has("R11") and has("R"..mine.honorLevel))
-    assert(has("Avg. rank") and has("11.0") and has("Show groups"))
+    assert(not has("Avg. rank") and has("11.0") and has("Show groups"))
     hit(f.ui,"Show Mage players")()
     assert(has("R11") and has("All classes") and not has("R"..mine.honorLevel))
     hit(f.ui,"Clear class filter")()
