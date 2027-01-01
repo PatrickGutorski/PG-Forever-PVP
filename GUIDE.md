@@ -88,7 +88,9 @@ A purple ability icon and countdown show stealth warnings for 15 seconds. A ques
 
 ## Session panel
 
-Your session starts automatically when you enter your first battleground. Time in the initial queue and any Honor or RP gained before entry are excluded. Later battlegrounds, queues and idle time count toward the same session. Using `/reload` keeps your start time, Honor and RP gains, and session matches. Use **Settings → Tools → New session** or `/fpvp session` to start a fresh session immediately.
+Your session starts automatically when you enter your first battleground. Time in the initial queue and any Honor or RP gained before entry are excluded. Later battlegrounds, queues and idle time count toward the same session. Use **Settings → Tools → New session** or `/fpvp session` to start a fresh session immediately.
+
+Using `/reload` keeps your start time, Honor and RP gains, and session matches. If you disconnect, reconnect on the same character within 15 minutes to continue that session. Time disconnected counts toward elapsed time. The addon starts fresh after a detected logout or quit. Recovery depends on WoW saving addon data during the disconnect.
 
 Gold shows honor gained and mint shows rank points gained. Each hourly rate uses elapsed session time. Spending honor does not reduce the session gain. The rank point estimate uses the larger of measured progress and positive rank currency changes to avoid counting the same reward twice. A dash means no reading yet. Hover over the rank bar for points remaining. When the client reports a positive weekly cap and a readable weekly total, the journal header shows earned RP against that cap. Hover the rank bar in the journal or idle HUD for the remaining allowance. Offline profiles show the last saved week.
 

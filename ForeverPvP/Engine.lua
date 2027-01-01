@@ -82,6 +82,50 @@ local function rankGain()
     end
 end
 
+-- A reconnect looks like a login. Resume recent sessions unless the player
+-- requested a logout or quit. A UI reload has its own flag and no timeout.
+local reconnectWindow=15*60
+local leaving,awaitingSession
+local function requestLogout()
+    leaving=true
+end
+
+-- Keep SavedVariables current even if the client saves without a final
+-- PLAYER_LOGOUT callback. Only the client can actually flush them to disk.
+local function saveSession()
+    local d=P.d
+    local state=d.reloadSession or {}
+    d.sessionStart,d.reloadSession=P.start,state
+    state.savedAt=time()
+    state.balances,state.earned,state.earnedRP=P.sessionBalances,P.earned,P.earnedRP
+    state.currencyGain,state.progressGain,state.rankSample=P.currencyGain,P.progressGain,P.rankSample
+    -- A manual reset can share a timestamp with the last completed match.
+    -- Save its index instead of serializing another copy of the scoreboard.
+    if P.previousMatch and P.previousMatch.ended==P.start and d.matches[state.previous]~=P.previousMatch then
+        for i=#d.matches,1,-1 do
+            if d.matches[i]==P.previousMatch then state.previous=i; break end
+        end
+    end
+end
+
+local function resumeSession(reloaded)
+    local d=P.d
+    local state=awaitingSession
+    awaitingSession=nil
+    if not state or not d.sessionStart or P.start then return end
+    if not reloaded then
+        local age=state.savedAt and time()-state.savedAt
+        if not age or age<0 or age>reconnectWindow then return end
+    end
+    P.start=d.sessionStart
+    P.previousMatch=d.matches[state.previous]
+    P.sessionBalances=state.balances
+    P.earned,P.earnedRP=state.earned,state.earnedRP
+    P.currencyGain,P.progressGain=state.currencyGain,state.progressGain
+    P.rankSample=state.rankSample
+    P.analytics.session()
+end
+
 local function wallet()
     local d=P.d
     for key,id in pairs({honor=1792,rp=3468}) do
@@ -103,48 +147,21 @@ local function wallet()
     P.rank=field(rank,"renownLevel") or field(currency(3473),"quantity")
     P.step=field(rank,"renownReputationEarned")
     P.threshold=field(rank,"renownLevelThreshold")
-    if P.start then rankGain() end
+    if P.start then
+        rankGain()
+        saveSession()
+    end
 end
 
 function P.startSession()
     P.analytics.session()
+    P.d.reloadSession=nil
     P.start=time()
     P.previousMatch=P.d.matches[#P.d.matches]
     P.sessionBalances={}
     P.rankSample,P.progressGain,P.currencyGain=nil,nil,nil
     P.earned,P.earnedRP=nil,nil
     wallet()
-end
-
--- PLAYER_LOGOUT also fires for /reload. Only PLAYER_ENTERING_WORLD tells
--- us whether to resume the saved counters or wait for a new session.
-local function saveSession()
-    local d=P.d
-    if not P.start then d.reloadSession=nil; return end
-    local state={balances=P.sessionBalances,earned=P.earned,earnedRP=P.earnedRP,
-        currencyGain=P.currencyGain,progressGain=P.progressGain,rankSample=P.rankSample}
-    -- A manual reset can share a timestamp with the last completed match.
-    -- Save its index instead of serializing another copy of the scoreboard.
-    if P.previousMatch and P.previousMatch.ended==P.start then
-        for i=#d.matches,1,-1 do
-            if d.matches[i]==P.previousMatch then state.previous=i; break end
-        end
-    end
-    d.reloadSession=state
-end
-
-local function resumeSession(reloaded)
-    local d=P.d
-    local state=d.reloadSession
-    d.reloadSession=nil
-    if not reloaded or not state or not d.sessionStart or P.start then return end
-    P.start=d.sessionStart
-    P.previousMatch=d.matches[state.previous]
-    P.sessionBalances=state.balances
-    P.earned,P.earnedRP=state.earned,state.earnedRP
-    P.currencyGain,P.progressGain=state.currencyGain,state.progressGain
-    P.rankSample=state.rankSample
-    P.analytics.session()
 end
 
 local slots,invites={},{}
@@ -663,7 +680,7 @@ local function sync()
     local map,kind,_,_,_,_,_,id=GetInstanceInfo()
     local d=P.d
     -- Wait for the reload flag before starting or finalizing a saved match.
-    if d.reloadSession then return end
+    if awaitingSession then return end
     if d.live and (kind~="pvp" or d.live.instance~=id or time()-(d.live.seen or d.live.at)>7200) then
         finish(nil,nil,true)
     end
@@ -715,7 +732,7 @@ for _,channel in ipairs({"INSTANCE_CHAT","INSTANCE_CHAT_LEADER","RAID","RAID_LEA
     if pcall(f.RegisterEvent,f,event) then groupChat[event]=true
     elseif not channel:find("^BATTLEGROUND") then table.insert(P.unavailable,event) end
 end
-for _,event in ipairs({"CHAT_MSG_ADDON","ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","MERCHANT_SHOW","MERCHANT_UPDATE","PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING","GLOBAL_MOUSE_DOWN","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_ENTERING_WORLD","ITEM_DATA_LOAD_RESULT","AREA_POIS_UPDATED","UPDATE_UI_WIDGET","START_TIMER","PVP_MATCH_COMPLETE","PVP_MATCH_ACTIVE",
+for _,event in ipairs({"PLAYER_CAMPING","PLAYER_QUITING","LOGOUT_CANCEL","CHAT_MSG_ADDON","ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","MERCHANT_SHOW","MERCHANT_UPDATE","PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING","GLOBAL_MOUSE_DOWN","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_ENTERING_WORLD","ITEM_DATA_LOAD_RESULT","AREA_POIS_UPDATED","UPDATE_UI_WIDGET","START_TIMER","PVP_MATCH_COMPLETE","PVP_MATCH_ACTIVE",
     "UPDATE_BATTLEFIELD_SCORE","PLAYER_DEAD","CURRENCY_DISPLAY_UPDATE","UPDATE_BATTLEFIELD_STATUS",
     "CHAT_MSG_MONSTER_YELL","CHAT_MSG_RAID_BOSS_EMOTE","CHAT_MSG_BG_SYSTEM_ALLIANCE","CHAT_MSG_BG_SYSTEM_HORDE","CHAT_MSG_BG_SYSTEM_NEUTRAL",
     "DUEL_INBOUNDS","DUEL_FINISHED","CHAT_MSG_SYSTEM","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do
@@ -774,6 +791,13 @@ local function login()
     end
     chars[P.key]=chars[P.key] or {matches={},favorites={}}
     P.d=chars[P.key]
+    awaitingSession,P.d.reloadSession=P.d.reloadSession,nil
+    -- Instant exits in rested areas can skip the logout countdown events.
+    if hooksecurefunc then
+        for _,name in ipairs({"Logout","Quit"}) do
+            if type(_G[name])=="function" then pcall(hooksecurefunc,name,requestLogout) end
+        end
+    end
     P.d.displayName=characterName(UnitName("player"),P.d)
     logMinute()
     P.team=UnitFactionGroup("player")=="Alliance" and 1 or 0
@@ -852,9 +876,11 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         return
     end
     if event=="PLAYER_LOGIN" then login(); return end
+    if event=="PLAYER_CAMPING" or event=="PLAYER_QUITING" then requestLogout(); return end
+    if event=="LOGOUT_CANCEL" then leaving=nil; return end
     if event=="PLAYER_LOGOUT" and P.d then
         P.saveProfile()
-        saveSession()
+        if leaving or not P.start then P.d.reloadSession=nil else saveSession() end
         return
     end
     if not P.d then return end
