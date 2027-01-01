@@ -1303,16 +1303,11 @@ local function toggleUI()
     end
     P.render()
 end
-local function minimapButton()
-    -- Keep the rim anchor without inheriting the minimap's visibility in battlegrounds.
-    local b=CreateFrame("Button","ForeverPvPMinimapButton",UIParent)
-    P.minimap=b
+-- Practice shares the helmet and click bindings, without the live handlers.
+function I.makeMinimapButton(parent,name)
+    local b=CreateFrame("Button",name,parent)
     b:SetSize(32,32)
-    b:SetFrameStrata("HIGH")
-    b:SetFrameLevel(Minimap:GetFrameLevel()+10)
-    b:SetClampedToScreen(true)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
-    b:RegisterForDrag("LeftButton")
     local function layer(asset,size,order,r,g,blue)
         local texture=b:CreateTexture(nil,"ARTWORK",nil,order)
         texture:SetSize(size,size)
@@ -1325,6 +1320,16 @@ local function minimapButton()
     layer("WheelDisc",26,-1,.06,.10,.18)
     layer(UI.panelIcons[1],24,0,1,.90,.63)
     b:SetHighlightTexture("Interface/Minimap/UI-Minimap-ZoomButton-Highlight")
+    return b
+end
+local function minimapButton()
+    -- Keep the rim anchor without inheriting the minimap's visibility in battlegrounds.
+    local b=I.makeMinimapButton(UIParent,"ForeverPvPMinimapButton")
+    P.minimap=b
+    b:SetFrameStrata("HIGH")
+    b:SetFrameLevel(Minimap:GetFrameLevel()+10)
+    b:SetClampedToScreen(true)
+    b:RegisterForDrag("LeftButton")
     local function place(angle)
         b:ClearAllPoints()
         b:SetPoint("CENTER",Minimap,"CENTER",math.cos(angle)*Minimap:GetWidth()/2,

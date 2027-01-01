@@ -37,9 +37,14 @@ local steps={
         why="The tracker shows nearby enemies.\nLook for the row marked Targets you.",
         action="Left-click Bloodrage to select\nthe warrior targeting you.",
         after="Outside combat, click your target\nagain to send an information ping."},
+    {target="minimap",title="Minimap controls",panel="Minimap",
+        why="The helmet on the minimap controls\nyour dashboard and the whole HUD.",
+        action="Left-click the helmet to open\nthe Forever PvP dashboard.",
+        after="Right-click the helmet to hide\nthe dashboard and all HUD panels.",
+        restore="Right-click the dimmed helmet again\nto bring everything back."},
 }
-local complete={panel="Threat Tracker",title="Ready for battle",
-    why="Open the journal with the minimap\nhelmet or /fpvp. Use /fpvp edit to\narrange your HUD outside combat."}
+local complete={panel="Minimap",title="Ready for battle",
+    why="Your HUD is back. Use /fpvp to open\nthe dashboard or /fpvp edit to arrange\nyour panels outside combat."}
 local width,height=766,450
 local index,unlock,followUp,returnToWindow
 local draw
@@ -89,6 +94,21 @@ local function preview(message,ping)
     animatePreview(f,0)
     f:Show()
 end
+local function animatePing(f,elapsed)
+    f.age=f.age+elapsed
+    if f.age>=8 then f:Hide(); return end
+    local phase=f.age<2.4 and f.age/.8%1 or 1
+    local size=20+30*phase
+    f.pulse:SetSize(size,size)
+    f.pulse:SetAlpha(.7*(1-phase))
+    f:SetAlpha(math.min(1,(8-f.age)/.4))
+end
+local function showPing()
+    local f=T.ping
+    f.age=0
+    animatePing(f,0)
+    f:Show()
+end
 local function advance(message)
     local ping=steps[index].target=="threat"
     followUp=false
@@ -96,6 +116,7 @@ local function advance(message)
     if unlock then P.db.tutorialStep=index end
     T.preview:Hide()
     draw()
+    if ping then showPing() end
     if message then preview(message,ping) end
 end
 local function choose(i,key)
@@ -255,21 +276,58 @@ local function showTarget(enemy,top)
     f:SetScript("OnUpdate",animateTarget)
     f:Show()
 end
-local function animatePing(f,elapsed)
-    f.age=f.age+elapsed
-    if f.age>=8 then f:Hide(); return end
-    local phase=f.age<2.4 and f.age/.8%1 or 1
-    local size=20+30*phase
-    f.pulse:SetSize(size,size)
-    f.pulse:SetAlpha(.7*(1-phase))
-    f:SetAlpha(math.min(1,(8-f.age)/.4))
+-- Keep a practice minimap on screen even when all sample panels disappear.
+-- Only this button is interactive. Never toggle the player's live UI.
+local function minimapClick(_,button)
+    local step=steps[index]
+    if not T.active or not step or step.target~="minimap" then return end
+    if not followUp and button=="LeftButton" then
+        followUp="dashboard"
+    elseif followUp=="dashboard" and button=="RightButton" then
+        followUp="hidden"
+        T.preview:Hide()
+        T.ping:Hide()
+    elseif followUp=="hidden" and button=="RightButton" then
+        advance()
+        restorePointer()
+        return
+    else return end
+    draw()
+    restorePointer()
 end
-local function showPing(x,y)
-    local f=T.ping
-    f:SetPoint("CENTER",T.hud,"TOPLEFT",x,-y)
-    f.age=0
-    animatePing(f,0)
-    f:Show()
+local function makeMinimap()
+    local map=CreateFrame("Frame",nil,T.frame)
+    map:SetPoint("TOPLEFT",612,-294)
+    map:SetSize(128,128)
+    local c=UI.canvas(map)
+    c:art("WheelDisc",0,0,128,128,"gold",-5)
+    c:art("WheelDisc",2,2,124,124,"dark",-4)
+    c:art("WheelDisc",6,6,116,116,"264439",-3)
+    c:label(54,7,20,18,"N",12,"gold","CENTER")
+    c:icon("Stable",30,31,16,"blue")
+    c:icon("Mill",84,40,16,"gold")
+    c:icon("Farm",72,83,16,"red")
+    c:icon("Play",57,57,14,"white"):SetRotation(math.pi/2)
+    local icon=P.interface.makeMinimapButton(map)
+    icon:SetPoint("CENTER",map,"CENTER",-45,-45)
+    icon:SetScript("OnClick",minimapClick)
+    icon:Show()
+    T.minimap,T.helmet=map,icon
+
+    local dashboard=CreateFrame("Frame",nil,T.frame)
+    dashboard:SetSize(220,128)
+    dashboard:SetPoint("TOPLEFT",374,-294)
+    c=UI.canvas(dashboard)
+    dashboard.ui=c
+    c:card(0,0,220,128,"bg",-8)
+    c:icon("BattleHUD",14,12,16,"gold")
+    U.fit(c,38,8,172,24,"Forever PvP dashboard",14,"text")
+    U.landscape(c,{scene="Basin"},8,38,204,82,6,"bg")
+    c:label(18,42,182,20,"NOW",11,"mint")
+    c:label(18,62,182,25,"Arathi Basin",16,"text")
+    c:icon("Honor",18,94,14,"gold")
+    c:label(40,90,142,22,"380 honor",13,"gold")
+    T.dashboard=dashboard
 end
 local function scene(step)
     local teams=step.target=="teams" and followUp
@@ -279,15 +337,28 @@ local function scene(step)
     T.teams:Hide()
     local hud=T.hud.ui
     hud.practiceChoice=step.choice
-    if step.target=="threat" or step==complete then
-        local selected=followUp or step==complete
+    local minimap=step.target=="minimap" or step==complete
+    if minimap then
+        T.minimap:Show()
+        T.helmet:SetAlpha(followUp=="hidden" and .65 or 1)
+        if step~=complete then highlight(T.helmet) end
+        if followUp=="hidden" then
+            T.hud:Hide()
+            T.target:Hide()
+            T.dashboard:Hide()
+            return
+        end
+        if followUp=="dashboard" or step==complete then T.dashboard:Show() end
+    end
+    if step.target=="threat" or minimap then
+        local selected=minimap or followUp
         hud:begin()
         local h,enemy,x,y=P.world.drawPractice(hud,selected)
         T.hud:SetSize(hud.panelWidth,h)
         hud:finish()
         T.hud:Show()
         if selected and not T.target:IsShown() then showTarget(enemy,62+h+16) end
-        if step==complete then showPing(x,y) end
+        T.ping:SetPoint("CENTER",T.hud,"TOPLEFT",x,-y)
         return
     end
     local m={map="Arathi Basin",duration=812,bars="1240 / 980",honorGained=380,layout={},events={}}
@@ -373,12 +444,16 @@ draw=function(retry)
     if step==complete then
         highlight(U.button(c,26,206,298,unlock and "Unlock Forever PvP" or "Finish practice",close,true,nil,42))
     else
-        local action=followUp and step.after or step.action
+        local action=followUp=="hidden" and step.restore or followUp and step.after or step.action
         if step.choice then
             if not keyboardEnabled(step) then action=step.mouse end
             shortcuts(c,step)
         end
         instruction(c,action)
+    end
+    if followUp=="hidden" then
+        c:label(374,180,368,32,"HUD hidden",19,"text","CENTER")
+        c:label(374,212,368,24,"The minimap button stays visible.",14,"sub","CENTER")
     end
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
     U.rule(c,24,370,302)
@@ -449,6 +524,7 @@ local function setup()
     ping:SetScript("OnUpdate",animatePing)
     T.alerts=samplePanel(368)
     T.teams=samplePanel(P.studio.compactWidth,P.studio.compactHeight)
+    makeMinimap()
     T.outline=makeOutline()
     T.wheel=O.practiceWheel(T.hud)
     T.wheel.title:SetText("ST")
@@ -478,6 +554,8 @@ function T.start(startAddon)
     T.preview:Hide()
     T.target:Hide()
     T.ping:Hide()
+    T.minimap:Hide()
+    T.dashboard:Hide()
     draw()
     T.focus()
 end
