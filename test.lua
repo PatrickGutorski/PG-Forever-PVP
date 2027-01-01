@@ -1065,7 +1065,7 @@ do
     now=now+1; timers[20]()
     assert(#calls==1)
     P.tick(); P.tick()
-    assert(#calls==1 and calls[1]=="Missing buffs (players): Fortitude (1)")
+    assert(#calls==1 and calls[1]=="Please buff: Fortitude (1)")
     now=now+1; P.tick()
     local function check(expected,options)
         local m=options or {}
@@ -1080,7 +1080,7 @@ do
         P.checkBuffs(m)
         P.checkBuffs(m)
         assert(#calls==before+(expected and 1 or 0))
-        if expected then assert(calls[#calls]=="Missing buffs (players): "..expected,calls[#calls]) end
+        if expected then assert(calls[#calls]=="Please buff: "..expected,calls[#calls]) end
     end
     check(nil,{estimatedStart=true})
     check(nil,{startsAt=now+9})
@@ -1180,12 +1180,17 @@ do
     assert(#calls==before+1)
     C_ChatInfo.RegisterAddonMessagePrefix=register
     P.cfg.buffSeconds=10
+    assert(P.isBuffReminder(calls[#calls]))
+    assert(P.isBuffReminder("Missing buffs (players): Fortitude (1)"))
+    roster.raid3,roster.raid4="MAGE","DRUID"
+    check("Fortitude (2), Mark (4), Intellect (4), Blessings (1)")
+    roster.raid3,roster.raid4="WARRIOR",nil
     roster.raid5,roster.raid6="MAGE","DRUID"
     buffs.raid3[2]="Power Word: Fortitude"
     check(nil)
     roster.raid4="PALADIN"
     buffs.raid4={"Prayer of Fortitude","Blessing of Kings","Greater Blessing of Kings"}
-    check("Blessings - need 2 different (4)")
+    check("Blessings (4)")
     for i=1,4 do buffs["raid"..i][3]="Blessing of Sanctuary" end
     check(nil)
     roster.raid3="PALADIN"
@@ -1197,7 +1202,7 @@ do
     roster.player,roster.party1,roster.party2="MAGE","DRUID","ROGUE"
     buffs.player={"Arcane Brilliance","Mark of the Wild"}
     buffs.party2={"Gift of the Wild"}
-    check("Mark of the Wild (1), Arcane Intellect (1)")
+    check("Mark (1), Intellect (1)")
     P.cfg.buffReminder=false
     GetNumGroupMembers,C_ChatInfo,C_UnitAuras=oldCount,oldChat,oldAuras
     IsInRaid,GetNumSubgroupMembers,UnitClass,UnitIsConnected,UnitIsVisible=nil,nil,nil,nil,nil

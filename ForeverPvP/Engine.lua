@@ -836,7 +836,7 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
             if type(text)~="string" then metrics.chatHidden=metrics.chatHidden+1; return end
             metrics.chatReadable=metrics.chatReadable+1
             local sender=clean(b)
-            if m.waiting and text:find("Missing buffs (players): ",1,true)==1 and event:find("^CHAT_MSG_INSTANCE_CHAT") then
+            if m.waiting and P.isBuffReminder(text) and event:find("^CHAT_MSG_INSTANCE_CHAT") then
                 m.buffChecked=true
             end
             local own=guid and guid==P.guid or (not guid or guid=="") and sender and (sender==P.key or sender==UnitName("player"))

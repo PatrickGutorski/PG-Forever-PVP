@@ -50,6 +50,11 @@ local function coverage(unit,keys)
     end
 end
 
+local reminderPrefix="Please buff: "
+function P.isBuffReminder(text)
+    return text:find(reminderPrefix,1,true)==1 or text:find("Missing buffs (players): ",1,true)==1
+end
+
 local function report()
     local raid=read(IsInRaid)
     local count=read(raid and GetNumGroupMembers or GetNumSubgroupMembers) or 0
@@ -86,10 +91,10 @@ local function report()
         if n>0 then missing[#missing+1]=name.." ("..n..")" end
     end
     add("Fortitude",stam)
-    add("Mark of the Wild",mark)
-    add("Arcane Intellect",int)
-    add(required==2 and "Blessings - need 2 different" or "Blessing",bless)
-    if #missing>0 then return "Missing buffs (players): "..table.concat(missing,", ") end
+    add("Mark",mark)
+    add("Intellect",int)
+    add("Blessings",bless)
+    if #missing>0 then return reminderPrefix..table.concat(missing,", ") end
 end
 
 -- Use the same GUID ordering on every client, independent of raid order
