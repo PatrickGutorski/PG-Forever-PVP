@@ -1,6 +1,7 @@
 if ...~="design-tests" then
     assert(loadfile("test-tutorial.lua"))()
     assert(loadfile("test-session.lua"))()
+    assert(loadfile("test-blocked.lua"))()
 end
 local P={}
 local noop=function() end
@@ -3424,6 +3425,9 @@ P.setting("Diagnostics")
 assert(P.copy:IsShown() and P.copy.edit.text:find("TEST_EVENT"))
 table.remove(P.unavailable)
 assert(P.copy.edit.text:find("chatFailures") and not P.copy.edit.text:find("Player"))
+P.copy:Hide()
+P.setting("Blocked actions")
+assert(P.copy:IsShown() and P.copy.edit.text:find("ADDON_ACTION_FORBIDDEN  TestAction  x2",1,true))
 P.copy:Hide()
 cmd("export")
 assert(P.copy.edit.text:find("timestamp,map"))

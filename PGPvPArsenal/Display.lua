@@ -1340,6 +1340,7 @@ local function minimapButton()
         b:Show()
     end
     b:SetScript("OnClick",function(_,key)
+        P.actions.note(key=="RightButton" and "Minimap visibility" or "Minimap dashboard")
         GameTooltip:Hide()
         if key=="RightButton" then toggleUI()
         else toggle() end
@@ -1482,7 +1483,7 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
         print("PvP Arsenal • Save or cancel your HUD changes first.")
         return
     end
-    if P.uiHidden and cmd=="export" then P.uiHidden=nil end
+    if P.uiHidden and (cmd=="export" or cmd=="blocked") then P.uiHidden=nil end
     if cmd=="tutorial" then return P.tutorial.start() end
     if cmd=="" then toggle()
     elseif cmd=="live" then return dismissSummary()
@@ -1500,10 +1501,11 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
         if not text or not O.report(m,text,nil,nil,"test") then
             print("PvP Arsenal • No test alert is available for this map.")
         end
+    elseif cmd=="blocked" then copyReport("Blocked actions  •  Newest first",P.actions.report())
     elseif cmd=="debug" then show("settings",8)
     elseif cmd=="settings" then show("settings")
     elseif cmd=="export" then export()
     elseif cmd=="gear" then show("gear")
-    else print(SLASH_FOREVERPVPCONTROL1.."  •  tutorial, hud, minimap, settings, debug, testalert, threats, edit, live, session, gear, export") end
+    else print(SLASH_FOREVERPVPCONTROL1.."  •  tutorial, hud, minimap, settings, debug, blocked, testalert, threats, edit, live, session, gear, export") end
     P.render()
 end

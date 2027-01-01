@@ -238,7 +238,13 @@ local function hotspot(f)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     UI.highlight(b)
     b:SetScript("OnClick",function(self,btn)
-        if self.action then fade(self); self.action(btn) end
+        if not self.action then return end
+        local source=f==P.hud and "Battle HUD" or f==P.announcementPanel and "Battle Alerts"
+            or f==P.world.panel and "Threat Tracker" or f==P.teams and "Team composition"
+            or f==P.window and "Dashboard "..P.interface.pageName() or "Addon"
+        P.actions.note(source..(btn=="RightButton" and " right-click" or " click"))
+        fade(self)
+        self.action(btn)
     end)
     return b
 end

@@ -709,8 +709,10 @@ end
 
 local f=CreateFrame("Frame")
 P.unavailable={}
--- Blizzard's popup omits the function name. Report each blocked action once per session.
-local reported={}
+-- Record event names only, excluding high-volume widget, score and item updates.
+local traceEvents={PLAYER_ENTERING_WORLD=true,PLAYER_REGEN_DISABLED=true,PLAYER_REGEN_ENABLED=true,
+    GLOBAL_MOUSE_DOWN=true,PLAYER_STARTED_MOVING=true,PLAYER_STOPPED_MOVING=true,PLAYER_DEAD=true,
+    MERCHANT_SHOW=true,PVP_MATCH_ACTIVE=true,PVP_MATCH_COMPLETE=true}
 if type(f.RegisterUnitEvent)=="function" then
     pcall(f.RegisterUnitEvent,f,"UNIT_SPELLCAST_SENT","player")
 end
@@ -803,6 +805,7 @@ local function login()
     -- settings and can replay the lesson with /pvpa tutorial.
     ForeverPvPDB=ForeverPvPDB or {version=1,characters={},settings={},tutorialStep=1}
     P.db=ForeverPvPDB
+    P.actions.start()
     P.cfg=P.db.settings
     if P.db.tutorialStep then return P.tutorial.start(startAddon) end
     startAddon()
@@ -861,13 +864,7 @@ function P.previewCall(m,text)
 end
 f:SetScript("OnEvent",function(_,event,a,b,...)
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
-        if clean(a)==addon then
-            local name=clean(b) or "unknown action"
-            if not reported[name] then
-                reported[name]=true
-                print("PvP Arsenal • "..event.." • "..name)
-            end
-        end
+        if clean(a)==addon then P.actions.blocked(event,clean(b)) end
         return
     end
     if event=="PLAYER_LOGIN" then login(); return end
@@ -879,10 +876,12 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         return
     end
     if not P.d then return end
+    if traceEvents[event] then P.actions.note(event) end
     metrics.events=metrics.events+1
     local m=P.d.live
     if event=="PLAYER_STARTED_MOVING" or event=="PLAYER_STOPPED_MOVING" or event=="GLOBAL_MOUSE_DOWN"
         or (event=="UNIT_SPELLCAST_SENT" and clean(a)=="player") then
+        if event=="UNIT_SPELLCAST_SENT" then P.actions.note(event) end
         if m then
             local warned=P.afkRemaining
             active(m)

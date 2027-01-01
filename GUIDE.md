@@ -236,6 +236,7 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /pvpa threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
 | /pvpa testalert | Preview a local battle alert without sending chat |
 | /pvpa debug | Open Settings → Tools for diagnostics |
+| /pvpa blocked | Copy the latest blocked and forbidden action reports |
 
 In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. After a fresh login, **Session** stays empty until you enter a battleground or start a session manually. Reloading the UI preserves the current session.
 
@@ -277,6 +278,14 @@ The account-wide setting defaults to off and controls visibility. Tracking start
 Match history is the source for dashboard statistics. The addon builds totals, map records and personal bests together on first use for each time range. It reuses these summaries until a match finishes, a late score changes a result, or the time range changes. Caches are kept in memory and rebuilt after a reload.
 
 The HUD continues to update the clock, objectives and honor live. Combat statistics update on scoreboard events. A fallback reads cached scores after three seconds without an initial event or seven seconds without another event.
+
+### Blocked actions
+
+If WoW reports that PvP Arsenal triggered a blocked or forbidden action, type `/pvpa blocked` or choose **Settings → Tools → Blocked actions → Report**. Copy the newest entry, including the activity and stack if available. The chat hint appears once per function per UI session. Rapid repeats within two seconds share one entry and a count.
+
+PvP Arsenal saves the last 10 incidents across characters in `ForeverPvPDB.blockedActions`. Each includes the time, function, addon version, combat and panel state, and up to 16 activity labels from the preceding 20 seconds. Labels include clicks, movement, spell attempts and callouts. The log excludes player names, spell targets, chat text and macro contents. Only the incident reports persist across reloads.
+
+The event stack lists available Lua source locations and native function names. It can show where WoW reported the block even when the earlier cause is missing. Use nearby events as clues when reproducing the issue.
 
 ### Troubleshooting slowdowns
 

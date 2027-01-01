@@ -6,6 +6,7 @@ local W,A,L=P.world,P.analytics,P.layout
 local read,fmt=P.read,string.format
 -- The back stack stores filters, selection and scroll offsets for each page.
 local stack,screen,wheel={}, {page="home",pages={}}
+function I.pageName() return screen.page end
 local function resetControls()
     if P.window.filterMenu then P.window.filterMenu:Hide() end
     local box=W.search
@@ -390,6 +391,7 @@ local function options(v)
         add("Match export","Copy all matches as CSV.","Export",function() v.run("export") end)
         add("New session","Reset counters and keep match history.","Start",P.startSession)
         add("Diagnostics",#P.unavailable.." unavailable events. Copy recent performance data.","Report",v.diagnostics)
+        add("Blocked actions","Copy recent WoW action warnings and activity.","Report",function() v.run("blocked") end)
         add("Threat diagnostics","Print nearby enemy detection details.","Print",W.diagnose)
         add("Test battle alert","Simulate an incoming report.","Test",function() v.run("testalert") end)
         add("Minimap icon","Return the helmet to its default position.","Reset",P.resetMinimap)

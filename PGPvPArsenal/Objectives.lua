@@ -904,6 +904,7 @@ local function makeWheel(toggle,attack)
         if i<7 then
             b:RegisterForClicks("LeftButtonDown","LeftButtonUp")
             b:SetAttribute("type1","macro")
+            b:SetScript("PreClick",function() P.actions.note("Objective callout wheel") end)
             SecureHandlerWrapScript(b,"OnClick",menu,"return button, true",[[if not down then control:Hide() end]])
         else
             b:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -1386,6 +1387,7 @@ end
 local function deliver(m,pending)
     if m~=P.d.live or m.ended then return end
     local open=(ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+    P.actions.note("Manual callout draft")
     if open and pcall(open,"/i "..pending.message) then return end
     P.metrics.chatFailures=P.metrics.chatFailures+1
     print("PvP Arsenal • /i "..pending.message)
@@ -1534,7 +1536,7 @@ local function setReportText(b,text)
     local macro=text and "/i "..text or nil
     if b:GetAttribute("macrotext1")~=macro then b:SetAttribute("macrotext1",macro) end
 end
-local function makeReportButton()
+local function makeReportButton(source)
     if not reportLayer then
         reportLayer=CreateFrame("Frame",nil,UIParent,"SecureHandlerStateTemplate")
         reportLayer:SetAllPoints(UIParent)
@@ -1548,6 +1550,7 @@ local function makeReportButton()
     P.UI.hudLayer(b,4)
     b:SetAttribute("type1","macro")
     b:SetScript("PreClick",function(self,button,down)
+        P.actions.note(source)
         if button=="LeftButton" and not InCombatLockdown() then
             setReportText(self,self.buildReport and self.buildReport())
             local macro=self:GetAttribute("macrotext1")
@@ -1591,7 +1594,7 @@ function O.updateBuffReminder()
         return
     end
     if not buffButton then
-        local b=makeReportButton()
+        local b=makeReportButton("Buff report")
         buffButton=b
         O.drawBuffButton(b,464)
         b:SetPoint("CENTER",UIParent,"CENTER",0,160)
@@ -1629,7 +1632,7 @@ local function reportHit(c,m,x,y,w,h,build,tip,reportKey)
     local left,top=hud:GetLeft(),hud:GetTop()
     if not left or not top then return end
     reportCount=reportCount+1
-    local b=reportButtons[reportCount] or makeReportButton()
+    local b=reportButtons[reportCount] or makeReportButton("Battleground report")
     reportButtons[reportCount]=b
     b.buildReport,b.tip,b.reportKey=current,tip,reportKey
     b.tipAnchor=reportKey and "ANCHOR_TOP" or nil

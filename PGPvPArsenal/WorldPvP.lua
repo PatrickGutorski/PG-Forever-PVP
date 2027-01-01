@@ -410,6 +410,7 @@ local function chatPing(text)
 end
 local tokens={PLAYER_TARGET_CHANGED="target",PLAYER_FOCUS_CHANGED="focus",UPDATE_MOUSEOVER_UNIT="mouseover"}
 function W.event(_,event,a,b,c)
+    if event=="PLAYER_TARGET_CHANGED" or event=="CHAT_MSG_PING" then P.actions.note(event) end
     if event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_LEAVING_WORLD" or event=="ZONE_CHANGED_NEW_AREA"
         or event=="DUEL_REQUESTED" or event=="DUEL_FINISHED" then
         reset()

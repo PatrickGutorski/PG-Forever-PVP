@@ -204,16 +204,24 @@ local function plateTip(active,clickable)
     return "Use your WoW ping key over this row to ping the enemy."
 end
 local function beforeTargetClick(self,button,down)
-    if down or button~="LeftButton" or P.read(InCombatLockdown) then return end
+    if down then return end
+    if button=="RightButton" then P.actions.note("Threat right-click"); return end
+    if button~="LeftButton" then return end
     local slot=bindings[self.trackerIndex]
     if not slot then return end
-    if slot.enemy.plate then
-        self:SetAttribute("macrotext1",plateInfo)
+    if P.read(InCombatLockdown) then
+        P.actions.note((slot.enemy.plate or P.read(IsShiftKeyDown)) and "Threat attack ping" or "Threat target")
         return
     end
     -- Read the actual target before /targetexact runs, not the last scan.
-    if slot.enemy.guid and slot.enemy.guid==P.read(UnitGUID,"target") then
+    if slot.enemy.plate then
+        P.actions.note("Threat nameplate ping")
+        self:SetAttribute("macrotext1",plateInfo)
+    elseif slot.enemy.guid and slot.enemy.guid==P.read(UnitGUID,"target") then
+        P.actions.note("Threat target ping")
         self:SetAttribute("macrotext1",infoPing)
+    else
+        P.actions.note("Threat target")
     end
 end
 local function afterTargetClick(self,button,down)

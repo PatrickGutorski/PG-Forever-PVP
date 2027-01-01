@@ -761,6 +761,7 @@ local function dragHandle(handle,i,frames)
         local solo=P.read(IsShiftKeyDown)
         L.moving={index=i,frames=frames,cfg=cfg,linked=linked,solo=solo,
             bounds=footprint(i,f,cfg,frames)}
+        P.actions.note((L.draft and "Edit HUD drag " or "Alt drag ")..panels[i].name)
         f:StartMoving()
         if linked or (not solo and cfg.snapGrid) then
             local frame=L.guide
