@@ -142,15 +142,18 @@ function D.editor(c,v)
     for i,f in ipairs(v.fields) do
         local y=184+(i-1)*42
         rule(c,17,y,476)
-        c:label(20,y,196,42,f.label,15,"sub")
+        local labelWidth=f.slider and 60 or 196
+        c:label(20,y,labelWidth,42,f.label,15,"sub")
         local tip=f.label.."|n"..T.field("Current",f.value,"violet").."|n"..f.tip
-        c:hit(18,y,198,42,nil,tip)
+        c:hit(18,y,labelWidth+2,42,nil,tip)
         local x,w=255,203
         if f.slider then
             local s=f.slider
-            x,w=425,68
+            x,w=288,62
             local percent=c:label(x,y+5,w,33,f.value,16,"blue","CENTER")
-            c:percentSlider(222,y+5,198,s.low,s.high,s.value,percent,f.change,s.preview)
+            c:percentSlider(85,y+5,198,s.low,s.high,s.value,percent,f.change,s.preview)
+            button(c,358,y+4,135,"Reset to 100%",function() f.change(100) end,false,
+                "Restore this panel to WoW's UI scale. Attached panels follow.")
         else
             if f.change then
                 icon(c,222,y+6,f.edit and "Minus" or "Left",function() f.change("RightButton") end,tip)

@@ -148,7 +148,7 @@ The check covers visible, connected, living players with readable buffs. It chec
 
 Choose **Settings → Edit HUD** or type `/pvpa edit` outside combat. Drag the title to move the editor. Choose a preview map and state, then select the panel to adjust. Left-click to cycle forward and right-click to go back.
 
-At **100%**, the HUD follows WoW’s UI scale. Drag the **Scale** slider to preview sizes from 50% to 200%, click the percentage to type an exact value, or drag the sample’s bottom-right corner. Attached panels resize with their parent. Dashboard scale stays independent.
+At **100%**, the HUD follows WoW’s UI scale. Drag the **Scale** slider to preview sizes from 50% to 200%, click the percentage to type an exact value, or drag the sample’s bottom-right corner. Choose **Reset to 100%** beside the slider to restore the selected panel’s scale. Attached panels resize with their parent. Dashboard scale stays independent.
 
 - **Battle HUD** shows the main panel.
 - **Alerts** always use their own panel. Choose **Separate** for independent position and scale or **Attached** to follow the outside edge of another panel. If you previously showed alerts inside Battle, they now use their last separate position or the top center of the screen.

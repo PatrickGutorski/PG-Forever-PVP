@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Use **Reset to 100%** beside the **Edit HUD** scale slider to match WoW’s UI scale without resetting the rest of your layout.
+
 ## 0.3.128
 
 - Drag the **Scale** slider in **Edit HUD** to preview panel sizes from 50% to 200%. The default of 100% follows WoW’s UI scale.

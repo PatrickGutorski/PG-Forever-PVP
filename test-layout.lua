@@ -54,6 +54,19 @@ local function field(label)
     error(label)
 end
 local function press(label)
+    if label=="Reset to 100%" then
+        local pools=L.window.ui.pools
+        for _,text in ipairs(pools.text) do
+            if text.visible and text.text==label then
+                for _,hit in ipairs(pools.hits) do
+                    if hit.visible and hit.y==text.y and hit.x<=text.x and hit.x+hit.width>=text.x+text.width then
+                        return hit.action()
+                    end
+                end
+            end
+        end
+        error(label)
+    end
     if label=="Save" then return editor.save() end
     if label=="Cancel" then return editor.cancel() end
     if label=="Reset layout" then return editor.reset() end
@@ -85,13 +98,24 @@ do
     assert(cfg.hudScale==saved and cfg.dashboardScale==dashboard)
     slider.scripts.OnMouseUp(slider,"LeftButton")
     assert(field("Scale").value=="137%" and L.draft.hudScale==1.37)
+    L.draft.x,L.draft.y,L.draft.hudWidth,L.draft.callScale=35,42,415,1.15
+    L.refresh()
+    press("Reset to 100%")
+    assert(slider.value==100 and slider.readout.text=="100%" and L.draft.hudScale==1)
+    assert(hud.scale==1 and enemies.scale==1 and calls.scale==1.15)
+    assert(L.draft.x==35 and L.draft.y==42 and hud.width==415)
+    assert(cfg.hudScale==saved and cfg.dashboardScale==dashboard)
+    slider:SetValue(137)
+    slider.scripts.OnMouseUp(slider,"LeftButton")
     editor.select(3)
-    assert(not slider:IsShown())
+    assert(not slider:IsShown() and not has(L.window,"Reset to 100%"))
     press("Separate")
     assert(slider:IsShown() and slider.value==100)
     slider:SetValue(85)
     slider.scripts.OnMouseUp(slider,"LeftButton")
     assert(enemies.scale==.85 and hud.scale==1.37)
+    press("Reset to 100%")
+    assert(slider.value==100 and enemies.scale==1 and L.draft.worldFree and hud.scale==1.37)
     editor.reset()
     assert(not slider:IsShown() and hud.scale==1 and enemies.scale==1)
     editor.select(1)
