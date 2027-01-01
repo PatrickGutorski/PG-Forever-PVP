@@ -143,7 +143,17 @@ local function gearIcon(ui,x,y,size,token,spec)
     else ui:classIcon(token,x,y,size) end
 end
 
-local function menuOption(ui,left,top,w,label,active,choose,token,branch,spec,stat)
+-- Rank zero represents the aggregate filter (all ranks or multiple ranks).
+local function rankIcon(ui,x,y,rank)
+    if rank==0 then
+        ui:icon("Ranks",x+2,y+2,16,ui.statColors.rp)
+        return
+    end
+    local badge=ui:art("Strip",x,y,20,20,"white")
+    badge:SetTexture(("Interface\\PvPRankBadges\\PvPRank%02d"):format(rank))
+end
+
+local function menuOption(ui,left,top,w,label,active,choose,token,branch,spec,rank)
     local h=token and classStep or 32
     local x,right=left+13,left+w-25
     local center=top+h/2
@@ -152,9 +162,9 @@ local function menuOption(ui,left,top,w,label,active,choose,token,branch,spec,st
         x=x+30
         if branch then ui:icon("Right",right,center-6,12,"accent") end
         if not spec then right=right-21 end
-    elseif stat then
-        ui:icon(ui.statIcons[stat],x,center-8,16,active and ui.statColors[stat] or "dim")
-        x=x+25
+    elseif rank then
+        rankIcon(ui,x,center-10,rank)
+        x=x+28
     end
     if active then
         ui:card(left+4,top,w-8,h,"active")
@@ -205,15 +215,15 @@ end
 function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
     frame(c,x,y,w,34)
     local multi=type(selected)=="table"
-    local stat=multi and selected.stat
+    local rank=multi and selected.rank
     local title=multi and selected.summary or options[selected]
     local start=x+13
     if branches then
         gearIcon(c,x+10,y+8,18,branches.tokens[selected])
         start=x+36
         if branches.selected then title=title.." • "..branches.selected end
-    elseif stat then
-        c:icon(c.statIcons[stat],x+11,y+9,16,c.statColors[stat])
+    elseif rank then
+        rankIcon(c,x+9,y+7,rank)
         start=x+36
     end
     fit(c,start,y,x+w-start-30,34,title,15,"sky")
@@ -247,7 +257,7 @@ function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
                         menu:Hide()
                         if i~=selected or (branches and branches.selected) then choose(i) end
                     end
-                end,token,choices,nil,stat)
+                end,token,choices,nil,rank and i-1)
                 -- The same row buttons are reused by every dropdown.
                 row:SetScript("OnEnter",branches and classHover(menu.submenu,row,function()
                     submenu(menu,row,top,token,choices,active and branches.selected,function(spec) choose(i,spec) end)

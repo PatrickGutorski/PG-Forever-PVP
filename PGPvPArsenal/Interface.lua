@@ -437,7 +437,7 @@ local function rankFilter(book,g,filter)
         if i==1 then return not g.ranks end
         return g.ranks and g.ranks[i-1]
     end
-    filter("Ranks",labels,{summary=summary,checked=checked,stat="rp"},function(i)
+    filter("Ranks",labels,{summary=summary,checked=checked,rank=#chosen==1 and chosen[1] or 0},function(i)
         if i==1 then g.ranks=nil; return end
         local ranks=g.ranks or {}
         ranks[i-1]=not ranks[i-1] or nil

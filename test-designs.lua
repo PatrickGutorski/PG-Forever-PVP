@@ -1432,16 +1432,35 @@ local function checkRanks()
         hits[rank+1].scripts.OnClick(hits[rank+1],"LeftButton")
         assert(menu:IsShown())
         local selected=character.gearFilters.ranks
-        local checks,trophies=0,0
+        local checks,trophies,badges=0,0,0
         local textures=menu.ui.pools.tex
         for i=1,textures.used do
             local t=textures[i]
             if t.texturePath:match("Check%.tga$") then checks=checks+1 end
             if t.texturePath:match("Ranks%.tga$") then trophies=trophies+1 end
+            if t.texturePath:find("PvPRankBadges",1,true) then
+                badges=badges+1
+                assert(t.texturePath==("Interface\\PvPRankBadges\\PvPRank%02d"):format(badges))
+                local row=hits[badges+1]
+                assert(t.x==row.x+9 and t.y==row.y-6 and t.tint=="ffffff")
+            end
         end
-        assert(trophies==hits.used)
-        local expected=0
-        for _ in pairs(selected or {}) do expected=expected+1 end
+        assert(trophies==1 and badges==14)
+        local expected,single=0
+        for n in pairs(selected or {}) do expected,single=expected+1,n end
+        local field=labelFor(model.filters[2].selected.summary,236,-labelFor("Ranks",208).y)
+        local icons=P.window.ui.pools.tex
+        local found=false
+        for i=1,icons.used do
+            local t=icons[i]
+            if t.x>236 and t.x<field.x and t.y<field.y and t.y>field.y-field.height then
+                if expected==1 then
+                    found=t.texturePath==("Interface\\PvPRankBadges\\PvPRank%02d"):format(single)
+                else found=t.texturePath:match("Ranks%.tga$") end
+                if found then break end
+            end
+        end
+        assert(found,"Incorrect rank summary icon")
         assert(checks==math.max(1,expected))
         for _,item in ipairs(model.items) do
             local required=tonumber(item.requirement:match("Rank (%d+)"))

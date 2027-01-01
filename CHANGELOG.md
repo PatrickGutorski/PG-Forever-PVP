@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.133
+
+- The Rewards rank filter now shows WoW’s own PvP badges for ranks 1–14. Select one rank to see its badge on the closed filter. All ranks and multiple selections keep the trophy.
+
 ## 0.3.132
 
 - Rewards and Wishlist now show WoW class and specialization icons. The selected class icon stays visible when the dropdown is closed.
