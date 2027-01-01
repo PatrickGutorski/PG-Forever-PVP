@@ -299,16 +299,29 @@ function UI:percentSlider(x,y,w,low,high,value,readout,commit,preview)
     end
     paintPercent(s,s.pending or value)
 end
-function UI.mapIcon(atlas,index,object)
-    if type(atlas)=="string" and atlas~="" and read(C_Texture and C_Texture.GetAtlasInfo,atlas) then
-        return {atlas=atlas}
+-- A POI tile is shared by the score, objective row, dashboard and previews.
+local poiTiles={}
+function UI.mapIcon(atlas,index,object,kit)
+    local lookup=C_Texture and C_Texture.GetAtlasInfo
+    if type(atlas)=="string" and atlas~="" and lookup then
+        if type(kit)=="string" and kit~="" then
+            local full=kit.."-"..atlas
+            if read(lookup,full) then return {atlas=full} end
+        end
+        if read(lookup,atlas) then return {atlas=atlas} end
     end
     if type(index)~="number" or index<0 then return end
-    local coords=GetPOITextureCoords
+    local coords=C_Minimap and C_Minimap.GetPOITextureCoords or GetPOITextureCoords
     if object then coords=GetObjectIconTextureCoords end
+    if not coords then return end
+    local tiles=poiTiles[coords]
+    if not tiles then tiles={}; poiTiles[coords]=tiles end
+    if tiles[index] then return tiles[index] end
     local l,r,t,b=read(coords,index)
     if l and r and t and b and r>l and b>t then
-        return {file=object and "Interface\\Minimap\\ObjectIcons" or "Interface\\Minimap\\POIIcons",uv={l,r,t,b}}
+        local file=object and "Interface\\Minimap\\ObjectIcons" or "Interface\\Minimap\\POIIcons"
+        tiles[index]={file=file,uv={l,r,t,b}}
+        return tiles[index]
     end
 end
 function UI:icon(name,x,y,size,color)

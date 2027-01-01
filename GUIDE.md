@@ -28,7 +28,7 @@ In step nine, **Threat Tracker** shows three nearby enemies. Left-click **Bloodr
 
 In step ten, the small Battle HUD replaces the tracker and target card. Left-click the highlighted helmet on the practice minimap to open the **PvP Arsenal dashboard**. Right-click the helmet to hide the dashboard and the entire addon HUD. The helmet stays visible. Right-click it again to restore the panels.
 
-Choose **Unlock PvP Arsenal** to start playing or **Edit HUD** to unlock the addon and arrange your panels right away. On first completion the Battle HUD is centered, with Battle Alerts attached below and Threat Tracker above. Each panel keeps its area visibility rules. Replaying the tutorial preserves your saved layout.
+Choose **Unlock PvP Arsenal** to start playing or **Edit HUD** to unlock the addon and arrange your panels right away. On first completion the Battle HUD is centered, with Battle Alerts attached on the right, aligned at the top, and Threat Tracker centered below. Each panel keeps its area visibility rules. Replaying the tutorial preserves your saved layout.
 
 Forecasts, timer reports, callouts and pings appear for up to five seconds at the bottom of the right practice panel. Practice sends no chat or pings, changes no targets and leaves your settings and match records alone. Progress carries across characters, logouts and UI reloads. Combat hides the tutorial until you are out of combat. Use `/pvpa` to bring it back to the center of the screen.
 
@@ -151,8 +151,8 @@ Choose **Settings → Edit HUD** or type `/pvpa edit` outside combat. Drag the t
 At **100%**, the HUD follows WoW’s UI scale. Drag the **Scale** slider to preview sizes from 50% to 200%, click the percentage to type an exact value, or drag the sample’s bottom-right corner. Choose **Reset to 100%** beside the slider to restore the selected panel’s scale. Attached panels resize with their parent. Dashboard scale stays independent.
 
 - **Battle HUD** shows the main panel.
-- **Alerts** always use their own panel. Choose **Separate** for independent position and scale or **Attached** to follow the outside edge of another panel. If you previously showed alerts inside Battle, they now use their last separate position or the top center of the screen.
-- **Threats** can be **Attached** or **Separate**. By default it follows the bottom of Battle.
+- **Battle Alerts** attach to the right of the Battle HUD by default, with the top edges aligned. Choose **Separate** for independent position and scale or **Attached** to follow the outside edge of another panel. If you previously showed alerts inside Battle, they now use their last separate position or the top center of the screen.
+- **Threat Tracker** attaches below the Battle HUD by default. Choose **Separate** to move and scale it independently.
 
 Use the controls beside **Width** to change the available space without resizing text or icons. Click the value to enter an exact width. Battle HUD and Threat Tracker accept 320–600 UI units (default 368). Battle Alerts accepts 240–520 (default 272). Attached panels keep their own width.
 
@@ -258,7 +258,7 @@ During a battle all three sizes show the clock on the left and honor gained with
 
 Studio Dark’s live **Now** view shows honor gained since joining the battle. WoW can allow a combat number to appear on screen while restricting its use in calculations. These display-only numbers are never saved. A dash means no value is available to display. The final report uses the readable scoreboard after the battle.
 
-HUD objectives use Blizzard’s map icons when available and fall back to the addon’s symbols. The callout buttons and their positions stay the same.
+The HUD, dashboard and practice previews use WoW’s battleground map icons and faction flags. In Warsong Gulch, bright flags show captures and dim flags show unfilled slots. If the client cannot supply map artwork, the addon keeps a fallback symbol visible.
 
 PvP Arsenal requests a score refresh every five seconds when supported, listens for UPDATE_BATTLEFIELD_SCORE, and checks both the personal record and your roster row. The server controls delivery. After 20 seconds without a score event or changed values, the expanded panel shows the age of the last update and suppresses unconfirmed zeroes. If WoW withholds values, the addon cannot recover them. Compare with the native scoreboard and the final totals.
 

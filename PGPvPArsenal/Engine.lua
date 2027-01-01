@@ -399,9 +399,10 @@ local function battlefield(m)
         local info=read(poi.GetAreaPOIInfo,map,id)
         local name,atlas=field(info,"name"),field(info,"atlasName")
         local texture=field(info,"textureIndex")
-        local index=assault and assault.index or name and P.objectives.pointIndex(scene,name:lower())
+        local index=assault and assault.index or P.objectives.pointIndex(scene,name,id)
         if index and (assault or not icons[index]) then
-            icons[index]=P.UI.mapIcon(atlas,texture,field(info,"isObjectIcon"))
+            icons[index]=P.UI.mapIcon(atlas,texture,field(info,"isObjectIcon"),
+                field(info,"textureKit") or field(info,"uiTextureKit"))
         end
         if assault then
             local remaining=read(poi.GetAreaPOISecondsLeft,id)

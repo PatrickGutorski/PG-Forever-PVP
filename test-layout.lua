@@ -142,6 +142,10 @@ editor.toggleGrid()
 assert(L.grid:IsShown())
 editor.toggleGrid()
 editor.reset()
+assert(L.draft.hudCentered and not L.draft.x and not L.draft.y)
+assert(calls.x==hud and calls.anchor=="TOPLEFT" and calls.y=="TOPRIGHT" and calls.dx==4 and calls.dy==0)
+assert(enemies.x==hud and enemies.anchor=="TOP" and enemies.y=="BOTTOM" and enemies.dx==0 and enemies.dy==-4)
+press("Separate")
 local shift=IsShiftKeyDown
 do
     local d=L.draft

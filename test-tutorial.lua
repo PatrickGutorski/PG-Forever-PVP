@@ -291,9 +291,9 @@ assert(not T.active and not T.frame:IsShown() and not db.tutorialStep)
 assert(tickers==1 and P.minimap:IsShown() and P.hud:IsShown() and not P.d.live and #P.d.matches==0)
 assert(not P.cfg.mapViews and not P.cfg.announcementsMuted and not P.cfg.playerPing)
 assert(P.cfg.hudCentered and P.hud.cx==0 and P.hud.top==0)
-assert(P.cfg.callAttached and P.cfg.callDock.parent==1 and P.cfg.callDock.side=="Bottom")
-assert(P.announcementPanel.x==P.hud and P.announcementPanel.y=="BOTTOM")
-assert(P.world.panel.x==P.hud and P.world.panel.y=="TOP")
+assert(P.cfg.callAttached and P.cfg.callDock.parent==1 and P.cfg.callDock.side=="Right" and P.cfg.callDock.align=="Start")
+assert(P.announcementPanel.x==P.hud and P.announcementPanel.y=="TOPRIGHT")
+assert(P.world.panel.x==P.hud and P.world.panel.y=="BOTTOM")
 -- Replays must preserve customized positions, docking and dashboard scale.
 P.cfg.x,P.cfg.y,P.cfg.callAttached,P.cfg.dashboardScale=-108,146,false,.8
 env.SlashCmdList.FOREVERPVPCONTROL("")
@@ -371,8 +371,8 @@ for _,old in ipairs({11,12}) do
     local L=P.layout
     assert(not db.tutorialStep and tickers==1 and not T.active and L.draft and L.window:IsShown())
     assert(L.frames[1].cx==0 and L.frames[1].top==0 and L.window.y=="LEFT")
-    assert(L.frames[2].x==L.frames[1] and L.frames[2].y=="BOTTOM")
-    assert(L.frames[3].x==L.frames[1] and L.frames[3].y=="TOP")
+    assert(L.frames[2].x==L.frames[1] and L.frames[2].y=="TOPRIGHT")
+    assert(L.frames[3].x==L.frames[1] and L.frames[3].y=="BOTTOM")
     L.draft.x,L.draft.y=152,-20
     L.close(old==12)
     assert(P.cfg.hudCentered and P.cfg.callAttached and (P.cfg.x==152)==(old==12))

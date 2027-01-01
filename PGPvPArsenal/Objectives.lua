@@ -54,7 +54,12 @@ local function identify(scene,text)
         if text:find(name:lower(),1,true) or contains(text,(aliases[scene] or {})[i]) then return i end
     end
 end
-O.pointIndex=identify
+-- Map pins may include the center flag. Never treat its widget as a capturable base.
+local islandPins={[8773]=1,[8772]=2,[8768]=3,[8771]=4,[8774]=5}
+function O.pointIndex(scene,text,id)
+    if scene=="Isles" and islandPins[id] then return islandPins[id] end
+    return text and identify(scene,text:lower())
+end
 local function valleyHome(i)
     if i==12 then return nil end -- Snowfall starts neutral.
     return (i<=4 or i>=9 and i<12) and A or H
@@ -767,23 +772,6 @@ local function clock(sec)
     return string.format("%02d:%02d",math.floor(sec/60),sec%60)
 end
 local colors={[A]="blue",[H]="red",Neutral="sub",Contested="gold",Destroyed="dim",Home="mint"}
-local symbols={
-    Basin={"Stable","Smith","Mill","Mine","Farm"},
-    Isles={"Ship","Tower","Camp","Ruins","Season"},
-    Pines={"Season","Season"}
-}
-local flags={}
-for i,side in ipairs({A,H}) do
-    local file=read(GetFileIDFromPath,"Interface\\WorldStateFrame\\"..side.."Flag.blp")
-    if type(file)=="number" and file>0 then flags[i]={file=file} end
-end
-local function symbol(scene,index,m)
-    if m and m==P.iconMatch and P.mapIcons[index] then return P.mapIcons[index] end
-    if scene=="Pines" and flags[index] then return flags[index] end
-    if scene=="Frost" then return index<=4 and "Bunker" or index<=8 and "Tower" or "Graveyard" end
-    return symbols[scene][index]
-end
-
 -- Key confirmations by objective for timers and by match for estimates.
 local calls=setmetatable({},{__mode="k"})
 local reportFeedback=setmetatable({},{__mode="k"})
@@ -1427,6 +1415,44 @@ local function unclaimed(m,node)
     if m.joinedLate or (m.bars and m.bars:find("[1-9]")) then return false end
     return m.waiting or m.startsAt or (m.opening and (m.duration or 0)<60)
 end
+-- Forever 1.60.1 AreaPOI and AreaPOIState. Preview matches and missing live
+-- markers use the same minimap sheet as the world map, at any HUD scale.
+-- Columns: fallback, neutral, Alliance, Horde, Alliance assault, Horde assault.
+local bases={
+    Basin={
+        {"Stable",36,38,40,37,39}, {"Smith",26,28,30,27,29}, {"Mill",21,23,25,22,24},
+        {"Mine",16,18,20,17,19}, {"Farm",31,33,35,32,34},
+    },
+    Isles={
+        {"Ship",145,146,148,147,149}, {"Tower",150,151,153,152,154},
+        {"Camp",31,33,35,32,34}, {"Ruins",217,215,216,218,219}, {"Season",45},
+    },
+}
+local bunker={"Bunker",11,11,10,9,12}
+local tower={"Tower",10,11,10,9,12}
+local graveyard={"Graveyard",8,15,13,4,14}
+local flags={{file="Interface\\WorldStateFrame\\AllianceFlag"},{file="Interface\\WorldStateFrame\\HordeFlag"}}
+local function symbol(scene,index,m)
+    if m and m==P.iconMatch and P.mapIcons[index] then return P.mapIcons[index] end
+    if scene=="Pines" then return flags[index] end
+    local node=m and m.nodes[index]
+    local state=node and node.state
+    local row
+    if scene=="Frost" then
+        if state=="Destroyed" then return P.UI.mapIcon(nil,55) or "Close" end
+        row=index<=4 and bunker or index<=8 and tower or graveyard
+    else
+        row=bases[scene][index]
+        if unclaimed(m,node) then state="Neutral" end
+    end
+    local column=2
+    if state==A then column=3
+    elseif state==H then column=4
+    elseif state=="Contested" then
+        if node.side==A then column=5 elseif node.side==H then column=6 end
+    end
+    return P.UI.mapIcon(nil,row[column] or row[2]) or row[1]
+end
 local function stateLabel(node)
     return node.state=="Carried" and "Flag taken" or node.state
 end
@@ -1464,7 +1490,8 @@ local function callButton(c,m,node,x,y,w,rowLeft)
 end
 
 local function objectiveIcon(c,asset,x,y,tint,contested)
-    c:icon(asset,x,y,15,tint)
+    local icon=c:icon(asset,x,y,15,tint)
+    if tint=="dim" and type(asset)=="table" then icon:SetAlpha(.6) end
     if contested then c:icon("Clock",x+11,y-3,9,"gold"):SetDrawLayer("ARTWORK",2) end
 end
 O.hudWidth=368
@@ -1695,7 +1722,7 @@ local function scoreHeader(c,m,scene,y,a,b)
                 local pos=x+(j-1)*26
                 local destroyed=node.state=="Destroyed"
                 local color=(destroyed or node.state=="Unknown") and "dim" or tint
-                objectiveIcon(c,destroyed and "Close" or symbol(scene,index,m),pos,y+35,color,node.state=="Contested")
+                objectiveIcon(c,symbol(scene,index,m),pos,y+35,color,node.state=="Contested")
                 objectiveHit(c,m,node,pos,y+31,22,node.name.." • "..node.state..(node.side and " • "..node.side or ""),23)
             end
         elseif scene=="Pines" then
@@ -1706,7 +1733,7 @@ local function scoreHeader(c,m,scene,y,a,b)
             for i=1,3 do
                 local pos=x+(i-1)*26
                 local captured=points and i<=points
-                objectiveIcon(c,captured and "CapturedFlag" or "Season",pos,y+35,captured and tint or "dim")
+                c:icon(flags[col],pos,y+35,15):SetAlpha(captured and 1 or .22)
                 c:hit(pos,y+31,22,23,nil,side.." • "..(points and points.." of 3 flags captured" or "Waiting for score"))
             end
         else
@@ -1737,9 +1764,8 @@ local function nodeRow(c,m,n,y,icon,flagHome,centerFlag,index)
     local tint=colors[side] or "sub"
     local owner=ownerColor(n)
     local status=owner and "" or n.state
-    if (flagHome or centerFlag) and n.state=="Carried" then
-        local own,enemy=factionSides(m)
-        if type(icon)=="string" and (flagHome==enemy or centerFlag and n.side==own) then icon="CapturedFlag" end
+    if centerFlag and n.state=="Carried" and type(icon)=="string" and n.side==factionSides(m) then
+        icon="CapturedFlag"
     end
     if flagHome then
         -- The name and icon identify the flag even while the other side carries it.
@@ -1809,7 +1835,7 @@ local function avRow(c,m,index,rowLeft,y,w,stripe)
         c:bar(x,y+barTop,width,barHeight,math.max(0,math.min(1,1-(n.ends-time())/n.span)),tint)
     end
     local bx=rowLeft+w-buttonSize
-    if destroyed then c:icon("Close",bx+6,y+6,14,"dim")
+    if destroyed then c:icon(symbol("Frost",index,m),bx+6,y+6,14,"dim")
     else callButton(c,m,n,bx,y,buttonSize,rowLeft) end
 end
 local function valley(c,m,y)
@@ -2108,10 +2134,8 @@ function O.describe(c,m,h)
             status=timer and (state=="Resetting" and respawnText(node,left) or clock(left)) or "Confirming"
             pct=math.min(1,math.max(0,1-left/(node.span or 1)))
         elseif state=="Carried" then
-            local own,enemy=factionSides(m)
-            local flag=scene=="Pines" and (i==1 and A or H)
-            if type(icon)=="string" and (flag==enemy or not flag and node.side==own) then icon="CapturedFlag" end
-            if flag then color=colors[flag==A and H or A] end
+            if scene=="Pines" then color=colors[i==1 and H or A]
+            elseif type(icon)=="string" and node.side==factionSides(m) then icon="CapturedFlag" end
         end
         h.nodes[i]={name=node.name,short=shortNames[node.name] or avNames[scene=="Frost" and i or 0] or node.name,
             icon=icon,color=color,status=status,pct=pct,timer=not not timer,

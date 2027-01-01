@@ -1958,6 +1958,69 @@ do
     O.describe(nil,live,h)
     assert(h.nodes[1].icon=="Stable")
 end
+-- Forever exposes POI coordinates on C_Minimap. Encode the index in the
+-- first coordinate so we can check the chosen tile without shipping game art.
+do
+    local oldMinimap,oldTexture=C_Minimap,C_Texture
+    local calls=0
+    C_Minimap={GetPOITextureCoords=function(index)
+        calls=calls+1
+        return index/256,(index+1)/256,0,1
+    end}
+    local function check(match,tiles)
+        local h={mode="Objectives"}
+        O.describe(nil,match,h)
+        for i,tile in ipairs(tiles) do
+            local icon=h.nodes[i].icon
+            assert(icon.file=="Interface\\Minimap\\POIIcons" and icon.uv[1]*256==tile,h.nodes[i].name)
+        end
+    end
+    event("AREA_POIS_UPDATED")
+    check(live,{18}) -- the live marker overrides the default Stables tile
+    local function preview(map,tiles)
+        local match={map=map,duration=720,events={}}
+        O.preview(match,true)
+        check(match,tiles)
+        local before=calls
+        check(match,tiles)
+        assert(calls==before)
+        local ui=P.UI.canvas(CreateFrame())
+        ui.panelWidth,ui.readOnly=368,true
+        ui:begin()
+        O.draw(ui,match,0,false)
+        ui:finish()
+        local rendered={}
+        for _,t in ipairs(ui.pools.tex) do
+            if t.visible and t.texturePath=="Interface\\Minimap\\POIIcons" then
+                local tile=t.uv[1]*256
+                rendered[tile]=(rendered[tile] or 0)+1
+                assert(t.tint=="ffffff")
+            end
+        end
+        if map=="Alterac Valley" then
+            assert(rendered[55]==4 and rendered[9] and rendered[12] and rendered[8])
+        else
+            for i,tile in ipairs(tiles) do
+                assert(rendered[tile]==(i==5 and map=="Darkspear Islands" and 1 or 2),map.." "..tile)
+            end
+        end
+        return match
+    end
+    local basin=preview("Arathi Basin",{38,28,24,18,35})
+    basin.nodes[1].state,basin.nodes[1].side="Contested","Alliance"
+    basin.nodes[2].state="Neutral"
+    check(basin,{37,26})
+    local isles=preview("Darkspear Islands",{148,151,33,219,45})
+    assert(O.pointIndex("Isles",nil,8774)==5)
+    for _,node in ipairs(isles.nodes) do node.state,node.side="Neutral",nil end
+    check(isles,{145,150,31,217,45})
+    preview("Alterac Valley",{11,55,12,11,10,9,55,10,15,15,15,4,13,13,13})
+    C_Texture={GetAtlasInfo=function(name) if name=="kit-farm" then return {} end end}
+    assert(P.UI.mapIcon("farm",31,false,"kit").atlas=="kit-farm")
+    assert(P.UI.mapIcon("missing",31,false,"kit").uv[1]==31/256)
+    C_Minimap,C_Texture=oldMinimap,oldTexture
+    event("AREA_POIS_UPDATED")
+end
 assert(live.nodes[1].state=="Alliance" and not live.nodes[1].ends)
 live.poiOffset=nil
 -- Replay Forever's short Mine messages and a texture-only Classic client.
@@ -3024,7 +3087,7 @@ for _,pair in ipairs({{"av","TP"},{"wsg","A flag"},{"di","Mid flag"}}) do
                     send(other,i==1 and "HORDE" or "ALLIANCE","The "..flag.." was "..action.."!")
                     P.render()
                     local row,icon,bar
-                    local asset=action=="picked up" and i==1+faction and "CapturedFlag.tga" or "Season.tga"
+                    local asset="Interface\\WorldStateFrame\\"..(i==1 and "AllianceFlag" or "HordeFlag")
                     for _,label in ipairs(P.hud.ui.pools.text) do
                         if label.visible and label.x==42 and label.text==flag then row=label end
                     end
@@ -3035,10 +3098,10 @@ for _,pair in ipairs({{"av","TP"},{"wsg","A flag"},{"di","Mid flag"}}) do
                         assert(sweeps[1]:IsShown() and sweeps[1].y==row.y-22 and sweeps[1].height==2)
                     else assert(not sweeps[1]:IsShown()) end
                     for _,t in ipairs(P.hud.ui.pools.tex) do
-                        if t.visible and t.x<18 and math.abs(t.y-row.y)<1 and t.texturePath:find(asset,1,true) then icon=t end
+                        if t.visible and t.x<18 and t.y==row.y-2 and t.texturePath==asset then icon=t end
                         if t.visible and t.x==42 and t.y==row.y-22 and t.drawOrder==-1 then bar=t end
                     end
-                    assert(icon and icon.tint==home)
+                    assert(icon and icon.tint=="ffffff" and icon.alpha==1)
                     if action=="returned" then assert(bar and bar.tint=="ffffff" and bar.alpha==.5)
                     elseif action=="picked up" then assert(bar and bar.tint==carrier and bar.alpha==1) end
                     assert(launchers[i].enemy==(i==2-faction))
@@ -3275,12 +3338,12 @@ do
     assert(game.bars=="2 / 1" and shown("2/3") and shown("1/3"))
     local flags={}
     for _,t in ipairs(P.hud.ui.pools.tex) do
-        if t.visible and math.abs(t.y-buttons["2/3"].y+32.6)<1 then
-            if t.texturePath:find("CapturedFlag.tga",1,true) then flags[#flags+1]=t.tint
-            elseif t.texturePath:find("Season.tga",1,true) then flags[#flags+1]="empty" end
+        if t.visible and t.y==buttons["2/3"].y-34 and t.texturePath:find("Flag$") then
+            assert(t.tint=="ffffff" and (t.alpha==1 or t.alpha==.22))
+            flags[#flags+1]=t.alpha==1 and t.texturePath:match("(%a+)Flag$") or "empty"
         end
     end
-    assert(table.concat(flags,",")=="79bdff,79bdff,empty,ff879c,empty,empty",table.concat(flags,","))
+    assert(table.concat(flags,",")=="Alliance,Alliance,empty,Horde,empty,empty",table.concat(flags,","))
     pair.shownState=0
     O.update(game)
     assert(game.bars=="2 / 1")

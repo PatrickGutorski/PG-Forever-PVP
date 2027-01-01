@@ -119,19 +119,16 @@ local function sample(map,state,cfg)
     return m,m.result and 3 or state=="Small" and 1 or state=="Score" and 4 or 2
 end
 
--- Only the first unlock installs this layout. A replay keeps the saved anchors.
-function L.firstLayout(cfg)
-    cfg.hudCentered=true
-    cfg.callAttached=true
-    cfg.callDock={parent=1,side="Bottom",align="Center",offset=0,gap=4}
-    cfg.worldDock={parent=1,side="Top",align="Center",offset=0,gap=4}
-end
-
 -- Dock records are replaced, never mutated, so Cancel preserves the saved layout.
 local defaultsDock={
     [2]={parent=1,side="Right",align="Start",offset=0,gap=4},
     [3]={parent=1,side="Bottom",align="Center",offset=0,gap=4},
 }
+-- First unlock and Reset layout share the same anchors. Replays keep saved positions.
+function L.firstLayout(cfg)
+    cfg.hudCentered,cfg.callAttached,cfg.worldFree=true,true,nil
+    cfg.callDock,cfg.worldDock=defaultsDock[2],defaultsDock[3]
+end
 local function dock(i,cfg)
     return cfg[panels[i].dock] or defaultsDock[i]
 end
@@ -389,6 +386,7 @@ end
 local function resetDraft()
     local cfg=L.draft
     copyLayout({},cfg)
+    L.firstLayout(cfg)
     cfg.snapGrid=false
     cfg.hudScale,cfg.callScale,cfg.worldScale=1,1,1
     updateGrid(cfg)
