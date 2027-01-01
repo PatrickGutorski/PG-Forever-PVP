@@ -155,6 +155,19 @@ local function navLabel(title)
     end
     error("Missing sidebar link "..title)
 end
+local function checkSelectedLink(title,color)
+    local label=navLabel(title)
+    assert(label.rgb==P.UI.palette.text:lower())
+    local tex=P.window.ui.pools.tex
+    for i=1,tex.used do
+        local t=tex[i]
+        if t.x==11 and t.y==label.y-8 and t.width==3 then
+            assert(t.tint==color)
+            return
+        end
+    end
+    error("Missing selection marker for "..title)
+end
 local function clickNav(title)
     local label=navLabel(title)
     click(label.x+8,-label.y+label.height/2)
@@ -774,17 +787,23 @@ local function checkStudio()
     assert(model.view.pick==2)
     assert(not pcall(labelFor,"QUICK LAUNCH"))
     local bottom=63
+    local colors={OVERVIEW=P.UI.palette.accent:lower(),GEAR=P.UI.statColors.honorGained,MATCHES=P.UI.statColors.games}
+    checkSelectedLink("Now",colors.OVERVIEW)
     for _,group in ipairs({{"OVERVIEW","Now","World PvP","Weekly quests"},{"GEAR","Rewards","Wishlist"},
         {"MATCHES","Battlegrounds","Library","Bookmarks"}}) do
         local heading=labelFor(group[1])
         assert(heading.x<208 and -heading.y>bottom)
+        assert(heading.font==13 and heading.rgb==colors[group[1]])
         bottom=-heading.y+heading.height
         for i=2,#group do
             local link=navLabel(group[i])
-            assert(-link.y>bottom)
+            assert(-link.y>bottom and link.font==16)
+            if group[i]~="Now" then assert(link.rgb==P.UI.palette.sub:lower()) end
             bottom=-link.y+link.height
         end
     end
+    local count=labelFor(model.digits(model.s.n),137)
+    assert(count.x==137 and count.y==navLabel("Library").y and count.font==14 and count.rgb==colors.MATCHES)
     assert(-navLabel("Settings").y>bottom)
     assert(not pcall(labelFor,"GOALS"))
     clickNav("Weekly quests")
@@ -793,6 +812,7 @@ local function checkStudio()
     assert(model.view.pick==2)
     clickNav("Battlegrounds") -- Battlegrounds clears the featured map
     assert(model.page=="maps" and not model.focus)
+    checkSelectedLink("Battlegrounds",colors.MATCHES)
     labelFor("Compare battlegrounds")
     click(570,425) -- Arathi Basin details
     assert(model.page=="maps" and model.focus.scene=="Basin")
@@ -800,6 +820,7 @@ local function checkStudio()
     assert(bests.y==activity.y and bests.height==48 and bests.font==activity.font)
     click(346,335)
     assert(model.page=="gear" and model.scope=="maps")
+    checkSelectedLink("Rewards",colors.GEAR)
     home()
     click(1285,650)
     assert(character.matches[23].bookmarked)
@@ -1491,6 +1512,8 @@ local function checkPortraits()
     local function verifySidebar(rank)
         local name=labelFor(model.name,0,710)
         local detail=labelFor(rank,0,710)
+        assert(name.font==16 and name.rgb==model.selectedCharacter.classColor)
+        assert(detail.font==13 and detail.rgb==P.UI.statColors.rp)
         assert(name.x==detail.x and name.x>=64 and name.x+name.width<=174)
         assert(-name.y==722 and -detail.y+detail.height==762)
     end

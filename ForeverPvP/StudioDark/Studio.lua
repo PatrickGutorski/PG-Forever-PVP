@@ -277,48 +277,52 @@ local function sidebar(c,v)
     c:rect(207,0,1,v.h,"line",-7)
     c:art("Tile",19,17,30,30,"primary",-3)
     c:icon("Play",27,24,16,"white")
-    fit(c,60,0,137,63,"Forever PvP",19)
+    fit(c,60,0,137,63,"Forever PvP",19,"sky")
     c:hit(12,6,184,50,function() v.go("home") end,"Open Now")
     local y=74
-    local function section(label)
-        c:label(24,y,164,22,label,12,"dim")
+    local tint
+    local function section(label,color)
+        tint=color
+        c:label(24,y,164,22,label,13,tint)
         y=y+29
     end
     local function item(t,file,fn,on,count)
-        local color=on and "accent" or "sub"
-        if on then c:card(11,y,185,35,"active",-5) end
-        if file=="Bookmark" then art(c,file,24,y+10,14,15,color,1)
-        else c:icon(file,24,y+10,15,color) end
-        fit(c,51,y,count and 85 or 136,35,t,15,color)
-        if count then fit(c,137,y,49,35,count,13,on and "accent" or "dim","RIGHT") end
+        if on then
+            c:card(11,y,185,35,"active",-5)
+            c:rect(11,y+8,3,19,tint,-4)
+        end
+        if file=="Bookmark" then art(c,file,24,y+10,14,15,tint,1)
+        else c:icon(file,24,y+10,15,tint) end
+        fit(c,51,y,count and 85 or 136,35,t,16,on and "text" or "sub")
+        if count then fit(c,137,y,49,35,v.digits(count),14,count>0 and tint or "dim","RIGHT") end
         c:hit(11,y,185,35,fn)
         y=y+39
     end
-    section("OVERVIEW")
+    section("OVERVIEW","accent")
     item("Now","Overview",function() v.go("home") end,p=="home" or p=="records")
     item("World PvP","Players",function() v.world(1) end,p=="world")
     item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
 
     y=y+18
-    section("GEAR")
+    section("GEAR",c.statColors.honorGained)
     item("Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
     item("Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
 
     local library=p=="history" or p=="match"
     y=y+18
-    section("MATCHES")
+    section("MATCHES",c.statColors.games)
     item("Battlegrounds","Maps",function() v.map() end,p=="maps")
     item("Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
     item("Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
 
     rule(c,19,652,168)
-    y=662
+    y,tint=662,"accent"
     item("Settings","Settings",function() v.settings(1) end,p=="settings")
     rule(c,19,706,168)
     U.portrait(c,14,722,40,v.selectedCharacter,"nav")
-    fit(c,66,722,106,21,v.name,15)
-    fit(c,66,743,106,19,(v.offline and "Saved • " or "").."Rank "..(v.rank or "—"),13,"dim")
-    c:icon("Right",178,736,12,"dim")
+    fit(c,66,722,106,21,v.name,16,v.selectedCharacter and v.selectedCharacter.classColor or "sky")
+    fit(c,66,743,106,19,(v.offline and "Saved • " or "").."Rank "..(v.rank or "—"),13,v.rank and c.statColors.rp or "dim")
+    c:icon("Right",178,736,12,"accent")
     c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
 end
 function U.search(c,v,x,y,w,hint)
