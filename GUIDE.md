@@ -1,4 +1,4 @@
-# PG Forever PVP 0.3.125
+# PG Forever PVP 0.3.126
 
 For World of Warcraft Forever 1.60.1. The addon appears as **Forever PvP** in game.
 

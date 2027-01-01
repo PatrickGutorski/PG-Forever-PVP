@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.126
 
 - Drag **Dashboard scale** in Settings to resize the dashboard independently of the HUD. The dashboard header now uses the minimap helmet.
 - On first tutorial completion, the Battle HUD starts in the center with Battle Alerts below and Threat Tracker above. Choose **Edit HUD** on the completion screen to adjust the layout. Replays preserve saved positions.
