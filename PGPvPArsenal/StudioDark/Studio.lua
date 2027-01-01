@@ -127,10 +127,42 @@ function U.toolbar(c,title)
     if title then U.heading(c,236,84,660,34,title,20) end
     rule(c,236,134,1064)
 end
-function U.dropdown(c,v,x,y,w,options,selected,choose)
+local function menuOption(ui,left,top,w,label,active,branch,choose)
+    local right=left+w-25
+    if branch then ui:icon("Right",right,top+10,12,"accent"); right=right-20 end
+    if active then
+        ui:card(left+4,top,w-8,32,"active")
+        ui:icon("Check",right,top+9,14,"accent")
+    end
+    fit(ui,left+13,top,right-left-18,32,label,15,active and "violet" or "sub")
+    return ui:hit(left+4,top,w-8,32,choose)
+end
+
+local function submenu(menu,w,top,choices,selected,choose)
+    local sub=menu.submenu
+    if not choices then sub:Hide(); return end
+    local ui,height=sub.ui,8+#choices*32
+    sub:SetSize(w,height)
+    sub:ClearAllPoints()
+    sub:SetPoint("TOPLEFT",menu,"TOPRIGHT",0,4-top)
+    ui:begin()
+    frame(ui,0,0,w,height)
+    for i,label in ipairs(choices) do
+        menuOption(ui,0,4+(i-1)*32,w,label,label==selected,false,function()
+            menu:Hide()
+            choose(label)
+        end)
+    end
+    ui:finish()
+    sub:Show()
+end
+
+function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
     frame(c,x,y,w,34)
     local multi=type(selected)=="table"
-    fit(c,x+13,y,w-43,34,multi and selected.summary or options[selected],15,"sky")
+    local title=multi and selected.summary or options[selected]
+    if branches and branches.selected then title=title.." • "..branches.selected end
+    fit(c,x+13,y,w-43,34,title,15,"sky")
     c:icon("Right",x+w-24,y+11,12,"accent"):SetTexCoord(0,1,1,1,0,0,1,0)
     local trigger
     trigger=c:hit(x,y,w,34,function()
@@ -149,20 +181,20 @@ function U.dropdown(c,v,x,y,w,options,selected,choose)
                 local left=floor((i-1)/rows)*w
                 local top=4+(i-1)%rows*32
                 local active=i==selected or multi and selected.checked(i)
-                if active then
-                    ui:card(left+4,top,w-8,32,"active")
-                    ui:icon("Check",left+w-25,top+9,14,"accent")
-                end
-                fit(ui,left+13,top,w-43,32,label,15,active and "violet" or "sub")
-                ui:hit(left+4,top,w-8,32,function()
+                local choices=branches and branches[i]
+                local row=menuOption(ui,left,top,w,label,active,choices,function()
                     if multi then
                         choose(i)
                         drawMenu()
                     else
                         menu:Hide()
-                        if i~=selected then choose(i) end
+                        if i~=selected or (branches and branches.selected) then choose(i) end
                     end
                 end)
+                -- The same row buttons are reused by every dropdown.
+                row:SetScript("OnEnter",branches and function()
+                    submenu(menu,w,top,choices,active and branches.selected,function(spec) choose(i,spec) end)
+                end or nil)
             end
             ui:finish()
         end
@@ -213,8 +245,7 @@ function U.statLabel(c,x,y,w,h,key,title)
     c:icon(c.statIcons[key],x,y+floor((h-14)/2),14,c.statColors[key])
     fit(c,x+22,y,w-22,h,title,14,"sub")
 end
--- Align missing quantities under the same mark in the price. Thumbnails
--- leave the entire row available for the item and currency tooltip.
+-- Align missing quantities under the same mark in the price.
 function U.itemCost(c,x,y,w,item,compact)
     local marks=item.marks
     local offset=compact and w-#marks*50 or 152
@@ -244,12 +275,12 @@ end
 U.itemRowHeight=43
 function U.itemRow(c,x,y,w,textWidth,key,title,detail,detailWidth)
     rule(c,x,y,w)
-    local name,_,tip,click=c:item(x,y+5,34,key)
+    local name,click=c:rowItem(x,y+5,34,key)
     local savedName=type(key)=="string" and key:match("%[([^%]]+)%]")
     local label=title or savedName or name or "Item #"..(c.itemID(key) or key)
     fit(c,x+44,y+2,textWidth,21,label,15,"sky")
     fit(c,x+44,y+23,detailWidth or textWidth,18,detail,13,"dim")
-    return click,tip
+    return click
 end
 function U.pct(v) return v.rank==14 and 1 or v.threshold and v.threshold>0 and v.step and v.step/v.threshold end
 function U.empty(c,x,y,w,label,hint,action)

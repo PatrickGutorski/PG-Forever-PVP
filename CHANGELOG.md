@@ -2,9 +2,10 @@
 
 ## Unreleased
 
+- Removed item and equipment row tooltips in Rewards, Wishlist, Ready to buy and match reports. Wishlist action hints and Shift-click links are still available.
 - Select **Open Rewards** in the empty Wishlist message to browse gear.
 - Removed the tooltip from the sidebar character panel. Select the panel to switch characters.
-- Rewards and Wishlist now show an alphabetical **Class** dropdown. **Specialization** appears only when the selected class has separate gear sets and lists just its options.
+- Rewards and Wishlist use one **Class & specialization** menu. Hover over a class with a right arrow to see its specializations.
 
 ## 0.3.130
 

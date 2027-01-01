@@ -114,11 +114,10 @@ function modes.city(c,v)
         if not item.owned then
             local y=157+count*52
             rule(c,998,y,278)
-            c:item(998,y+9,35,item.id)
+            c:rowItem(998,y+9,35,item.id)
             U.fit(c,1045,y+3,item.gain and 127 or 196,23,item.name,15)
             if item.gain then U.fit(c,1174,y+3,67,23,item.gain,13,"mint","RIGHT") end
             U.itemCost(c,1045,y+26,196,item,true)
-            c:hit(1041,y,202,52,nil,item.tip)
             U.wishlistButton(c,1249,y+10,item,"accent")
             count=count+1
             if count==3 then break end

@@ -404,28 +404,21 @@ for i in ipairs(P.UI.classNames) do classOrder[i]=i end
 table.sort(classOrder,function(a,b) return P.UI.classNames[a]<P.UI.classNames[b] end)
 for i,index in ipairs(classOrder) do classLabels[i+1]=P.UI.classNames[index] end
 
--- The first option in each menu clears that filter.
-local function selection(values,current)
-    for i,value in ipairs(values) do
-        if value==current then return i+1 end
+local function classFilter(catalog,g,filter)
+    local current=P.UI.classIndex[catalog.selectedClass()]
+    local selected,branches=1,{}
+    for i,index in ipairs(classOrder) do
+        branches[i+1]=catalog.logic.specs[P.UI.classes[index]]
+        if index==current then selected=i+1 end
     end
-    return 1
-end
-
-local function classFilters(catalog,g,filter)
-    local token=catalog.selectedClass()
-    filter("Class",classLabels,selection(classOrder,P.UI.classIndex[token]),function(i)
-        g.classIndex,g.spec=classOrder[i-1] or 0,nil
-    end)
-
-    local specs=catalog.logic.specs[token]
-    if not specs then g.spec=nil; return end
-    local choice=selection(specs,g.spec)
-    -- Ignore an obsolete saved specialization before filtering items.
-    if choice==1 then g.spec=nil end
-    filter("Specialization",{"All specializations",unpack(specs)},choice,function(i)
-        g.spec=specs[i-1]
-    end)
+    -- A saved specialization belongs only to its class, even for shared names.
+    for _,spec in ipairs(branches[selected] or {}) do
+        if spec==g.spec then branches.selected=spec end
+    end
+    g.spec=branches.selected
+    filter("Class & specialization",classLabels,selected,function(i,spec)
+        g.classIndex,g.spec=classOrder[i-1] or 0,spec
+    end,branches)
 end
 
 local function rankFilter(book,g,filter)
@@ -558,9 +551,9 @@ local function gearView(v,preview)
     local currency={}
     for _,map in ipairs(v.maps) do currency[map.id]=map end
     v.filters={}
-    local function filter(label,choices,selected,change)
-        v.filters[#v.filters+1]={label=label,options=choices,selected=selected,
-            choose=function(i) change(i); redraw() end}
+    local function filter(label,choices,selected,change,branches)
+        v.filters[#v.filters+1]={label=label,options=choices,selected=selected,branches=branches,
+            choose=function(i,spec) change(i,spec); redraw() end}
     end
     if g.scope=="maps" then
         v.rewardScene=g.scene
@@ -570,7 +563,7 @@ local function gearView(v,preview)
             redraw()
         end
     end
-    classFilters(catalog,g,filter)
+    classFilter(catalog,g,filter)
     if g.scope=="ranks" then rankFilter(book,g,filter) end
     filter("Slot",catalog.slots,g.slot or 1,function(i) g.slot=i end)
     if g.scope=="maps" then
@@ -606,7 +599,7 @@ local function gearView(v,preview)
             if not part or (part.marks or 0)<=0 then return end
             local map=currency[part.mark]
             local gap=showShort and map and map.marks and part.marks-map.marks
-            local mark={id=part.mark,count=part.marks,name=(map and map.name.." " or "").."marks"}
+            local mark={id=part.mark,count=part.marks}
             if gap and gap>0 then mark.short=gap end
             marks[#marks+1]=mark
         end
@@ -629,37 +622,14 @@ local function gearView(v,preview)
         local cost=table.concat(amounts," + ")
         if cost=="" then cost=#marks>0 and "Marks only" or e.quest and "Quest reward" or "Price unknown" end
         local req=catalog.requirement(e)
-        local spec=P.rewards.specialty[e.id]
-        local tip={name,req:find("|c",1,true) and req or T.color(req,"violet"),catalog.vendor(e) or "Vendor unavailable",T.color(cost,"gold")}
-        if spec then tip[#tip+1]=T.color(spec,"blue") end
-        for _,mark in ipairs(marks) do
-            local line=mark.name.." • "..mark.count.." required"
-            if mark.short then line=line.." • "..mark.short.." missing" end
-            tip[#tip+1]=T.color(line,mark.short and "timerGold" or "marks")
-        end
-        if e.base and e.seal and price then
-            components={e.base.id,e.seal[1]}
-            for i,key in ipairs({"base","seal"}) do
-                local part=read(C_Item and C_Item.GetItemInfo or GetItemInfo,components[i]) or "Item #"..components[i]
-                local amount=price[key]
-                local text=v.digits(amount.honor).." honor"
-                if (amount.marks or 0)>0 then
-                    local mark=currency[amount.mark]
-                    text=text.." + "..amount.marks.." "..(mark and mark.name.." " or "").."marks"
-                end
-                tip[#tip+1]=part.." • "..(price[key.."Owned"] and P.UI.ownedLabel or text)
-            end
-        end
+        if e.base and e.seal and price then components={e.base.id,e.seal[1]} end
         local owned=not v.offline and read(C_Item and C_Item.GetItemCount or GetItemCount,e.id,true,false,false,false)
-        if owned and owned>0 then tip[#tip+1]=T.color(P.UI.ownedLabel,"mint") end
         local gain=P.cfg.showGain~=false and G.gain(e)
-        if gain then tip[#tip+1]=T.color("+"..gain.." item levels","mint") end
-        if missing then tip[#tip+1]=T.color(missing,"red") end
         v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
             price=cost,hasCurrencyCost=price and ((price.honor or 0)>0 or (price.money or 0)>0),
             marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
             owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,upgrade=gain,short=missing,saved=not not saved[e.id],
-            components=components,tip=table.concat(tip,"|n"),favorite=function() catalog.favorite(e.id) end}
+            components=components,favorite=function() catalog.favorite(e.id) end}
     end
 end
 

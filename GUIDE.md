@@ -82,7 +82,7 @@ Select a match in **Library** or **Bookmarks** to open its battle report. Choose
 
 Select a personal best in **Progress** to open its battle report. Use the team filter to inspect the scoreboard. **KB** counts killing blows. **HK** counts honor kills, including shared credit. Hover over the abbreviations for details. A dash means information is unavailable.
 
-Hover over item icons for game tooltips. Older match snapshots may show the base item without enchants.
+Shift-click an equipment row or its icon to link the saved item in chat. Older match snapshots may show the base item without enchants.
 
 ## World PvP
 
@@ -313,9 +313,9 @@ Choose **Summary** for a compact comparison. Select any class in Summary to open
 
 Open **Rewards → Faction** and choose a battleground to browse reputation and quest rewards. **Honor** lists purchases without a rank requirement.
 
-Open **Rewards** or **Wishlist** from the sidebar. Choose **Class** first. For Druid, Paladin, Priest and Shaman, a **Specialization** dropdown appears with just that class’s gear sets. Choose **All specializations** to see every set for that class. Changing class clears the specialization. **All classes** hides the specialization dropdown. Each page has its own filters and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. When your wishlist is empty, select **Open Rewards** in the message to browse gear. Use the plus to add an item to your wishlist and the red minus to remove it. Wishlist totals include saved items hidden by filters.
+Open **Rewards** or **Wishlist** from the sidebar. Open **Class & specialization** and hover over a class with a right arrow to see its specializations. Select a specialization to filter gear, or click the class itself to see all its sets. **All classes** clears both choices. Each page has its own filters and **Reset filters** button. With **Remember filters** enabled, each character keeps separate selections for the two pages. When your wishlist is empty, select **Open Rewards** in the message to browse gear. Use the plus to add an item to your wishlist and the red minus to remove it. Wishlist totals include saved items hidden by filters.
 
-The **Marks** column pairs each battleground’s in-game icon with the required quantity. A red number beneath it shows how many more you need. Hover over the row to see the battleground name and exact amounts. Disable **Missing requirements** in Equipment settings to hide the shortfalls.
+The **Marks** column pairs each battleground’s in-game icon with the required quantity. A red number beneath it shows how many more you need. Disable **Missing requirements** in Equipment settings to hide the shortfalls.
 
 On **Rewards → Rank**, open **Ranks** to select one or more ranks. The list updates with each click. Click outside the menu to close it. Choose **All ranks** or deselect the last rank to show the full list. Rank selections apply only to this tab.
 
@@ -323,7 +323,7 @@ The **Rewards** header also offers Honor, Epic sets and Faction. The Faction tab
 
 Filter by equipment slot and class or specialization. **Affordable** requires known prices and sufficient balances. **Unlocked** checks known rank, level and reputation requirements. Neither filter assumes quest completion. Offline profiles use equipment saved on logout. **Settings → Equipment** controls filter memory and item comparisons.
 
-Item IDs, reputation requirements, seal upgrades and honor costs were checked against [DungeonJournal 3.0.14](https://www.curseforge.com/wow/addons/dungeonjournal/files/10479924). No other addon is required. The client supplies localized item names, icons and tooltips. DungeonJournal does not list prices for all reputation items. Opening a merchant records readable prices for catalog items locally per character. Unknown prices appear blank. Recorded prices can vary with discounts and override the built-in reference values.
+Item IDs, reputation requirements, seal upgrades and honor costs were checked against [DungeonJournal 3.0.14](https://www.curseforge.com/wow/addons/dungeonjournal/files/10479924). No other addon is required. The client supplies localized item names and icons. DungeonJournal does not list prices for all reputation items. Opening a merchant records readable prices for catalog items locally per character. Unknown prices appear blank. Recorded prices can vary with discounts and override the built-in reference values.
 
 ## Rank gear
 

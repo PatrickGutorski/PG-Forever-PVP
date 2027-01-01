@@ -164,7 +164,7 @@ function pages.gear(c,v)
     for i,f in ipairs(v.filters) do
         local y=150+(i-1)*76
         c:label(236,y,212,22,f.label,14,"sub")
-        U.dropdown(c,v,236,y+26,212,f.options,f.selected,f.choose)
+        U.dropdown(c,v,236,y+26,212,f.options,f.selected,f.choose,f.branches)
     end
     c:rect(468,150,1,548,"line")
     c:label(532,150,340,34,"Item",14,"sub")
@@ -179,8 +179,7 @@ function pages.gear(c,v)
         U.itemRow(c,488,y,812,340,item.id,item.name,requirement)
         local edge=#item.components>0 and 1170 or 1252
         U.itemCost(c,888,y+2,edge-888,item)
-        c:hit(522,y,edge-522,U.itemRowHeight,nil,item.tip)
-        for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
+        for j,id in ipairs(item.components) do c:rowItem(1180+(j-1)*38,y+6,32,id) end
         U.wishlistButton(c,1265,y+6,item,"accent")
     end
     if v.wishlistEmpty then

@@ -247,7 +247,7 @@ local function checkLiveUpdates(m)
         model.rewards(scope)
         assert(not damage.visible and scores.used==0)
         labelFor("Battlegrounds")
-        click(300,42-labelFor("Class",208).y)
+        click(300,42-labelFor("Class & specialization",208).y)
         event("UPDATE_BATTLEFIELD_SCORE")
         selectFilter("Priest","Mage")
         assert(model.filters[1].options[model.filters[1].selected]=="Priest")
@@ -536,6 +536,7 @@ local function checkEquipment()
     assert(#model.loadout==19 and labelFor("Ring 1").x>labelFor("Head").x)
     assert(labelFor("Feet").y<labelFor("Tabard").y)
     for i=2,19 do labelFor("Item #"..(100+i)) end
+    assert(not rawget(hitAt(380,342),"tip") and not rawget(hitAt(254,345),"tip"))
     click(380,342)
     assert(inserted==saved)
     inserted=nil
@@ -1029,6 +1030,8 @@ local function checkStudio()
     P.refresh()
     assert(model.items[1].id==272694 and model.items[1].gain=="+7 ilvl")
     assert(labelFor("100 honor",1045).rgb==P.UI.statColors.honorGained)
+    assert(not rawget(hitAt(1010,180),"tip") and not hitAt(1100,180))
+    assert(hitAt(1260,180).tip=="Remove from wishlist")
     logic.gain=getGain
     character.favorites,character.gearPrices=favorites,prices
     P.refresh()
@@ -1192,28 +1195,72 @@ local function checkGearFilters()
         click(300,y+17)
         local menu=P.window.filterMenu
         assert(menu:IsShown() and y+38+menu.height<=model.h)
-        if label=="Slot" then assert(menu.width==424 and menu.ui.pools.hits.used==16) end
+        if label=="Slot" then
+            assert(menu.width==424 and menu.ui.pools.hits.used==16)
+            assert(not menu.ui.pools.hits[2].scripts.OnEnter and not menu.submenu:IsShown())
+        end
         P.refresh() -- A periodic dashboard refresh leaves the popup usable.
         selectFilter(choice,current)
     end
-    local function checkSpecs(expected)
-        local f=model.filters[2]
-        if expected then
-            assert(f.label=="Specialization" and labelFor("Specialization",208).y==-226)
-            assert(table.concat(f.options,",")=="All specializations,"..expected)
-        else
-            for _,filter in ipairs(model.filters) do assert(filter.label~="Specialization") end
+    local filter="Class & specialization"
+    local function openClass()
+        click(300,42-labelFor(filter,208).y)
+        local menu=P.window.filterMenu
+        assert(menu:IsShown() and menu.width==212 and menu.ui.pools.hits.used==10)
+        return menu
+    end
+    local function hover(menu,class,expected)
+        local pools=menu.ui.pools
+        local sub=menu.submenu
+        local row
+        for i=1,pools.text.used do
+            if pools.text[i].text==class then row=pools.hits[i] end
         end
+        local arrow=false
+        for i=1,pools.tex.used do
+            local t=pools.tex[i]
+            if t.texturePath:match("Right%.tga$") and t.y<=row.y and t.y>row.y-row.height then arrow=true end
+        end
+        assert(arrow==(expected~=nil))
+        row.scripts.OnEnter(row)
+        assert(sub:IsShown()==arrow)
+        if not arrow then return end
+        assert(sub.x==menu and sub.y=="TOPRIGHT")
+        local labels=sub.ui.pools.text
+        local options={}
+        local f=model.filters[1]
+        local current=f.options[f.selected]==class and f.branches.selected
+        for i=1,labels.used do
+            options[i]=labels[i].text
+            local tint=options[i]==current and "violet" or "sub"
+            assert(labels[i].rgb==P.UI.palette[tint]:lower())
+        end
+        assert(table.concat(options,",")==expected)
+        return sub.ui.pools.hits
+    end
+    local function chooseSpec(class,expected,index)
+        local menu=openClass()
+        local hits=hover(menu,class,expected)
+        P.refresh()
+        -- A click in the child menu must survive the global outside-click handler.
+        function menu.submenu:IsMouseOver() return true end
+        menu.scripts.OnEvent(menu)
+        assert(menu:IsShown())
+        menu.submenu.IsMouseOver=nil
+        local option=hits[index]
+        option.scripts.OnClick(option,"LeftButton")
+        assert(not menu:IsShown())
+        menu.scripts.OnHide(menu)
+        assert(not menu.submenu:IsShown())
     end
     local function verifyPage(wishlist)
         assert(not P.world.search:IsShown())
         assert((model.scope=="favorites")==wishlist)
-        assert(model.filters[1].label=="Class")
+        assert(model.filters[1].label=="Class & specialization")
         assert(table.concat(model.filters[1].options,",")==
             "All classes,Druid,Hunter,Mage,Paladin,Priest,Rogue,Shaman,Warlock,Warrior")
-        checkSpecs(nil)
-        if wishlist then
-            for _,f in ipairs(model.filters) do assert(f.label~="Ranks") end
+        for _,f in ipairs(model.filters) do
+            assert(f.label~="Specialization" and (not wishlist or f.label~="Ranks"))
         end
         assert((model.favoriteCost~=nil)==wishlist)
         if wishlist then assert(model.favoriteCost:find("^%d+ wishlisted") and labelFor(model.favoriteCost)) end
@@ -1229,30 +1276,34 @@ local function checkGearFilters()
     end
     clickNav("Rewards")
     verifyPage(false)
-    choose("Class","Mage","Paladin")
-    checkSpecs("Holy,Retribution")
-    choose("Specialization","All specializations","Holy")
+    local menu=openClass()
+    hover(menu,"Druid","Balance,Feral,Restoration")
+    hover(menu,"Shaman","Elemental,Enhancement,Restoration")
+    hover(menu,"Mage")
+    hover(menu,"Druid","Balance,Feral,Restoration")
+    menu.submenu.scripts.OnUpdate(menu.submenu)
+    assert(not menu.submenu:IsShown())
+    hover(menu,"All classes")
+    selectFilter("Warrior","Mage")
+    assert(character.gearFilters.classIndex==1 and not character.gearFilters.spec)
+    chooseSpec("Paladin","Holy,Retribution",1)
+    labelFor("Paladin • Holy",208)
     assert(character.gearFilters.spec=="Holy" and character.gearFilters.classIndex==8)
-    choose("Class","Paladin","Priest")
-    checkSpecs("Holy,Shadow")
-    assert(not character.gearFilters.spec and character.gearFilters.classIndex==5)
-    choose("Specialization","All specializations","Holy")
-    choose("Specialization","Holy","All specializations")
+    chooseSpec("Priest","Holy,Shadow",1)
+    assert(character.gearFilters.spec=="Holy" and character.gearFilters.classIndex==5)
+    menu=openClass()
+    hover(menu,"Paladin","Holy,Retribution")
+    hover(menu,"Priest","Holy,Shadow")
+    selectFilter("Priest","Priest")
+    menu.scripts.OnHide(menu)
     assert(not character.gearFilters.spec)
     local priestCount=#model.items
-    choose("Specialization","All specializations","Shadow")
+    chooseSpec("Priest","Holy,Shadow",2)
     assert(#model.items>0 and #model.items<priestCount)
     for _,item in ipairs(model.items) do
         local spec=P.rewards.specialty[item.id]
         assert(not spec or spec=="Shadow")
     end
-    choose("Class","Priest","Warrior")
-    checkSpecs(nil)
-    assert(not character.gearFilters.spec and character.gearFilters.classIndex==1)
-    choose("Class","Warrior","Shaman")
-    checkSpecs("Elemental,Enhancement,Restoration")
-    choose("Class","Shaman","Priest")
-    choose("Specialization","All specializations","Shadow")
     choose("Slot","All slots","Weapons")
     choose("Affordable","Off","On")
     local rewards=character.gearFilters
@@ -1260,27 +1311,20 @@ local function checkGearFilters()
     clickNav("Wishlist")
     verifyPage(true)
     assert(character.wishlistFilters~=rewards)
-    choose("Class","Mage","Druid")
-    checkSpecs("Balance,Feral,Restoration")
-    choose("Specialization","All specializations","Feral")
+    chooseSpec("Druid","Balance,Feral,Restoration",2)
     choose("Slot","All slots","Head")
     choose("Unlocked","Off","On")
     local wishlist=character.wishlistFilters
     assert(wishlist.spec=="Feral" and wishlist.slot==2 and wishlist.unlocked and not wishlist.afford)
     clickNav("Rewards")
-    checkSpecs("Holy,Shadow")
-    labelFor("Priest",208)
-    labelFor("Shadow",208)
+    labelFor("Priest • Shadow",208)
     labelFor("Weapons")
     click(1190,99)
     assert(not rewards.slot and not rewards.spec and not rewards.afford)
     clickNav("Wishlist")
-    checkSpecs("Balance,Feral,Restoration")
-    labelFor("Druid",208)
-    labelFor("Feral",208)
+    labelFor("Druid • Feral",208)
     labelFor("Head")
-    choose("Class","Druid","All classes")
-    checkSpecs(nil)
+    choose(filter,"Druid","All classes")
     assert(wishlist.classIndex==0 and not wishlist.spec)
     click(1190,99)
     assert(not wishlist.unlocked and not wishlist.slot and not wishlist.classIndex)
@@ -1429,8 +1473,11 @@ local function checkMarkCosts()
         assert(labelFor("100 / 600",480).y==-33 and labelFor("16.7%",480).y==-33)
         assert(item.marks[1].count==10 and item.marks[1].short==7)
         assert(item.marks[2].count==4 and item.marks[2].short==4)
-        assert(item.tip:find("Arathi Basin marks • 10 required • 7 missing",1,true))
-        assert(item.tip:find("Alterac Valley marks • 4 required • 4 missing",1,true))
+        assert(not hitAt(600,209) and not hitAt(1045,209))
+        for _,x in ipairs({500,1190,1230}) do
+            assert(not rawget(hitAt(x,209),"tip"))
+        end
+        assert(hitAt(1275,209).tip=="Remove from wishlist")
         local icons,ids=P.window.ui.pools.item,{}
         for i=1,icons.used do
             local t=icons[i]
@@ -1463,7 +1510,7 @@ local function checkMarkCosts()
     P.refresh()
     local item=model.items[1]
     assert(not item.short and not item.marks[1].short and not item.marks[2].short)
-    assert(#item.marks==2 and not item.tip:find("missing"))
+    assert(#item.marks==2 and not hitAt(1045,209))
     P.cfg.showShort=true
     character.gearPrices[seal].mark=20559
     P.refresh()
@@ -1916,6 +1963,7 @@ local function checkStudioUI()
     P.interface.scroll(-1)
     assert(labelFor(model.items[13].name).y==-190)
     P.interface.scroll(1)
+    assert(hitAt(1270,209).tip=="Add to wishlist")
     click(1270,209)
     assert(model.items[1].saved)
     model.rewards("favorites")
@@ -1945,7 +1993,7 @@ local function checkStudioUI()
         click(878,100)
         selectFilter(entry.name,model.maps[math.max(1,i-1)].name)
         assert(model.rewardScene==entry.scene and #model.items>0)
-        assert(model.filters[1].label=="Class" and labelFor("Class").y==-150)
+        assert(model.filters[1].label=="Class & specialization" and labelFor("Class & specialization").y==-150)
         for _,f in ipairs(model.filters) do assert(f.label~="Source") end
     end
     for _,entry in ipairs(model.maps) do

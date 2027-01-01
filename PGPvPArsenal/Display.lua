@@ -834,10 +834,6 @@ local function favorite(id)
     if d==P.d then P.itemIndicators.refresh() end
     P.refresh()
 end
-local function vendor(e)
-    if e.tier then return P.rewards.vendors[reputationIDs[e.scene][character().team or P.team]] end
-    return (character().team or P.team)==1 and "Champions' Hall • Stormwind" or "Hall of Legends • Orgrimmar"
-end
 local function coins(m)
     return fmt("%dg %ds %dc",math.floor(m/10000),math.floor(m/100)%100,m%100)
 end
@@ -1134,11 +1130,21 @@ local function newFilterMenu(f)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:EnableMouse(true)
     menu.ui=UI.canvas(menu)
+    local sub=CreateFrame("Frame",nil,menu)
+    menu.submenu=sub
+    sub:Hide()
+    sub:EnableMouse(true)
+    sub.ui=UI.canvas(sub)
+    sub:SetScript("OnUpdate",function(self)
+        if not menu:IsMouseOver() and not self:IsMouseOver() then self:Hide() end
+    end)
     menu:SetScript("OnEvent",function(self)
+        if sub:IsShown() and sub:IsMouseOver() then return end
         if not self:IsMouseOver() and not f.filterButton:IsMouseOver() then self:Hide() end
     end)
     menu:SetScript("OnShow",function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
     menu:SetScript("OnHide",function(self)
+        sub:Hide()
         self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
     end)
     return menu
@@ -1182,7 +1188,7 @@ function G.book(state,filterKey)
     return book
 end
 I.catalog={open=G.book,logic=G,entries=G.entries,selectedClass=selectedClass,
-    slots=slots,tierNames=tierNames,coins=coins,requirement=requirement,vendor=vendor,favorite=favorite}
+    slots=slots,tierNames=tierNames,coins=coins,requirement=requirement,favorite=favorite}
 function G.rankTip(tip,remaining,amount,left)
     if remaining and remaining>0 then
         local rate=A.summary(5,profile).rpHour
