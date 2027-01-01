@@ -202,6 +202,21 @@ local function lines(c,y,text,size,tint)
         y=y+21
     end
 end
+-- Keep the card aligned with the progress bar and center the entire
+-- prompt, including the accent, whether it takes one or two lines.
+local function instruction(c,text)
+    local x,y,w,h=24,190,302,64
+    local lineHeight=20
+    local _,breaks=text:gsub("\n","")
+    local contentHeight=(breaks+1)*lineHeight
+    local top=y+(h-contentHeight)/2
+    c:card(x,y,w,h,"raised")
+    c:rect(x+10,top,3,contentHeight,"mint",1)
+    for line in text:gmatch("[^\n]+") do
+        U.fit(c,x+22,top,w-34,lineHeight,line,15,"mint")
+        top=top+lineHeight
+    end
+end
 local function shortcuts(c,step)
     if P.cfg.wheelMouseOnly then
         lines(c,296,"Mouse-only wheel is on. Turn it off in\nBattle Alerts to use 1–5 and C.",13,"sub")
@@ -236,14 +251,12 @@ draw=function(retry)
     if step==complete then
         highlight(U.button(c,26,206,298,unlock and "Unlock Forever PvP" or "Finish practice",finish,true,nil,42))
     else
-        c:card(16,190,318,64,"raised")
-        c:rect(16,198,3,48,"mint",1)
         local action=followUp and step.after or step.action
         if step.choice then
             if not keyboardEnabled() then action=step.mouse end
             shortcuts(c,step)
         end
-        lines(c,201,action,15,"mint")
+        instruction(c,action)
     end
     if retry then lines(c,257,"Try again. Open the Stables wheel.",13,"gold") end
     U.rule(c,24,370,302)

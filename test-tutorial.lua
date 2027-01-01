@@ -17,8 +17,28 @@ local function login(name)
     env.event("PLAYER_ENTERING_WORLD",true,false)
     db=P.db
 end
+-- Check both short and multiline prompts against the actual card bounds.
+local function checkInstruction()
+    local pools=T.frame.ui.pools
+    local left,top,right,bottom=math.huge,math.huge,0,0
+    for _,t in ipairs(pools.tex) do
+        if t:IsShown() and t.tint==P.UI.palette.raised:lower() then
+            left,top=math.min(left,t.x),math.min(top,-t.y)
+            right,bottom=math.max(right,t.x+t.width),math.max(bottom,-t.y+t.height)
+        end
+    end
+    local first,last=math.huge,0
+    for _,l in ipairs(pools.text) do
+        if l:IsShown() and -l.y>=top and -l.y<bottom and l.x<right then
+            assert(l.x>=left+12 and l.x+l.width<=right-12)
+            first,last=math.min(first,-l.y),math.max(last,-l.y+l.height)
+        end
+    end
+    assert(first>top and first-top==bottom-last,"Tutorial instruction is off center")
+end
 local function locked(step)
     assert(T.active and T.frame:IsShown() and db.tutorialStep==step)
+    if step<=8 then checkInstruction() end
     assert(T.alerts:IsShown()==(step==7))
     assert(T.hud:IsShown()==(step~=7 and not T.teams:IsShown()))
     assert(not T.teams:IsShown() or step==8)
