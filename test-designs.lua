@@ -267,7 +267,38 @@ local function checkLive(live,scene)
     assert(t.sides[1].total==2 and t.sides[1].average=="8.5" and t.sides[2].average=="6.0")
     assert(t.peak==2 and t.classes[3].left==2 and t.classes[3].right=="—")
     assert(t.classes[5].left==0 and t.classes[5].right==1)
-    labelFor("Avg. rank   8.5")
+    local avg=labelFor("8.5",940)
+    assert(avg.font>=20 and avg.rgb=="ffffff" and labelFor("6.0",940).y==avg.y)
+    assert(t.sides[2].rankCount==1)
+    local bars={}
+    for i=1,icons.used do
+        local bar=icons[i]
+        if bar.x>940 and -bar.y>427 and bar.height==6 then bars[bar.tint]=bar end
+    end
+    local blue,red=bars[P.UI.palette.blue:lower()],bars[P.UI.palette.red:lower()]
+    assert(blue.x+blue.width<red.x and math.abs(blue.width-2*red.width)<=1)
+    local mage=labelFor("Mage",940)
+    click(mage.x+10,10-mage.y)
+    assert(P.teams:IsShown() and not teams.compact and teams.classes[3].selected)
+    assert(teams.sides[1].rows[1].name=="Two" and #teams.sides[2].rows==0)
+    local function checkRanks(size)
+        local labels=P.teams.ui.pools.text
+        local found=0
+        for i=1,labels.used do
+            local l=labels[i]
+            if l.text=="8.5" or l.text=="6.0" then
+                assert(l.font>=size and l.rgb=="ffffff")
+                found=found+1
+            end
+        end
+        assert(found==2)
+    end
+    checkRanks(26)
+    teams.toggle()
+    checkRanks(20)
+    click(1210,329)
+    assert(P.teams:IsShown() and not teams.classes[3].selected and #teams.sides[2].rows==2)
+    teams.close()
     local nodes=model.context.nodes
     local labels=P.window.ui.pools.text
     for j=1,labels.used do
@@ -1411,17 +1442,29 @@ local function checkStudioUI()
         end
         hudTool("Team composition")()
         if teams.compact then teams.toggle() end
-        assert(teams.sides[1].total==40 and #teams.sides[2].rows==42)
+        assert(teams.sides[1].total==40 and #teams.sides[2].rows==40)
+        local _,last,prev,nextPage=teams.slice(1,15)
+        assert(last==15 and not prev and nextPage)
+        nextPage()
+        assert(teams.slice(1,15)==16 and teams.slice(2,15)==1)
+        teams.toggleHeadings()
+        assert(teams.headings and #teams.sides[2].rows==42)
         teams.sides[1].rows[1].toggle()
         assert(teams.sides[1].rows[1].folded)
         teams.foldAll(true)
         assert(#teams.sides[1].rows==2)
         teams.foldAll(false)
+        teams.toggleHeadings()
+        assert(not teams.headings and teams.slice(1,15)==1)
         teams.toggle()
         assert(teams.compact and P.teams.width==P.studio.compactWidth)
         teams.classes[3].choose()
         assert(not teams.compact and teams.classes[3].selected and #teams.sides[1].rows<42)
+        teams.toggle()
         teams.classes[3].choose()
+        assert(not teams.compact and teams.classes[3].selected)
+        teams.clear()
+        assert(not teams.classes[3].selected and #teams.sides[1].rows==40)
         teams.close()
         P.teamMatch,P.teamRows=nil,nil
     end

@@ -847,7 +847,12 @@ do
             if l.visible and l.text==text then return true end
         end
     end
-    assert(f:IsShown() and has("Priest (1)") and has("Mage (1)"))
+    assert(f:IsShown() and has("R11") and has("R"..mine.honorLevel))
+    assert(has("Avg. rank") and has("11.0") and has("Show groups"))
+    hit(f.ui,"Show Mage players")()
+    assert(has("R11") and has("All classes") and not has("R"..mine.honorLevel))
+    hit(f.ui,"Clear class filter")()
+    assert(has("R"..mine.honorLevel) and not has("All classes"))
     local summary=P.interface.teamSummary(active)
     assert(summary.sides[1].total==1 and summary.sides[2].total==1)
     toggleUI()

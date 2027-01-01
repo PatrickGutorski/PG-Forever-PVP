@@ -5,47 +5,115 @@ local mid,right,icon,button,rule=U.mid,U.right,U.icon,U.button,U.rule
 local floor,fit=math.floor,U.fit
 
 D.teamWidth,D.teamHeight=1062,572
-D.compactWidth,D.compactHeight=362,493
+D.compactWidth,D.compactHeight=394,502
+
+-- Keep the two averages adjacent so the difference is visible at a glance.
+-- The narrow layout stacks labels and values in the same faction bands.
+function U.teamHeader(c,v,x,y,w,narrow)
+    local half,h=floor(w/2),narrow and 66 or 60
+    for i,side in ipairs(v.sides) do
+        local left=i==1
+        local edge=x+(i-1)*half
+        local count=side.total>0 and side.total or "—"
+        local rank=side.average
+        c:rect(edge,y,half,h,side.tint,-5,.11)
+        c:rect(edge,y,half,2,side.tint,-4)
+        local rankX=left and edge+half-80 or edge+12
+        if narrow then
+            local labelX=left and edge+10 or edge+60
+            local valueX=left and edge+half-58 or edge+6
+            local align=left and "LEFT" or "RIGHT"
+            fit(c,labelX,y+3,half-70,28,side.label,15,side.tint,align)
+            fit(c,labelX,y+31,half-70,30,"Avg. rank",14,"sub",align)
+            mid(c,valueX,y+3,52,28,count,19,side.tint)
+            mid(c,valueX,y+31,52,30,rank,22,"white")
+            rankX=valueX
+        else
+            local nameX=left and edge+18 or edge+half-123
+            fit(c,nameX,y,105,h,side.label,21,side.tint,left and "LEFT" or "RIGHT")
+            mid(c,left and edge+123 or edge+half-177,y,54,h,count,24,side.tint)
+            fit(c,left and rankX-106 or rankX+70,y,104,h,"Avg. rank",17,"sub",left and "RIGHT" or "LEFT")
+            mid(c,rankX,y,68,h,rank,28,"white")
+        end
+        local tip=side.label.." average rank|n"..side.rankCount.." of "..side.total.." players with known ranks"
+        c:hit(rankX,y+(narrow and 31 or 0),narrow and 52 or 68,narrow and 30 or h,nil,tip)
+    end
+end
+
+-- Every view uses the largest class count on either side as its scale.
+function U.teamClasses(c,v,x,y,w,step)
+    local center=x+floor(w/2)
+    local span=floor(w/2)-90
+    local size=step>=39 and 16 or 14
+    for i,k in ipairs(v.classes) do
+        local top=y+(i-1)*step
+        if k.selected then
+            c:rect(x,top,w,step-1,"active",-5)
+            c:rect(x,top,3,step-1,"accent",-3)
+        elseif i>1 then rule(c,x,top,w) end
+        local function bar(n,left,tint)
+            mid(c,left and x+2 or x+w-34,top,32,step,n,size+1,n==0 and "dim" or tint)
+            local length=floor(span*(tonumber(n) or 0)/v.peak+.5)
+            if length>0 then
+                c:rect(left and center-54-length or center+54,top+floor((step-6)/2),length,6,tint,-3)
+            end
+        end
+        bar(k.left,true,"blue")
+        bar(k.right,false,"red")
+        fit(c,center-52,top,104,step,k.label,size,k.color,"CENTER")
+        local tip=k.selected and not v.compact and "Clear class filter" or "Show "..k.label.." players"
+        c:hit(x,top,w,step,k.choose,tip)
+    end
+end
+
+local function roster(c,v,i,x,w)
+    local side=v.sides[i]
+    local a,b,prev,more=v.slice(i,15)
+    for j=a,b do
+        local y,r=128+(j-a)*26,side.rows[j]
+        if r.heading or r.own then c:rect(x,y,w,25,r.own and "active" or "raised",-5) end
+        c:rect(x+6,y+5,3,16,r.color,-3)
+        fit(c,x+17,y,w-80,26,r.name,14,r.color)
+        local rank=r.rank and "R"..r.rank or "—"
+        right(c,x+w-58,y,50,26,r.heading and (r.folded and "+" or "–") or rank,14,r.heading and "text" or "sub")
+        c:hit(x,y,w,26,r.toggle,r.tip)
+    end
+    if b<a then
+        mid(c,x,212,w,38,side.total==0 and "Waiting for scoreboard" or "No matching players",15,"dim")
+    end
+    if prev or more then U.pager(c,x+w-183,532,#side.rows,a,b,prev,more) end
+end
+
 function D.teams(c,v)
     local w=v.w
     c:rect(0,0,w,v.h,"bg",-8)
-    c:rect(0,0,w,57,"nav")
-    fit(c,18,0,w-190,57,v.map,19)
+    c:rect(0,0,w,58,"nav")
+    fit(c,16,3,math.min(440,w-190),20,v.map,13,"dim")
+    fit(c,16,23,math.min(440,w-190),30,"Team composition",19)
     button(c,w-157,12,108,v.compact and "Full roster" or "Summary",v.toggle,true)
     icon(c,w-41,13,"Close",v.close,"Close")
-    local center=floor((w-326)/2)
-    for i,s in ipairs(v.sides) do
-        local x=center+(i-1)*170
-        c:label(x,72,108,26,s.label,16,s.tint)
-        right(c,x+109,72,46,26,s.total,17)
-        c:label(x,98,156,22,"Avg. rank   "..s.average,13,"dim")
-        if not v.compact then
-            local left=i==1 and 15 or 712
-            local a,b,prev,more=v.slice(i,13)
-            fit(c,left+3,71,116,36,s.label,17,s.tint)
-            U.pager(c,left+151,74,#s.rows,a,b,prev,more)
-            for j=a,b do
-                local y,r=114+(j-a)*34,s.rows[j]
-                if r.heading then c:card(left,y,334,33,"raised",-5) else rule(c,left,y,334) end
-                c:rect(left+8,y+7,4,20,r.color,-3)
-                fit(c,left+22,y,240,33,r.name,14,r.own and "accent" or "text")
-                right(c,left+270,y,52,33,r.heading and (r.folded and "+" or "–") or (r.rank and "R"..r.rank or "—"),14)
-                c:hit(left,y,334,33,r.toggle,r.tip)
-            end
-            if b<a then mid(c,left,217,334,41,"No matching players",16,"dim") end
-        end
+    U.teamHeader(c,v,0,58,w,v.compact)
+    if v.compact then
+        U.teamClasses(c,v,16,137,w-32,39)
+        return
     end
-    for i,k in ipairs(v.classes) do
-        local y=134+(i-1)*38
-        if k.selected then c:card(center,y,326,36,"active",-5) else rule(c,center,y,326) end
-        mid(c,center,y,51,36,k.left,15,"blue")
-        mid(c,center+53,y,220,36,k.label,15)
-        mid(c,center+275,y,51,36,k.right,15,"red")
-        c:hit(center,y,326,36,k.choose,k.selected and "Clear class filter" or "Filter by class")
+
+    button(c,w-311,12,144,v.headings and "Hide groups" or "Show groups",v.toggleHeadings)
+    if v.headings then
+        button(c,w-581,12,125,"Expand all",function() v.foldAll(false) end)
+        button(c,w-446,12,125,"Collapse all",function() v.foldAll(true) end)
     end
-    if not v.compact then
-        button(c,center,508,157,"Expand all",function() v.foldAll(false) end)
-        button(c,center+169,508,157,"Collapse all",function() v.foldAll(true) end)
+    local center=floor((w-362)/2)
+    local width=center-32
+    rule(c,16,524,w-32)
+    roster(c,v,1,16,width)
+    roster(c,v,2,w-16-width,width)
+    U.teamClasses(c,v,center,128,362,43)
+    if v.clear then
+        button(c,center+106,530,150,"All classes",v.clear)
+    else
+        local count=v.sides[1].total+v.sides[2].total
+        mid(c,center,530,362,34,count==1 and "1 player" or count.." players",14,"sub")
     end
 end
 

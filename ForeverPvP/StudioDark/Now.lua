@@ -167,27 +167,10 @@ local liveBottom=752
 local function teamSummary(c,ctx)
     local teams=ctx.composition
     frame(c,934,300,366,liveBottom-300)
-    c:label(954,312,326,36,"Team composition",19)
-    rule(c,954,354,326)
-    c:rect(1117,368,1,42,"line")
-    for i,side in ipairs(teams.sides) do
-        local x=954+(i-1)*180
-        c:label(x,364,104,26,side.label,15,side.tint)
-        right(c,x+108,364,38,26,side.total>0 and side.total or "—",16)
-        c:label(x,390,146,22,"Avg. rank   "..side.average,13,"dim")
-    end
-    for i,k in ipairs(teams.classes) do
-        local y=422+(i-1)*35
-        rule(c,954,y,326)
-        mid(c,954,y,30,35,k.left,15,k.left==0 and "dim" or "blue")
-        mid(c,1063,y,108,35,k.label,14,"sub")
-        mid(c,1250,y,30,35,k.right,15,k.right==0 and "dim" or "red")
-        -- Mirror the bars around the class name on one scale for both teams.
-        local left=floor(68*(tonumber(k.left) or 0)/teams.peak)
-        local rightWidth=floor(68*(tonumber(k.right) or 0)/teams.peak)
-        if left>0 then c:rect(1057-left,y+15,left,5,"blue") end
-        if rightWidth>0 then c:rect(1177,y+15,rightWidth,5,"red") end
-    end
+    c:label(954,312,220,36,"Team composition",19)
+    button(c,1194,314,86,"Roster",teams.open,false,"Show all players",31)
+    U.teamHeader(c,teams,944,356,346,true)
+    U.teamClasses(c,teams,950,427,334,35)
 end
 
 local function flag(c,n,x,score,opponent)

@@ -28,7 +28,7 @@ In a capital, **Plan your loadout** shows wishlist costs, currency shortages and
 
 Select **View progress** on the Field report or Session recap for your rank goal, estimated battle time, personal records and reputation. Select a reputation row to open its battleground, or select **Activity** to review recorded totals. Changing activity leaves an open report or search in place.
 
-During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, recent battle events appear under the two factions. Hover over a row for the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Use the battle HUD to inspect the full roster or send objective calls.
+During a battle, **Now** groups objectives by faction. Contested objectives appear under the attacking faction with a countdown when available. Warsong flags and destroyed Alterac Valley forts stay in their home columns. Objectives without a known faction appear once in the shorter column with their current status. On Arathi Basin and Darkspear Islands, recent battle events appear under the two factions. Hover over a row for the full announcement. The **Team composition** panel compares player counts, average ranks and classes as scoreboard data arrives. Click **Roster** to see both teams or select a class to compare those players. Use the battle HUD to send objective calls.
 
 On **Now**, battleground cards show games, wins, win rate, honor and RP per hour of battle time, and reputation progress. **Compare maps** also shows queue times and marks. Toggle **Including queues** there to change the comparison rates.
 
@@ -252,11 +252,13 @@ In the debug report, summaries counts historical summary builds and pages counts
 
 ## Team composition
 
-Click the crossed swords in the battleground HUD to compare Alliance and Horde. The center shows player counts, average ranks and class totals. A dash marks unavailable data. The full roster shows each reported rank beside the player’s name.
+Click the crossed swords in the battleground HUD or **Roster** on **Now** to compare Alliance on the left with Horde on the right. The large white numbers show average PvP rank. Hover over each average to see how many players have known ranks. A dash means information is unavailable.
 
-Select a class in the center to filter both teams. Select it again to clear the filter. Click a roster heading to fold or unfold a class on both sides, or use **Expand all** and **Collapse all**. Use the page arrows above each roster to browse it independently.
+The center bars use the same scale for both teams. Select a class to filter both rosters. Select it again or click **All classes** to clear the filter. Counts and average ranks always describe the full teams.
 
-Choose **Summary** for a compact comparison and drag the banner to move the window. Choose **Full roster** to return, or click a class in the overview to open its player lists. The window remembers the last view you used across matches and UI reloads.
+Each side fits 15 players per page. Names use class colors, your row is highlighted and players are sorted by rank within each class. Browse each team independently with the arrows below the list. Choose **Show groups** for collapsible class headings. Click a heading to fold or unfold that class on both sides, or use **Expand all** and **Collapse all**.
+
+Choose **Summary** for a compact comparison. Select any class in Summary to open its roster, or use **Full roster** to return to the last filter. Drag the banner to move the window. Your layout, filter and group preferences are saved across matches and UI reloads.
 
 ## Battleground gear
 

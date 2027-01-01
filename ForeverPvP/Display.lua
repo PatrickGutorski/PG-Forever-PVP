@@ -271,8 +271,8 @@ local function composition()
             local column=lines[s]
             for j,players in ipairs(t) do
                 if #players>0 and (not filter or filter==j) then
-                    column[#column+1]={heading=j}
-                    if not folded["class"..j] then
+                    if P.cfg.teamHeadings then column[#column+1]={heading=j} end
+                    if not P.cfg.teamHeadings or not folded["class"..j] then
                         for _,player in ipairs(players) do column[#column+1]=player end
                     end
                 end
@@ -315,20 +315,24 @@ local function composition()
         frame:SetSize(w,h)
         frame:SetScale(math.min(1,(UIParent:GetWidth()-20)/w,(UIParent:GetHeight()-20)/h))
     end
-    local function selectClass(j)
-        if compact then P.cfg.teamOverview=false; resize() end
-        filter=j
-        P.cfg.teamClassFilter=classes[j]
-        if j then folded["class"..j]=nil end
+    local function resetPages()
         offset={0,0}
         rebuild()
         draw()
     end
+    local function setFilter(j)
+        filter=j
+        P.cfg.teamClassFilter=classes[j]
+        if j then folded["class"..j]=nil end
+    end
+    local function selectClass(j)
+        if compact then P.cfg.teamOverview=false; resize() end
+        setFilter(j)
+        resetPages()
+    end
     local function foldAll(value)
         for j=1,unknown do folded["class"..j]=value end
-        offset={0,0}
-        rebuild()
-        draw()
+        resetPages()
     end
     -- Build the same summary for Now and the roster, independently of
     -- the roster window's class filter, folded groups and scroll position.
@@ -342,19 +346,30 @@ local function composition()
             v.classes[j]={label=label,color=classColors[j],left=count(groups[1]),right=count(groups[2])}
         end
         for s,t in ipairs(groups) do
-            v.sides[s]={label=factions[s],tint=tints[s],total=t.total,
+            v.sides[s]={label=factions[s],tint=tints[s],total=t.total,rankCount=t.rankCount,
                 average=t.rankCount>0 and fmt("%.1f",t.rankSum/t.rankCount) or "—"}
         end
         return v
     end
     function I.teamSummary(m)
-        return summary(grouped(P.teamMatch==m and P.teamRows or {}))
+        local v=summary(grouped(P.teamMatch==m and P.teamRows or {}))
+        v.open=function() I.openRoster(m) end
+        for j,k in ipairs(v.classes) do
+            k.choose=function() I.openRoster(m,j) end
+        end
+        return v
     end
     -- Keep independent page positions when the live scoreboard updates.
     local function teamView(c)
         local v=summary(teams)
         v.map,v.scene,v.compact=match.map,scenic(match.map),compact
         v.w,v.h,v.foldAll=teamWidth,teamHeight,foldAll
+        v.headings=P.cfg.teamHeadings
+        v.toggleHeadings=function()
+            P.cfg.teamHeadings=not P.cfg.teamHeadings
+            resetPages()
+        end
+        if filter then v.clear=function() selectClass(nil) end end
         v.close=function() frame:Hide() end
         v.toggle=function()
             P.cfg.teamOverview=not compact
@@ -364,7 +379,7 @@ local function composition()
         for j,k in ipairs(v.classes) do
             k.selected=j==filter
             k.choose=function()
-                if filter==j then selectClass(nil) else selectClass(j) end
+                if filter==j and not compact then selectClass(nil) else selectClass(j) end
             end
         end
         for s,t in ipairs(teams) do
@@ -417,8 +432,7 @@ local function composition()
         group(rows or {})
         draw()
     end
-    local function open()
-        if frame and frame:IsShown() then frame:Hide(); return end
+    local function open(fromDashboard,j)
         if not P.d.live then return end
         if not frame then
             frame=panel("ForeverPvPTeams",P.studio.teamWidth,P.studio.teamHeight)
@@ -428,15 +442,26 @@ local function composition()
             table.insert(UISpecialFrames,"ForeverPvPTeams")
             frame:SetScript("OnHide",function() match,seen,teams,lines=nil,nil,nil,nil end)
         end
-        resize()
         match,offset,lines=P.d.live,{0,0},nil
-        filter=classIndex[P.cfg.teamClassFilter]
         P.cfg.teamFolded=P.cfg.teamFolded or {}
         folded=P.cfg.teamFolded
+        if fromDashboard then
+            P.cfg.teamOverview=false
+            setFilter(j)
+        else filter=classIndex[P.cfg.teamClassFilter] end
+        resize()
         frame:Show()
+        frame:Raise()
         refresh()
     end
-    return open,refresh
+    -- Dashboard links always open the requested roster, even when the window is visible.
+    function I.openRoster(m,j)
+        if m and m==P.d.live and not m.result then open(true,j) end
+    end
+    local function toggleTeams()
+        if frame and frame:IsShown() then frame:Hide() else open() end
+    end
+    return toggleTeams,refresh
 end
 local openTeams,refreshTeams=composition()
 local function dismissSummary()
