@@ -708,8 +708,8 @@ local function checkStudio()
     assert(model.view.pick==2)
     assert(not pcall(labelFor,"QUICK LAUNCH"))
     local bottom=63
-    for _,group in ipairs({{"OVERVIEW","Now","Battlegrounds","World PvP"},{"GEAR","Rewards","Wishlist"},
-        {"MATCHES","Library","Bookmarks"},{"GOALS","Weekly quests"}}) do
+    for _,group in ipairs({{"OVERVIEW","Now","Weekly quests","World PvP"},{"GEAR","Rewards","Wishlist"},
+        {"MATCHES","Battlegrounds","Library","Bookmarks"}}) do
         local heading=labelFor(group[1])
         assert(heading.x<208 and -heading.y>bottom)
         bottom=-heading.y+heading.height
@@ -720,6 +720,11 @@ local function checkStudio()
         end
     end
     assert(-navLabel("Settings").y>bottom)
+    assert(not pcall(labelFor,"GOALS"))
+    clickNav("Weekly quests")
+    assert(model.page=="quests")
+    model.back()
+    assert(model.view.pick==2)
     clickNav("Battlegrounds") -- Battlegrounds clears the featured map
     assert(model.page=="maps" and not model.focus)
     labelFor("Compare battlegrounds")

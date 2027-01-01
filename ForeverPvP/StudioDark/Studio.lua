@@ -295,7 +295,7 @@ local function sidebar(c,v)
     end
     section("OVERVIEW")
     item("Now","Overview",function() v.go("home") end,p=="home" or p=="records")
-    item("Battlegrounds","Maps",function() v.map() end,p=="maps")
+    item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
     item("World PvP","Players",function() v.world(1) end,p=="world")
 
     y=y+18
@@ -306,12 +306,9 @@ local function sidebar(c,v)
     local library=p=="history" or p=="match"
     y=y+18
     section("MATCHES")
+    item("Battlegrounds","Maps",function() v.map() end,p=="maps")
     item("Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
     item("Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
-
-    y=y+18
-    section("GOALS")
-    item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
 
     rule(c,19,652,168)
     y=662
