@@ -708,7 +708,7 @@ local function checkStudio()
     assert(model.view.pick==2)
     assert(not pcall(labelFor,"QUICK LAUNCH"))
     local bottom=63
-    for _,group in ipairs({{"OVERVIEW","Now","Weekly quests","World PvP"},{"GEAR","Rewards","Wishlist"},
+    for _,group in ipairs({{"OVERVIEW","Now","World PvP","Weekly quests"},{"GEAR","Rewards","Wishlist"},
         {"MATCHES","Battlegrounds","Library","Bookmarks"}}) do
         local heading=labelFor(group[1])
         assert(heading.x<208 and -heading.y>bottom)

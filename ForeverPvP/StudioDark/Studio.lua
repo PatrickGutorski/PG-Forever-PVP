@@ -295,8 +295,8 @@ local function sidebar(c,v)
     end
     section("OVERVIEW")
     item("Now","Overview",function() v.go("home") end,p=="home" or p=="records")
-    item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
     item("World PvP","Players",function() v.world(1) end,p=="world")
+    item("Weekly quests","Field",function() v.go("quests") end,p=="quests")
 
     y=y+18
     section("GEAR")
