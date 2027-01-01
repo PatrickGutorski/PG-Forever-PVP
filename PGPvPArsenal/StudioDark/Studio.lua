@@ -14,9 +14,9 @@ end
 local function rule(c,x,y,w)
     c:rect(x,y,w,1,"line",-2)
 end
-local function frame(c,x,y,w,h,fill,border)
-    c:card(x,y,w,h,border or "track",-7)
-    c:card(x+1,y+1,w-2,h-2,fill or "card",-6)
+local function frame(c,x,y,w,h,fill,border,squareLeft)
+    c:card(x,y,w,h,border or "track",-7,squareLeft)
+    c:card(x+1,y+1,w-2,h-2,fill or "card",-6,squareLeft)
 end
 local function art(c,file,x,y,w,h,tint,z)
     local t=c:rect(x,y,w,h,tint or "white",z or -5)
@@ -143,7 +143,7 @@ local function gearIcon(ui,x,y,size,token,spec)
     else ui:classIcon(token,x,y,size) end
 end
 
-local function menuOption(ui,left,top,w,label,active,choose,token,branch,spec)
+local function menuOption(ui,left,top,w,label,active,choose,token,branch,spec,stat)
     local h=token and classStep or 32
     local x,right=left+13,left+w-25
     local center=top+h/2
@@ -152,6 +152,9 @@ local function menuOption(ui,left,top,w,label,active,choose,token,branch,spec)
         x=x+30
         if branch then ui:icon("Right",right,center-6,12,"accent") end
         if not spec then right=right-21 end
+    elseif stat then
+        ui:icon(ui.statIcons[stat],x,center-8,16,active and ui.statColors[stat] or "dim")
+        x=x+25
     end
     if active then
         ui:card(left+4,top,w-8,h,"active")
@@ -171,7 +174,7 @@ local function submenu(menu,row,top,token,choices,selected,choose)
     sub:ClearAllPoints()
     sub:SetPoint("TOPLEFT",menu,"TOPRIGHT",0,4-top)
     ui:begin()
-    frame(ui,0,0,w,h)
+    frame(ui,0,0,w,h,nil,nil,true)
     -- Join the two menus at the hovered class, even after the cursor moves across.
     ui:rect(0,5,2,classStep-2,ui.classColors[ui.classIndex[token]],-3)
     for i,label in ipairs(choices) do
@@ -202,12 +205,16 @@ end
 function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
     frame(c,x,y,w,34)
     local multi=type(selected)=="table"
+    local stat=multi and selected.stat
     local title=multi and selected.summary or options[selected]
     local start=x+13
     if branches then
         gearIcon(c,x+10,y+8,18,branches.tokens[selected])
         start=x+36
         if branches.selected then title=title.." • "..branches.selected end
+    elseif stat then
+        c:icon(c.statIcons[stat],x+11,y+9,16,c.statColors[stat])
+        start=x+36
     end
     fit(c,start,y,x+w-start-30,34,title,15,"sky")
     c:icon("Right",x+w-24,y+11,12,"accent"):SetTexCoord(0,1,1,1,0,0,1,0)
@@ -240,7 +247,7 @@ function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
                         menu:Hide()
                         if i~=selected or (branches and branches.selected) then choose(i) end
                     end
-                end,token,choices)
+                end,token,choices,nil,stat)
                 -- The same row buttons are reused by every dropdown.
                 row:SetScript("OnEnter",branches and classHover(menu.submenu,row,function()
                     submenu(menu,row,top,token,choices,active and branches.selected,function(spec) choose(i,spec) end)

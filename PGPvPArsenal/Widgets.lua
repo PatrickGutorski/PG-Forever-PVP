@@ -111,16 +111,19 @@ end
 -- Keep panel corners at a fixed size. Only stretch the opaque interior of
 -- Tile.tga (64 x 64, 10 px radius). Include a small margin around its curve.
 local corner,uv=9,12/64
-local function panelEdge(ui,x,y,w,color,level,top,bottom)
-    ui:art("Tile",x,y,corner,corner,color,level):SetTexCoord(0,uv,top,bottom)
-    ui:art("Tile",x+corner,y,w-2*corner,corner,color,level):SetTexCoord(uv,1-uv,top,bottom)
+local function panelEdge(ui,x,y,w,color,level,top,bottom,squareLeft)
+    local left=squareLeft and 0 or corner
+    if not squareLeft then
+        ui:art("Tile",x,y,corner,corner,color,level):SetTexCoord(0,uv,top,bottom)
+    end
+    ui:art("Tile",x+left,y,w-left-corner,corner,color,level):SetTexCoord(uv,1-uv,top,bottom)
     ui:art("Tile",x+w-corner,y,corner,corner,color,level):SetTexCoord(1-uv,1,top,bottom)
 end
-function UI:card(x,y,w,h,color,level)
+function UI:card(x,y,w,h,color,level,squareLeft)
     if not self.square and panelSize(w,h) then
         color,level=color or "card",level or -5
-        panelEdge(self,x,y,w,color,level,0,uv)
-        panelEdge(self,x,y+h-corner,w,color,level,1-uv,1)
+        panelEdge(self,x,y,w,color,level,0,uv,squareLeft)
+        panelEdge(self,x,y+h-corner,w,color,level,1-uv,1,squareLeft)
         local middle=self:art("Tile",x,y+corner,w,h-2*corner,color,level)
         middle:SetTexCoord(uv,1-uv,uv,1-uv)
         return middle

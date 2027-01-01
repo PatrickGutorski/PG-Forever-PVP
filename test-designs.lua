@@ -1258,6 +1258,17 @@ local function checkGearFilters()
         assert(sub:IsShown()==arrow)
         if not arrow then return end
         assert(sub.x==menu and sub.y=="TOPRIGHT" and sub.ownerRow==row and row.locked)
+        -- Both frame layers meet the class menu flush and curve only on the far edge.
+        local edges=0
+        local textures=sub.ui.pools.tex
+        for i=1,textures.used do
+            local t=textures[i]
+            if t.texturePath:match("Tile%.tga$") and (t.uv[3]==0 or t.uv[4]==1) then
+                assert(t.uv[1]>0 and (t.uv[2]==1)==(t.x>1))
+                edges=edges+1
+            end
+        end
+        assert(edges==8)
         local labels=sub.ui.pools.text
         local options={}
         local f=model.filters[1]
@@ -1421,12 +1432,14 @@ local function checkRanks()
         hits[rank+1].scripts.OnClick(hits[rank+1],"LeftButton")
         assert(menu:IsShown())
         local selected=character.gearFilters.ranks
-        local checks=0
+        local checks,trophies=0,0
         local textures=menu.ui.pools.tex
         for i=1,textures.used do
             local t=textures[i]
             if t.texturePath:match("Check%.tga$") then checks=checks+1 end
+            if t.texturePath:match("Ranks%.tga$") then trophies=trophies+1 end
         end
+        assert(trophies==hits.used)
         local expected=0
         for _ in pairs(selected or {}) do expected=expected+1 end
         assert(checks==math.max(1,expected))
