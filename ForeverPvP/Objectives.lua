@@ -1429,13 +1429,13 @@ local function callButton(c,m,node,x,y,w,rowLeft)
     if O.scene(m.map)=="Pines" then
         local enemy=enemyHeld(m,node)
         c:hit(x,y,w,h,function(btn) deliver(m,{message=routeCall(enemy,btn~="RightButton",1)}) end,
-            "Tunnel draft • Left for out, right for in")
+            "Tunnel draft|nLeft-click for out. Right-click for in.")
         return
     end
     local prefix="Manual /i draft"
     local action=enemyHeld(m,node) and "Left-click per defender. Right-click for Attack." or "Left-click per attacker. Right-click for Clear."
     c:hit(x,y,w,h,function(btn) call(m,node,btn) end,
-        prefix.." • "..node.name..(unclaimed(m,node) and "" or " ("..stateLabel(node)..")").."|n"..action.."|nPress Enter to send a draft.")
+        prefix.." • "..node.name..(unclaimed(m,node) and "" or " ("..stateLabel(node)..")").."|n"..action..P.UI.tooltip.action("Press Enter to send a draft."))
 end
 
 local function objectiveIcon(c,asset,x,y,tint,contested)

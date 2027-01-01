@@ -1,4 +1,5 @@
 local _,P=...
+local T=P.UI.tooltip
 local D=P.studio
 local U,pages=D.ui,D.pages
 local right,mid,rule,frame,button=U.right,U.mid,U.rule,U.frame,U.button
@@ -98,7 +99,7 @@ function modes.field(c,v)
         U.fit(c,1028,y+6,150,24,"Most "..best.label:lower(),14,"sub")
         U.fit(c,1028,y+30,245,23,match and match.map or "No data",13,"dim")
         U.fit(c,1180,y+6,98,24,best.value,18,tint,"RIGHT")
-        if match then c:hit(990,y,297,61,function() v.match(match) end,v.stamp(match.ended).."  •  Open report") end
+        if match then c:hit(990,y,297,61,function() v.match(match) end,match.map.."|n"..v.stamp(match.ended)..T.action("Open report")) end
     end
 end
 function modes.city(c,v)
@@ -301,8 +302,8 @@ local function live(c,v)
         stat(i,s.key,i==1 and "Killing blows" or i==2 and "Honor kills" or s.label,s.value,s.paint)
     end
     stat(6,"honorGained","Honor",v.digits(ctx.honor))
-    c:hit(236,208,edge(5)-236,76,nil,"Personal scoreboard • A dash means WoW has not supplied a displayable value.")
-    c:hit(edge(5),208,edge(6)-edge(5),76,nil,"Honor gained since entry. The final payout may arrive after the battle.")
+    c:hit(236,208,edge(5)-236,76,nil,"Personal scoreboard|nA dash means WoW has not supplied a displayable value.")
+    c:hit(edge(5),208,edge(6)-edge(5),76,nil,"Honor gained since entry|nThe final payout may arrive after the battle.")
     objectives(c,ctx)
     teamSummary(c,ctx)
 end
@@ -350,8 +351,9 @@ function U.mapStats(c,v,e,x,y,pace)
 end
 
 function U.mapTip(v,e)
-    return e.name.."|n"..(e.lifetime and "Lifetime record" or v.periods[v.period])..
-        (e.detail and "|n"..e.detail or "")
+    return e.name.."|n"..T.field("Record",e.lifetime and "Lifetime" or v.periods[v.period],"violet")
+        .."|n"..T.field("Battles",v.digits(e.games),"games").."|n"..T.field("Win rate",e.rate,"winRate")
+        ..(e.detail and "|n"..e.detail or "")
 end
 
 function pages.home(c,v)
@@ -381,7 +383,9 @@ function pages.home(c,v)
             if b=="RightButton" then v.history(e)
             elseif on then v.map(e)
             else v.view.pick=i; v.refresh() end
-        end,U.mapTip(v,e).."|nRates exclude queues.|nSelect to feature • Select again for details • Right-click for history")
+        end,U.mapTip(v,e).."|nRates exclude queues.|n|n"
+            ..T.field("Left-click",on and "Map details" or "Feature map","violet")
+            .."|n"..T.field("Right-click","Match history","violet"))
     end
     local matches=chosen and chosen.summary.matches or v.s.matches
     local recent=y+height

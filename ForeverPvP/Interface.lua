@@ -1,5 +1,6 @@
 local _,P=...
 local I={}
+local T=P.UI.tooltip
 P.interface=I
 local W,A,L=P.world,P.analytics,P.layout
 local read,fmt=P.read,string.format
@@ -108,19 +109,20 @@ local function records(v,s)
 end
 local function objectiveText(t)
     local list={}
-    for k,n in pairs(t or {}) do list[#list+1]=k.."  "..n end
+    for k,n in pairs(t or {}) do list[#list+1]=T.field(k,n,"games") end
     table.sort(list)
-    return #list>0 and table.concat(list,"   •   ") or "No objectives recorded"
+    return #list>0 and "Objectives|n"..table.concat(list,"|n") or "No objectives recorded"
 end
 local function maps(v)
     v.games,v.wins,v.losses,v.rate,v.lifetime=v.record(v.s,"All")
     local s=v.s
     v.bests=records(v,s)
     local ratio=s.d>0 and fmt("%.2f",s.k/s.d) or "—"
-    v.performanceTip=s.played.." complete scoreboards|n"..v.digits(s.k).." killing blows • "..v.digits(s.hk)
-        .." honor kills • "..v.digits(s.d).." deaths|n"..ratio.." killing blows per death|n"
-        ..s.timed.." battles with timed honor • "..s.rpN.." with timed RP|n"
-        ..v.digits(s.repGained).." reputation earned"
+    v.performanceTip=table.concat({"Recorded activity",T.field("Complete scoreboards",s.played,"games"),
+        T.field("Killing blows",v.digits(s.k),"killingBlows"),T.field("Honor kills",v.digits(s.hk),"honorableKills"),
+        T.field("Deaths",v.digits(s.d),"deaths"),T.field("Killing blows per death",ratio),
+        T.field("Reputation earned",v.digits(s.repGained),"repGained"),"",
+        T.field("Battles with timed honor",s.timed,"honorGained"),T.field("Battles with timed RP",s.rpN,"rp")},"|n")
 
     v.series=A.series
     v.queued=P.cfg.farmQueue~=false
@@ -200,7 +202,8 @@ local function match(v)
     for _,r in ipairs(m.rows or {}) do
         if v.team==1 or r.faction==3-v.team then
             v.roster[#v.roster+1]=setmetatable({name=r.name or "Unknown",
-                tip=(r.name or "Player").." • Per match minute|n"..rate(r.damageDone).." damage, "..rate(r.healingDone).." healing"},{__index=r})
+                tip=(r.name or "Player").."|n"..T.field("Damage per minute",rate(r.damageDone),"damageDone")
+                    .."|n"..T.field("Healing per minute",rate(r.healingDone),"healingDone")},{__index=r})
         end
     end
     v.timeline=timeline(v,m)
@@ -208,8 +211,9 @@ local function match(v)
         local item=m.links and m.links[i] or m.gear and m.gear[i]
         if item then v.loadout[#v.loadout+1]={key=item,slot=i} end
     end
-    local tips={m.map.." • "..v.stamp(m.ended),v.clock(m.duration).." elapsed • "..v.clock(m.wait).." queue",
-        A.honorTip(m),v.digits(m.rp).." RP • "..v.digits(m.repGained).." reputation",objectiveText(m.objectives)}
+    local tips={m.map,v.stamp(m.ended),T.field("Duration",v.clock(m.duration),"duration"),
+        T.field("Queue",v.clock(m.wait),"queue"),A.honorTip(m),T.field("Rank points",v.digits(m.rp),"rp"),
+        T.field("Reputation",v.digits(m.repGained),"repGained"),"",objectiveText(m.objectives)}
     if m.level then tips[#tips+1]="Level "..m.level end
     if m.joinedLate then tips[#tips+1]="Late join • "..v.clock(A.playTime(m)).." played" end
     for _,r in ipairs(m.items or {}) do
@@ -238,7 +242,9 @@ local function world(v)
             color=W.color(e),zone=zone,when=v.stamp(e.at),
             result=e.result or "—",reason=saved and saved.reason,at=e.at,
             total=r and r.total,wins=r and r.wins,deaths=r and r.deaths,
-            tip=W.identity(e).."|n"..(e.guild and e.guild.."|n" or "")..zone..(e.spell and "|nKilling spell • "..e.spell or ""),
+            tip=W.identity(e).."|n"..(e.guild and T.color(e.guild,"dim").."|n" or "")..zone
+                ..(e.spell and "|nKilling spell • "..T.color(e.spell,"timerGold") or "")
+                ..(saved and saved.reason and "|n"..T.color(saved.reason,"red") or "")..T.action("Select player"),
             encounters=function() go("world",{tab=1,guid=e.guid}) end,
             mark=function(reason) W.mark(d,e,reason); P.refresh(); P.render() end}
     end
@@ -435,22 +441,24 @@ local function wishlistSummary(v,favorites,preview,gear)
     if totals.money>0 then v.favoriteCost=v.favoriteCost.."   •   "..catalog.coins(totals.money) end
     if totals.unknown>0 then v.favoriteCost=v.favoriteCost.."   •   "..totals.unknown.." unpriced" end
     local gaps,costs,marks,unlocks={},{},{},{}
-    local function need(title,label,n,balance,format,list)
+    local function need(title,label,n,balance,format,list,currencyTint)
         if n==0 then return end
         local gap=balance and math.max(0,n-balance)
-        local status=gap and format(gap).." missing" or "balance unknown"
-        costs[#costs+1]=title.."   "..format(n).."  ("..status..")"
+        local status=not gap and "Balance unknown" or gap==0 and "Covered" or format(gap).." missing"
+        local tint=not gap and "dim" or gap==0 and "mint" or "timerGold"
+        costs[#costs+1]=T.field(title,format(n),currencyTint)
+        costs[#costs+1]=T.color(status,tint)
         if not gap then list[#list+1]=(label~="" and label or title).." ?"
         elseif gap>0 then list[#list+1]=format(gap)..(label~="" and " "..label or "") end
         return gap
     end
-    need("Honor","honor",totals.honor,v.honor,v.digits,gaps)
+    need("Honor","honor",totals.honor,v.honor,v.digits,gaps,"honorGained")
     need("Money","",totals.money,gear.money,catalog.coins,gaps)
     local missing,known=0,true
     for _,map in ipairs(v.maps) do
         local n=totals.byMark[map.id]
         if n then
-            local gap=need(map.name.." marks",markLabels[map.scene],n,map.marks,v.digits,marks)
+            local gap=need(map.name.." marks",markLabels[map.scene],n,map.marks,v.digits,marks,"marks")
             if gap then missing=missing+gap else known=false end
         end
     end
@@ -470,7 +478,7 @@ local function wishlistSummary(v,favorites,preview,gear)
         local unknown=not current or current<0
         if unknown or current<target then
             unlocks[#unlocks+1]=label..(unknown and " ?" or "")
-            costs[#costs+1]="Requires "..(full or label)..(unknown and " (current unknown)" or "")
+            costs[#costs+1]=T.color("Requires "..(full or label)..(unknown and " (current unknown)" or ""),"timerGold")
         end
     end
     requirement("Rank "..rank,rank,v.rank)
@@ -491,7 +499,7 @@ local function wishlistSummary(v,favorites,preview,gear)
     elseif #favorites==0 then v.favoriteNeed="Save gear to track the honor and marks you need."
     elseif totals.unknown>0 then v.favoriteNeed="Known costs covered • some prices unavailable"
     else v.favoriteNeed="No known shortfalls" end
-    v.favoriteTip=#costs>0 and table.concat(costs,"|n") or v.favoriteNeed
+    v.favoriteTip="Wishlist requirements|n"..(#costs>0 and table.concat(costs,"|n") or v.favoriteNeed)
     if preview then
         for _,label in ipairs(unlocks) do gaps[#gaps+1]=label end
         if #favorites==0 then
@@ -591,12 +599,12 @@ local function gearView(v,preview)
         if cost=="" then cost=#marks>0 and "Marks only" or e.quest and "Quest reward" or "Price unknown" end
         local req=catalog.requirement(e)
         local spec=P.rewards.specialty[e.id]
-        local tip={name,req,catalog.vendor(e) or "Vendor unavailable",cost}
-        if spec then tip[#tip+1]=spec end
+        local tip={name,req:find("|c",1,true) and req or T.color(req,"violet"),catalog.vendor(e) or "Vendor unavailable",T.color(cost,"gold")}
+        if spec then tip[#tip+1]=T.color(spec,"blue") end
         for _,mark in ipairs(marks) do
             local line=mark.name.." • "..mark.count.." required"
             if mark.short then line=line.." • "..mark.short.." missing" end
-            tip[#tip+1]=line
+            tip[#tip+1]=T.color(line,mark.short and "timerGold" or "marks")
         end
         if e.base and e.seal and price then
             components={e.base.id,e.seal[1]}
@@ -612,10 +620,10 @@ local function gearView(v,preview)
             end
         end
         local owned=not v.offline and read(C_Item and C_Item.GetItemCount or GetItemCount,e.id,true,false,false,false)
-        if owned and owned>0 then tip[#tip+1]=P.UI.ownedLabel end
+        if owned and owned>0 then tip[#tip+1]=T.color(P.UI.ownedLabel,"mint") end
         local gain=P.cfg.showGain~=false and G.gain(e)
-        if gain then tip[#tip+1]="+"..gain.." item levels" end
-        if missing then tip[#tip+1]=missing end
+        if gain then tip[#tip+1]=T.color("+"..gain.." item levels","mint") end
+        if missing then tip[#tip+1]=T.color(missing,"red") end
         v.items[#v.items+1]={id=e.id,name=name,slot=G.slotLabel(e.id),requirement=req,
             price=cost,honorCost=price and price.honor,marks=marks,partsOwned=price and price.baseOwned and price.sealOwned,
             owned=owned and owned>0 or false,gain=gain and "+"..gain.." ilvl" or nil,upgrade=gain,short=missing,saved=not not saved[e.id],

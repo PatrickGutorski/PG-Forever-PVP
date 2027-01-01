@@ -1,4 +1,5 @@
 local _,P=...
+local T=P.UI.tooltip
 local D=P.studio
 local U,pages=D.ui,D.pages
 local right,button,icon,tabs=U.right,U.button,U.icon,U.tabs
@@ -103,7 +104,7 @@ function pages.maps(c,v)
         U.mapStats(c,v,e,x,445,e.rates)
         c:hit(x,150,254,446,function(b)
             if b=="RightButton" then v.history(e) else v.map(e) end
-        end,U.mapTip(v,e).."|nMap details • Right-click for history")
+        end,U.mapTip(v,e).."|n|n"..T.field("Left-click","Map details","violet").."|n"..T.field("Right-click","Match history","violet"))
         for j,k in ipairs({{"Average queue",e.queue},{"Marks",v.digits(e.marks)}}) do
             local y=596+(j-1)*43
             local tint=k[2]=="—" and "dim" or j==1 and c.statColors.queue
@@ -131,7 +132,7 @@ function pages.quests(c,v)
         fit(c,388,y,492,step,q.title,15)
         fit(c,896,y,158,step,q.reward,15,"accent","RIGHT")
         fit(c,1070,y,212,step,q.status,14,q.color,"RIGHT")
-        c:hit(236,y,1064,step,v.questMap,q.title.."|n"..q.status.."|nShow quest giver")
+        c:hit(236,y,1064,step,v.questMap,q.title.."|n"..T.color(q.status,"mint")..T.action("Show quest giver"))
     end
 end
 
@@ -241,7 +242,7 @@ function pages.world(c,v)
         c:card(960,y,320,31,selected and "active" or "raised",-2)
         if selected then c:icon("Check",973,y+8,15,"accent") end
         fit(c,992,y,256,31,t,14,selected and "violet" or "sub","CENTER")
-        c:hit(960,y,320,31,function() pick.mark(t) end,t)
+        c:hit(960,y,320,31,function() pick.mark(t) end,t.."|n"..(selected and "Current mark for " or "Set as the mark for ")..pick.name)
     end
     if pick.reason then
         c:card(960,644,320,34,"lossFill",-2)
@@ -272,7 +273,7 @@ function pages.settings(c,v)
             c:art("Disc",edge-(r.on and 19 or 40),y+23,15,15,"white")
         end
         fit(c,994,y,edge-994-(r.on~=nil and 57 or 4),60,r.value,15,r.change and "accent" or "sub","RIGHT")
-        c:hit(488,y,edge-488,60,r.change,r.label.."|n"..r.detail.."|n"..r.value)
+        c:hit(488,y,edge-488,60,r.change,r.label.."|n"..r.detail.."|n"..T.field("Current",r.value,r.on and "mint" or "violet"))
         if r.play then icon(c,1265,y+15,"Play",r.play,"Play sample") end
         rule(c,488,y+60,812)
     end
@@ -298,6 +299,6 @@ function pages.characters(c,v)
         c:icon("Ranks",trophy,y+55,14,p.rank and "mint" or "dim")
         fit(c,trophy+20,y+51,66,22,"Rank "..(p.rank or "—"),14,p.rank and "sub" or "dim")
         c:icon(on and "Check" or "Right",x+310,y+41,14,"accent")
-        c:hit(x,y,344,96,p.choose,p.name.."|n"..(on and "Viewing profile" or "Switch character"))
+        c:hit(x,y,344,96,p.choose,p.name.."|n"..T.field("Rank",p.rank or "—","rp")..T.action(on and "Viewing profile" or "Switch character"))
     end
 end

@@ -42,9 +42,9 @@ function A.honorTip(m)
     if m.honorGained==nil then
         return m.matchHonor and "Estimated honor from observed gains. Scoreboard unavailable." or "Honor unavailable"
     end
-    local text="Scoreboard honor: "..m.honorGained
+    local text="Scoreboard honor • "..P.UI.statText("honorGained",m.honorGained)
     if m.observedHonor and m.observedHonor~=m.honorGained then
-        text=text.."|nObserved honor: "..m.observedHonor.." (may include other gains)"
+        text=text.."|nObserved honor • "..P.UI.statText("honorGained",m.observedHonor).." (may include other gains)"
     end
     return text
 end

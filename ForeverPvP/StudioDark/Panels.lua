@@ -1,4 +1,5 @@
 local _,P=...
+local T=P.UI.tooltip
 local D=P.studio
 local U=D.ui
 local mid,icon,button,rule=U.mid,U.icon,U.button,U.rule
@@ -34,7 +35,8 @@ function U.teamHeader(c,v,x,y,w,narrow)
         local iconX=left and rankX-size-2 or rankX+rankW+2
         fit(c,rankX,y,rankW,h,side.average,numberSize,side.tint,"CENTER")
         c:icon("AverageRank",iconX,y+floor((h-size)/2),size,side.tint)
-        local tip=side.label.." average PvP rank|nRanks reported for "..side.rankCount.." of "..side.total.." players."
+        local tip=side.label.." average PvP rank|n"..T.field("Average rank",side.average,side.tint)
+            .."|n"..T.field("Ranks reported",side.rankCount.." of "..side.total.." players")
         c:hit(left and center-rankArea or center,y,rankArea,h,nil,tip)
     end
 end
@@ -107,7 +109,8 @@ function D.teams(c,v)
     end
 
     button(c,w-311,12,144,"Group by  •  "..v.grouping,v.nextGrouping,false,
-        "Group both rosters by class or rank, or choose None.|nClick to cycle. Right-click to go back.")
+        "Roster grouping|nGroup both teams by class or rank, or choose None.|n|n"
+        ..T.field("Left-click","Next grouping","violet").."|n"..T.field("Right-click","Previous grouping","violet"))
     if v.grouping~="None" then
         button(c,w-581,12,125,"Expand all",function() v.foldAll(false) end)
         button(c,w-446,12,125,"Collapse all",function() v.foldAll(true) end)
@@ -140,13 +143,14 @@ function D.editor(c,v)
         local y=184+(i-1)*42
         rule(c,17,y,476)
         c:label(20,y,196,42,f.label,15)
-        c:hit(18,y,198,42,nil,f.tip)
+        local tip=f.label.."|n"..T.field("Current",f.value,"violet").."|n"..f.tip
+        c:hit(18,y,198,42,nil,tip)
         if f.change then
-            icon(c,222,y+6,f.edit and "Minus" or "Left",function() f.change("RightButton") end,f.tip)
-            icon(c,461,y+6,f.edit and "Plus" or "Right",function() f.change("LeftButton") end,f.tip)
+            icon(c,222,y+6,f.edit and "Minus" or "Left",function() f.change("RightButton") end,tip)
+            icon(c,461,y+6,f.edit and "Plus" or "Right",function() f.change("LeftButton") end,tip)
         end
         fit(c,255,y+5,203,33,f.value,15,f.edit and "accent" or "text","CENTER")
-        c:hit(255,y+5,203,33,f.edit and function() f.edit(255,y+5,203,33) end or f.change,f.tip)
+        c:hit(255,y+5,203,33,f.edit and function() f.edit(255,y+5,203,33) end or f.change,tip)
     end
     button(c,17,416,134,"Reset layout",v.reset)
     button(c,264,416,106,"Cancel",v.cancel)

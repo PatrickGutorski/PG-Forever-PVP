@@ -37,9 +37,11 @@ local function tooltip(tip,data)
         local icon=specIcon(id)
         title=title.."  •  "..(icon and "|T"..icon..":14|t " or "")..spec
     elseif entry.class then title=title.."  •  All specs" end
-    tip:AddLine(title,.38,.91,.76)
-    if entry.rank and entry.rank>0 then tip:AddLine("Requires PvP rank "..entry.rank,.8,.86,.96) end
-    if favorite[id] then tip:AddLine("|T"..star..":14|t Favorite",1,.82,.5) end
+    local T=P.UI.tooltip
+    T.line(tip," ")
+    T.line(tip,title,"mint")
+    if entry.rank and entry.rank>0 then T.line(tip,"Requires PvP rank "..entry.rank) end
+    if favorite[id] then T.line(tip,"|T"..star..":14|t Favorite","gold") end
 end
 
 -- Reuse two mouse-transparent textures per item button. A recycled slot

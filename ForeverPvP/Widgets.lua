@@ -209,7 +209,7 @@ local function enter(self)
     if not self.tip then return end
     GameTooltip:SetOwner(self,type(self.tipAnchor)=="string" and self.tipAnchor or "ANCHOR_CURSOR")
     if type(self.tip)=="function" then self.tip(GameTooltip)
-    else GameTooltip:SetText(self.tip,1,1,1,1,true) end
+    else UI.tooltip.text(GameTooltip,self.tip,self.action) end
     GameTooltip:Show()
 end
 function UI.highlight(b)
@@ -368,8 +368,8 @@ function UI:item(x,y,size,key,slot,live,borderless)
             local itemLink=savedLink or link
             if pcall(tip.SetHyperlink,tip,itemLink or ("item:"..id)) then return end
         end
-        tip:SetText(id and ("Item #"..id) or tostring(key))
-        tip:AddLine(id and "Item data unavailable" or "Use an item link or ID to see equipment details.")
+        UI.tooltip.title(tip,id and ("Item #"..id) or tostring(key))
+        UI.tooltip.line(tip,id and "Item data unavailable" or "Use an item link or ID to see equipment details.")
     end)
     return n,border,hover.tip,click
 end

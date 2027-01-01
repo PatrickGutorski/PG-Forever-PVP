@@ -1,4 +1,5 @@
 local addon,P=...
+local T=P.UI.tooltip
 local D=P.studio
 local U,pages={},{}
 D.ui,D.pages=U,pages
@@ -323,7 +324,7 @@ local function sidebar(c,v)
     fit(c,66,722,106,21,v.name,16,v.selectedCharacter and v.selectedCharacter.classColor or "sky")
     fit(c,66,743,106,19,(v.offline and "Saved • " or "").."Rank "..(v.rank or "—"),13,v.rank and c.statColors.rp or "dim")
     c:icon("Right",178,736,12,"accent")
-    c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip.."|nSwitch character")
+    c:hit(11,707,186,66,function() v.go("characters") end,v.name.."|n"..v.rankTip..T.action("Switch character"))
 end
 function U.search(c,v,x,y,w,hint)
     frame(c,x,y,w,34,"faint")
@@ -353,9 +354,16 @@ local function headerProgress(c,x,barWidth,pct,progress,fill,tint,short)
 end
 
 local function sessionRates(c,v)
-    local tip=v.offline and "Live session rates are unavailable for offline characters."
-        or not v.sessionStarted and "Session starts when you enter a battleground."
-        or "Current session • Honor and rank points per hour|nIncludes queue and idle time. Independent of the selected period."
+    local tip="Current session|n"
+    if v.offline then
+        tip=tip.."Live rates are unavailable for saved characters."
+    elseif not v.sessionStarted then
+        tip=tip.."Your session starts when you enter a battleground."
+    else
+        tip=tip..T.field("Honor per hour",v.digits(v.sessionHonorHour),"honorGained")
+            .."|n"..T.field("Rank points per hour",v.digits(v.sessionRPHour),"rp")
+            .."|n|nIncludes queue and idle time. Changing the selected period does not affect these rates."
+    end
     local function rate(x,w,value,unit,tint)
         local text=value and v.digits(value)..unit or "—"
         local color=value and tint or "dim"
@@ -381,17 +389,17 @@ local function questSummary(c,v)
     local q=v.currentQuest
     local x,w=936,180
     headerLabel(c,x,q and w-72 or w,q and "PvP Quest" or "PvP Quests","Field","accent")
-    local tip="Field of Honor • "..v.questSummary
+    local tip="Field of Honor|n"..T.color(v.questSummary,"violet")
     if q then
         fit(c,x+w-68,9,68,20,"Week "..q.week,14,"violet","RIGHT")
         local status=q.status=="Ready to turn in" and "Ready" or q.status
         local progress=q.pct and q.short.."  "..status:gsub(" / ","/") or status
         headerProgress(c,x,w,q.pct,progress,"questFill","violet",status)
-        tip=tip.."|n"..q.title.."|n"..q.status
+        tip=tip.."|n"..q.title.."|n"..T.field("Week "..q.week,q.status,"mint")
     else
         headerProgress(c,x,w,v.questCompletion,v.questSummary,"questFill","violet")
     end
-    c:hit(x-12,5,w+24,53,function() v.go("quests") end,tip.."|nOpen weekly quests")
+    c:hit(x-12,5,w+24,53,function() v.go("quests") end,tip..T.action("Open weekly quests"))
 end
 
 local function honorSummary(c,v)
@@ -403,21 +411,22 @@ local function honorSummary(c,v)
     local progress=balance.." / "..target
     local short=progress:gsub("[, ]","")
     local pct=v.honor and v.honor/goal
-    local tip="Current honor   "..balance.."|n"..(wishlist and "Wishlist honor" or "Honor cap").."   "..target
+    local tip="Honor|n"..T.field("Current honor",balance,"honorGained")
+        .."|n"..T.field(wishlist and "Wishlist honor" or "Honor cap",target,"honorGained")
     if pct then
         local remaining=v.digits(goal-v.honor)
         if wishlist then
-            tip=tip.."|n"..(pct>=1 and "Honor cost covered" or remaining.." honor still needed")
-            if goal>v.honorCap then tip=tip.."|nHonor cap   "..v.digits(v.honorCap).." • Buy items in stages." end
+            tip=tip.."|n"..(pct>=1 and T.color("Honor cost covered","mint") or T.color(remaining.." honor still needed","timerGold"))
+            if goal>v.honorCap then tip=tip.."|n"..T.field("Honor cap",v.digits(v.honorCap),"gold").."|nBuy items in stages." end
         else
-            tip=tip.."|n"..(pct>=1 and "Honor cap reached" or remaining.." honor until cap")
+            tip=tip.."|n"..(pct>=1 and T.color("Honor cap reached","mint") or remaining.." honor until cap")
         end
     end
     if totals and totals.unknown>0 then tip=tip.."|nUnpriced items excluded." end
     headerLabel(c,x,68,"Honor","Honor",c.statColors.honorGained)
     headerProgress(c,x,w,pct,progress,"honorFill",c.statColors.honorGained,short)
     c:hit(x,5,74,26,nil,tip)
-    c:hit(x,31,w,27,function() v.rewards("favorites") end,tip.."|nOpen wishlist")
+    c:hit(x,31,w,27,function() v.rewards("favorites") end,tip..T.action("Open wishlist"))
 end
 
 local function marksSummary(c,v)
@@ -442,7 +451,7 @@ local function marksSummary(c,v)
         c:item(pos,31,24,e.id,nil,false,true)
         pair.text:ClearAllPoints()
         pair.text:SetPoint("TOPLEFT",pos+26,-33)
-        c:hit(pos+24,31,pair.span-24,24,nil,e.name.." marks")
+        c:hit(pos+24,31,pair.span-24,24,nil,e.name.."|n"..T.field("Marks",v.digits(e.marks),"marks"))
         x=x+pair.span+gap
     end
 end

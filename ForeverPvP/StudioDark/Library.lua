@@ -1,4 +1,5 @@
 local _,P=...
+local T=P.UI.tooltip
 local D=P.studio
 local U,pages=D.ui,D.pages
 local mid,right,icon,button,tabs=U.mid,U.right,U.icon,U.button,U.tabs
@@ -18,9 +19,11 @@ local function code(v,m)
     return ids[m] or "—"
 end
 local function hint(v,m)
+    local id=v.page=="history" and "  •  "..code(v,m) or ""
     local units=v.page~="history" and "|nKB = Killing blows    •    RP = Rank points" or ""
-    local id=v.page=="history" and code(v,m).."    •    " or ""
-    return id..v.stamp(m.ended).."|n"..v.clock(m.wait).." queue    •    "..v.clock(m.duration).." elapsed"..units.."|nOpen battle report"
+    return m.map..id.."|n"..v.stamp(m.ended)
+        .."|n"..T.field("Queue",v.clock(m.wait),"queue").."|n"..T.field("Duration",v.clock(m.duration),"duration")
+        ..units..T.action("Open battle report")
 end
 local statTips={
     killingBlows="Killing blows (KB)|nEnemy players you dealt the last hit to.",

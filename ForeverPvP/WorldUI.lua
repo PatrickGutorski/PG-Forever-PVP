@@ -1,5 +1,6 @@
 local _,P=...
 local W=P.world
+local T=P.UI.tooltip
 local function color(e)
     local class=RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
     if class then return string.format("%02x%02x%02x",class.r*255,class.g*255,class.b*255) end
@@ -20,10 +21,10 @@ local function identity(e)
 end
 W.identity,W.color,W.level,W.classLabel=identity,color,level,classLabel
 local function details(tip,e)
-    tip:SetText(identity(e))
-    if e.guild then tip:AddLine(e.guild) end
-    if e.spell then tip:AddLine("Killing spell • "..e.spell) end
-    if e.reason then tip:AddLine(e.reason) end
+    T.title(tip,identity(e))
+    if e.guild then T.line(tip,e.guild,"dim") end
+    if e.spell then T.line(tip,"Killing spell • "..e.spell,"timerGold") end
+    if e.reason then T.line(tip,e.reason,"red") end
 end
 local contextWidth,itemHeight=268,30
 local function setupMenu(f)
@@ -136,27 +137,28 @@ end
 local function tooltip(tip,e,clickable)
     details(tip,e)
     local kit=pingKit(e)
-    if kit then tip:AddLine("Ping • "..(pingLabels[kit] or kit),1,.82,.5) end
+    if kit then T.line(tip,"Ping • "..(pingLabels[kit] or kit),"gold") end
     local count,last=0,nil
     for _,r in ipairs(P.d.encounters or {}) do
         if r.guid==e.guid then count=count+1; last=r end
     end
-    tip:AddLine(count..(count==1 and " encounter" or " encounters"))
-    if last then tip:AddLine("Last encounter • "..date("%d %b %H:%M",last.at)) end
-    if e.warning then tip:AddLine(e.warning) end
-    if e.targeting and time()==e.at then tip:AddLine("Targeting you",1,.4,.4) end
+    T.line(tip,count..(count==1 and " encounter" or " encounters"),"blue")
+    if last then T.line(tip,"Last encounter • "..date("%d %b %H:%M",last.at)) end
+    if e.warning then T.line(tip,e.warning,"timerGold") end
+    if e.targeting and time()==e.at then T.line(tip,"Targeting you","red") end
+    T.line(tip," ")
     if clickable then
         local locked=P.read(InCombatLockdown)
         if not locked and e.guid and e.guid==P.read(UnitGUID,"target") then
-            tip:AddLine("Left-click to ping this enemy")
+            T.line(tip,"Left-click to ping this enemy","violet")
         else
-            tip:AddLine("Left-click row to target")
+            T.line(tip,"Left-click row to target","violet")
         end
-        if locked then tip:AddLine("Shift+left-click to ping Attack on your current target") end
+        if locked then T.line(tip,"Shift+left-click to ping Attack on your current target","violet") end
     elseif P.cfg.worldClick~=false and P.read(InCombatLockdown) then
-        tip:AddLine("New targeting assignments unlock after combat.")
+        T.line(tip,"New targeting assignments unlock after combat.","dim")
     end
-    tip:AddLine("Right-click to manage")
+    T.line(tip,"Right-click to manage","violet")
 end
 
 -- Keep protected buttons off the movable HUD's parent/anchor chain. The panel
@@ -244,7 +246,7 @@ local function createTargets()
             if not bindings[i] then return end
             GameTooltip:SetOwner(self,"ANCHOR_CURSOR")
             local e=bindings[i].enemy
-            if e.plate then GameTooltip:SetText(plateTip(pingEnemy(self),true))
+            if e.plate then T.text(GameTooltip,plateTip(pingEnemy(self),true),true)
             else tooltip(GameTooltip,e,true) end
             GameTooltip:Show()
         end)

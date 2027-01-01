@@ -706,7 +706,47 @@ local function checkTooltip(h)
     h.scripts.OnLeave(h)
     assert(not GameTooltip:IsOwned(h))
 end
-checkTooltip(P.minimap)
+-- Hovering a pooled button must rebuild the tooltip, including blank lines,
+-- wrapped details and short, right-aligned values. Native item paths bypass it.
+do
+    local T=P.UI.tooltip
+    local lines,fields
+    function GameTooltip:SetText(title,r,g,b,alpha,wrap)
+        assert(wrap and alpha==1 and r and g and b)
+        self.text=title
+        lines,fields={},{}
+    end
+    function GameTooltip:AddLine(text,r,g,b,wrap)
+        assert(wrap and r and g and b)
+        lines[#lines+1]=text
+    end
+    function GameTooltip:AddDoubleLine(left,right,r,g,b,vr,vg,vb)
+        assert(r and g and b and vr and vg and vb)
+        fields[left]=right
+    end
+    checkTooltip(P.minimap)
+    assert(GameTooltip.text=="Forever PvP" and fields["Left-click"]=="Open journal" and fields.Drag=="Move button")
+    local c=P.UI.canvas(CreateFrame())
+    c:begin()
+    local tip="Honor|n"..T.field("Current",1200,"honorGained").."|nDetails"..T.action("Open wishlist")
+    local hover=c:hit(0,0,20,20,nil,tip)
+    hover.scripts.OnEnter(hover)
+    assert(GameTooltip.text=="Honor" and fields.Current==P.UI.statText("honorGained",1200))
+    assert(lines[1]=="Details" and lines[2]==" " and lines[3]==T.color("Open wishlist","violet"))
+    c:begin()
+    assert(c:hit(0,0,20,20,nil,"Updated\nSecond line")==hover)
+    assert(GameTooltip.text=="Updated" and #lines==1 and lines[1]=="Second line" and not next(fields))
+    c:begin()
+    c:hit(0,0,20,20,nil,nil)
+    assert(not GameTooltip:IsOwned(hover))
+    local _,_,equipped=c:item(0,0,20,456,1,true)
+    equipped(GameTooltip)
+    assert(GameTooltip.slot==1)
+    local _,_,saved=c:item(0,0,20,link)
+    saved(GameTooltip)
+    assert(GameTooltip.link==link)
+    GameTooltip.SetText,GameTooltip.AddLine,GameTooltip.AddDoubleLine=nil,nil,nil
+end
 C_PvP.GetPostMatchItemRewards=function() return {{link="item:777",quantity=2}} end
 GetNumBattlefieldScores=const(20)
 C_PvP.GetScoreInfo=function(i)

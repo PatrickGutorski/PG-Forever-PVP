@@ -2,6 +2,7 @@ local _,P=...
 local fmt,read=string.format,P.read
 local L=P.layout
 local I=P.interface
+local T=P.UI.tooltip
 local function val(x) return tostring(x or "—") end
 local function clock(s)
     if not s then return "—" end
@@ -117,9 +118,9 @@ end
 local function gainStrip(c,y,honor,rp,elapsed,battle,timer,tint,result)
     local height=battle and stripHeight or sessionHeight
     local iconY=y+(height-14)/2
-    local hint=battle and " gained in this battle. Hourly rate uses your time in this match."
-        or not P.start and " • Session starts when you enter a battleground."
-        or " gained this session. Hourly rate includes queues and idle time."
+    local hint=battle and "Hourly rate uses your time in this battle."
+        or not P.start and "Your session starts when you enter a battleground."
+        or "Hourly rate includes queues and idle time."
     local divider=c.panelWidth/2
     local function metric(x,right,icon,title,gain,tint)
         local width=right-x
@@ -131,16 +132,21 @@ local function gainStrip(c,y,honor,rp,elapsed,battle,timer,tint,result)
         local amount=c:label(x+inset,y,width-inset-rateWidth-1,height,gain and prefix..digits(gain) or "—",style.value,tint)
         UI.fitHudText(amount,style.value)
         c:label(right-rateWidth,y,rateWidth,height,rate and digits(rate).."/h" or "—",style.detail,"sub","RIGHT")
-        c:hit(x,y,width,height,nil,icon=="Honor" and result and A.honorTip(result) or title..hint)
+        local tip=icon=="Honor" and result and A.honorTip(result) or title
+        if gain and not (result and icon=="Honor" and result.honorGained) then
+            tip=tip.."|n"..T.field(battle and "This battle" or "This session",digits(gain),tint)
+        end
+        if rate then tip=tip.."|n"..T.field("Per hour",digits(rate),tint) end
+        c:hit(x,y,width,height,nil,tip.."|n"..hint)
     end
     strip(c,y,divider,battle and "card" or "bg",height)
     if timer then
         c:icon("Clock",12,iconY,14,tint)
         c:label(34,y,divider-40,stripHeight,timer,timer:find("^AFK") and style.detail or style.value,tint)
         if tint=="red" and timer:find("^PvP!") then
-            c:hit(12,y,divider-18,stripHeight,nil,"Inactive debuff • Enter PvP combat before it expires.")
+            c:hit(12,y,divider-18,stripHeight,nil,"Inactive debuff|n"..T.color("Enter PvP combat before it expires.","red"))
         elseif timer:find("^AFK") then
-            c:hit(12,y,divider-18,stripHeight,nil,"Estimated time to auto-AFK based on observed activity. The server may remove you earlier.")
+            c:hit(12,y,divider-18,stripHeight,nil,"Auto-AFK estimate|nBased on observed activity. The server may remove you earlier.")
         end
         metric(divider+12,c.panelWidth-12,"Honor","Honor",honor,statColors.honorGained)
     else
@@ -187,7 +193,7 @@ local function reputationBar(c,m,y,elapsed,cfg)
         if cfg.hideExalted then return y end
         c:art("Strip",0,y,c.panelWidth,stripHeight,"card",-4)
         progressBar(c,12,y,c.panelWidth-24,progress,label,repFill,stripHeight,12)
-        c:hit(12,y,c.panelWidth-24,stripHeight,nil,name.." • "..standing)
+        c:hit(12,y,c.panelWidth-24,stripHeight,nil,name.."|n"..standing)
         c:art("Tile",0,y+stripHeight,c.panelWidth,1,"track",-2)
         return y+stripHeight+1
     end
@@ -196,11 +202,11 @@ local function reputationBar(c,m,y,elapsed,cfg)
     local divider=c.panelWidth-118
     strip(c,y,divider,"card")
     progressBar(c,12,y,divider-24,progress,amount,repFill,stripHeight,12)
-    c:hit(12,y,divider-24,stripHeight,nil,name.." • "..standing)
+    c:hit(12,y,divider-24,stripHeight,nil,name.."|n"..standing)
     local gain=c.readOnly and 275 or m.repGained
     local rate=hourly(gain,elapsed)
     local tip="Reputation gained in this battle"
-    if rate then tip=tip.."|n"..digits(rate).." rep per hour" end
+    if rate then tip=tip.."|n"..T.color(digits(rate).." rep per hour","repGained") end
     c:icon("Ranks",divider+10,y+3,14,statColors.repGained)
     local gainLabel=c:label(divider+30,y,c.panelWidth-divider-34,stripHeight,gain and "+"..digits(gain).." rep" or "—",style.value,statColors.repGained)
     UI.fitHudText(gainLabel,style.value)
@@ -237,7 +243,7 @@ local function rankHeader(c,d)
     local first=108
     local tip=rankProgress(c,first,7,c.panelWidth-first-43,P)
     local amount,left=weekly(P)
-    if amount then tip=tip.."|nWeekly RP: "..amount.." • "..digits(left).." remaining" end
+    if amount then tip=tip.."|n"..T.field("Weekly RP",amount,"rp").."|n"..digits(left).." remaining" end
     c:hit(10,3,c.panelWidth-53,24,nil,tip)
     c:art("Strip",0,30,c.panelWidth,28,"card",-5,.48)
     c:icon("Honor",12,36,16,statColors.honorGained)
@@ -1158,12 +1164,12 @@ function G.rankTip(tip,remaining,amount,left)
         local rate=A.summary(5,profile).rpHour
         if rate and rate>0 then
             local minutes=math.ceil(60*remaining/rate)
-            tip=tip..fmt("|nEstimated battle time   %dh %02dm",math.floor(minutes/60),minutes%60)
+            tip=tip.."|n"..T.field("Estimated battle time",fmt("%dh %02dm",math.floor(minutes/60),minutes%60),"duration")
                 .."|nBased on "..digits(rate).." rank points/hour across recorded battles. Excludes queues."
         end
     end
     if amount then
-        tip=tip.."|n"..(profile and "Last saved weekly RP: " or "Weekly RP: ")..amount.." • "..digits(left).." remaining"
+        tip=tip.."|n"..T.field(profile and "Last saved weekly RP" or "Weekly RP",amount,"rp").."|n"..digits(left).." remaining"
     end
     return tip
 end
@@ -1320,10 +1326,10 @@ local function minimapButton()
     end)
     b:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_CURSOR")
-        GameTooltip:SetText("Forever PvP")
-        GameTooltip:AddLine("Left-click for journal",1,1,1)
-        GameTooltip:AddLine(P.uiHidden and "Right-click to show Forever PvP" or "Right-click to hide Forever PvP",1,1,1)
-        GameTooltip:AddLine("Drag to reposition")
+        T.title(GameTooltip,"Forever PvP")
+        T.pair(GameTooltip,"Left-click","Open journal","violet")
+        T.pair(GameTooltip,"Right-click",P.uiHidden and "Show Forever PvP" or "Hide Forever PvP","violet")
+        T.pair(GameTooltip,"Drag","Move button","violet")
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave",function() GameTooltip:Hide() end)

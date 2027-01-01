@@ -2,9 +2,27 @@
 local P=assert(loadfile("test.lua"))("design-tests")
 -- Verify actual media references even when a design bypasses the common art helper.
 local checked={}
+-- Render the actual hover strings from every page. Formatting separators must
+-- be consumed by the tooltip renderer, never shown to the player.
+local rendered={}
+local function checkLine(_,text)
+    assert(type(text)=="string" and not text:find("[\n\t]") and not text:find("|n",1,true),text)
+end
+local tipMock={SetText=checkLine,AddLine=checkLine,AddDoubleLine=function(self,left,right)
+    checkLine(self,left)
+    checkLine(self,right)
+end}
 local finish=P.UI.finish
 function P.UI:finish()
     finish(self)
+    local hits=self.pools.hits or {}
+    for i=1,hits.used or 0 do
+        local tip=hits[i].tip
+        if type(tip)=="string" and not rendered[tip] then
+            P.UI.tooltip.text(tipMock,tip,hits[i].action)
+            rendered[tip]=true
+        end
+    end
     local textures=self.pools.tex or {}
     for i=1,textures.used or 0 do
         local path=textures[i].texturePath
