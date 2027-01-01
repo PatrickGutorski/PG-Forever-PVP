@@ -11,7 +11,7 @@ PvP companion for **World of Warcraft Forever 1.60.1**. In game, the addon still
 
 **Upgrading from `ForeverPvP`?** [Copy your saved settings and history](INSTALL.md#updating-and-saved-data) before launching WoW.
 
-- Download [PGForeverPVP.zip](https://github.com/PatrickGutorski/PG-Forever-PVP/raw/refs/heads/main/PGForeverPVP.zip).
+- Download [PGForeverPVP.zip](https://github.com/PatrickGutorski/PG-Forever-PVP/releases/latest/download/PGForeverPVP.zip).
 - Extract it and copy the entire **PGForeverPVP** folder, including **StudioDark**, into your client’s **Interface/AddOns** folder.
 - Restart WoW and enable **Forever PvP** at character selection.
 - On first login, complete the [HUD tutorial](GUIDE.md#first-login) to unlock the addon. Existing users can replay it with `/fpvp tutorial`.

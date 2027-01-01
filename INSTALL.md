@@ -6,7 +6,7 @@ PG Forever PVP targets World of Warcraft Forever 1.60.1. The AddOns list and in-
 
 ## Download and install
 
-1. Download [PGForeverPVP.zip](https://github.com/PatrickGutorski/PG-Forever-PVP/raw/refs/heads/main/PGForeverPVP.zip).
+1. Download [PGForeverPVP.zip](https://github.com/PatrickGutorski/PG-Forever-PVP/releases/latest/download/PGForeverPVP.zip).
 2. Extract the archive and find the `PGForeverPVP` folder. It includes the `StudioDark` subfolder.
 3. Copy that folder into your Forever client's `Interface/AddOns` directory. Create `Interface` and `AddOns` if needed.
 4. Confirm this layout:

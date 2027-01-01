@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.125
 
 - Renamed the project and package to **PG Forever PVP**. In-game names, labels and `/fpvp` stay the same. [Copy your existing settings and history](INSTALL.md#updating-and-saved-data) before first login with the renamed folder.
+- Practice alerts, chat messages and pings now appear at the bottom of the tutorial panel, leaving the heading visible.
+- Step 10 shows the small Battle HUD alongside the minimap. The target card and Threat Tracker stay in step 9. Step 11 hides the minimap and dashboard so you can focus on group buffs.
 
 ## 0.3.124
 

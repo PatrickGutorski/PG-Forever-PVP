@@ -1,4 +1,4 @@
-# PG Forever PVP 0.3.124
+# PG Forever PVP 0.3.125
 
 For World of Warcraft Forever 1.60.1. The addon appears as **Forever PvP** in game.
 
@@ -6,7 +6,7 @@ For World of Warcraft Forever 1.60.1. The addon appears as **Forever PvP** in ga
 
 If your previous folder was `ForeverPvP`, [copy your saved data and move the old addon out of AddOns](INSTALL.md#updating-and-saved-data) before launching WoW.
 
-1. Download [PGForeverPVP.zip](https://github.com/PatrickGutorski/PG-Forever-PVP/raw/refs/heads/main/PGForeverPVP.zip) and extract it.
+1. Download [PGForeverPVP.zip](https://github.com/PatrickGutorski/PG-Forever-PVP/releases/latest/download/PGForeverPVP.zip) and extract it.
 2. Copy the **PGForeverPVP** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
 3. Check that the addon manifest is at `Interface/AddOns/PGForeverPVP/PGForeverPVP.toc`. Avoid an extra nested project or `PGForeverPVP` folder.
 4. Start or restart the client. At character selection, open **AddOns** and enable **Forever PvP**.
