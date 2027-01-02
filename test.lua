@@ -2633,20 +2633,27 @@ do
         GetMapWorldSize=function() return 1000,600 end}
     C_AreaPoiInfo={GetAreaPOIForMap=function() return pins and {1,2} end,
         GetAreaPOIInfo=function(_,id) return pins[id] end}
-    local function locate(index)
+    local function locate(index,expected)
         event((pins or P.iconMatch~=P.d.live) and "AREA_POIS_UPDATED" or "MINIMAP_ZONE_CHANGED")
         local h={mode="Objectives"}
         O.describe(nil,P.d.live,h)
-        for i,node in ipairs(h.nodes) do assert(node.here==(index==i),node.name) end
-        local stripe
+        for i,node in ipairs(h.nodes) do assert((node.locationTint~=nil)==(index==i),node.name) end
+        local tint=index and h.nodes[index].locationTint
+        if expected then assert(tint==expected) end
+        local left,right,fill
         for _,t in ipairs(P.hud.ui.pools.tex) do
             if t.visible and t.width==3 and t.height==P.UI.hud.row-6 and t.drawOrder==-3 then
-                assert(not stripe and t.tint=="acb4ff")
-                stripe=t
+                assert(not right and tint and t.tint==P.UI.palette[tint]:lower())
+                if left then right=t else left=t end
+            elseif t.visible and t.height==P.UI.hud.row and t.drawOrder==-4 and t.alpha==.12 then
+                assert(not fill and tint and t.tint==P.UI.palette[tint]:lower())
+                fill=t
             end
         end
-        assert((stripe~=nil)==(index~=nil))
-        return stripe
+        if not index then assert(not left and not right and not fill); return end
+        assert(left and right and fill and left.y==right.y and left.y==fill.y-3)
+        assert(left.x+left.width==fill.x-2 and right.x==fill.x+fill.width+2)
+        return left
     end
     locate(nil)
     zone="The Lumber Mill"
@@ -2654,11 +2661,26 @@ do
     assert(locate(3).y==y-3 and buttons["Lumber Mill"].y==y)
     if not P.window:IsShown() then cmd("") end
     P.model.go("home")
-    assert(P.model.context.nodes[3].here)
+    assert(P.model.context.nodes[3].locationTint=="mint")
     zone,mini="","Schmiede"
-    locate(2)
-    assert(P.model.context.nodes[2].here and not P.model.context.nodes[3].here)
+    locate(2,"mint")
+    assert(P.model.context.nodes[2].locationTint=="mint" and not P.model.context.nodes[3].locationTint)
+    -- Ownership can change without the player leaving the objective.
+    P.d.live.nodes[2].state="Horde"
+    P.render()
+    locate(2,"gold")
+    assert(P.model.context.nodes[2].locationTint=="gold")
+    local edges=0
+    for _,t in ipairs(P.window.ui.pools.tex) do
+        if t.visible and t.width==3 and t.drawOrder==-3 and t.tint==P.UI.palette.gold:lower() then
+            edges=edges+1
+        end
+    end
+    assert(edges==2)
     P.window:Hide()
+    P.d.live.nodes[2].state="Alliance"
+    P.render()
+    locate(2,"mint")
     zone,mini="Arathi Basin",nil
     locate(nil)
     zone="Friedhof"
@@ -2681,7 +2703,7 @@ do
     assert(P.currentObjective==5)
     local model={mode="Objectives"}
     O.describe(nil,P.d.live,model)
-    for _,node in ipairs(model.nodes) do assert(not node.here) end
+    for _,node in ipairs(model.nodes) do assert(not node.locationTint) end
     pins,zone=nil,"East Frostwolf Tower"
     locate(7)
     zone="Snowfall Graveyard"

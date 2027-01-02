@@ -429,9 +429,12 @@ function UI:hudRow(x,y,w,index,selected)
     local tint=selected and "active" or index%2==1 and "card" or "nav"
     self:rect(x,y,w,style.row,tint,-5)
 end
-function UI:objectiveHighlight(x,y,w,h)
-    self:rect(x,y,w,h,"primary",-4,.21)
-    self:rect(x,y+3,3,h-6,"accent",-3)
+function UI:objectiveHighlight(x,y,w,h,tint)
+    if not tint then return end
+    self:rect(x,y,w,h,tint,-4,.12)
+    -- Keep both edges clear of the callout button and its protected hit area.
+    self:rect(x-5,y+3,3,h-6,tint,-3)
+    self:rect(x+w+2,y+3,3,h-6,tint,-3)
 end
 -- Center the icon and the measured text together over the value's cell.
 function UI:compactStatTitle(x,y,w,key,title,tint,size,h)

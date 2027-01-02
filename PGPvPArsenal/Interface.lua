@@ -828,6 +828,8 @@ function I.draw(f,v)
     if I.activityKind=="live" and screen.page=="home" then
         I.liveRows,I.liveDeaths,I.liveHonor,I.liveRP=P.teamRows,P.d.live.observedDeaths,P.earned,P.earnedRP
         I.liveObjective=P.currentObjective
+        local current=v.context.nodes[I.liveObjective]
+        I.liveObjectiveTint=current and current.locationTint
     else I.liveRows=nil end
     I.revision,I.worldRevision=A.detailRevision,W.revision
 end
@@ -836,6 +838,7 @@ function I.changed()
         local kind,entry=I.activity()
         -- A batched score or currency event can arrive in the same second as the clock tick.
         if kind=="live" and screen.page=="home" and (I.liveRows~=P.teamRows or I.liveObjective~=P.currentObjective or
+            I.liveObjectiveTint~=P.objectives.locationTint(entry,P.currentObjective) or
             I.liveDeaths~=entry.observedDeaths or I.liveHonor~=P.earned or I.liveRP~=P.earnedRP) then return true end
         if kind~=I.activityKind or ((kind=="live" or kind=="queue") and time()>P.last) then return true end
     end

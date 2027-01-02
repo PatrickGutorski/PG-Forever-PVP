@@ -74,9 +74,6 @@ function O.zoneIndex(scene,zone)
     if scene=="Basin" and s:find("friedhof",1,true) then return end
     return identify(scene,s)
 end
-local function here(m,index)
-    return m==P.iconMatch and m==P.d.live and not m.ended and P.currentObjective==index
-end
 local function valleyHome(i)
     if i==12 then return nil end -- Snowfall starts neutral.
     return (i<=4 or i>=9 and i<12) and A or H
@@ -1302,11 +1299,16 @@ end
 local function modeIcon(enemy)
     return enemy and "Battle" or "Gear", enemy and "gold" or "mint"
 end
+function O.locationTint(m,index)
+    if index and index==P.currentObjective and m==P.iconMatch and m==P.d.live and not m.ended and m.nodes and m.nodes[index] then
+        local _,tint=modeIcon(enemyHeld(m,m.nodes[index]))
+        return tint
+    end
+end
 local function showMode(slot,enemy)
-    local asset=modeIcon(enemy)
+    local asset,tint=modeIcon(enemy)
     slot.glyph:SetTexture(P.UI.media..asset..".tga")
-    if enemy then slot.glyph:SetVertexColor(1,.82,.5)
-    else slot.glyph:SetVertexColor(.38,.91,.76) end
+    slot.glyph:SetVertexColor(P.UI.rgb(tint))
 end
 local routeNames={"Tun","Ramp","GY","FR","Roof","Mid"}
 local function routeCall(enemy,outbound,i)
@@ -1781,7 +1783,7 @@ end
 local function nodeRow(c,m,n,y,icon,flagHome,centerFlag,index)
     local rowLeft,width=panelInset,c.panelWidth-2*panelInset
     c:hudRow(rowLeft,y,width,index)
-    if here(m,index) then c:objectiveHighlight(rowLeft,y,width,style.row) end
+    c:objectiveHighlight(rowLeft,y,width,style.row,O.locationTint(m,index))
     local side=n.side or n.state
     local tint=colors[side] or "sub"
     local owner=ownerColor(n)
@@ -1834,7 +1836,7 @@ end
 -- Keep call targets stationary when a timer appears.
 local function avRow(c,m,index,rowLeft,y,w,stripe)
     c:hudRow(rowLeft,y,w,stripe)
-    if here(m,index) then c:objectiveHighlight(rowLeft,y,w,style.row) end
+    c:objectiveHighlight(rowLeft,y,w,style.row,O.locationTint(m,index))
     local x=rowLeft+rowInset
     local n=m.nodes[index]
     local destroyed=n.state=="Destroyed"
@@ -2178,7 +2180,7 @@ function O.describe(c,m,h)
             elseif type(icon)=="string" and node.side==factionSides(m) then icon="CapturedFlag" end
         end
         h.nodes[i]={name=node.name,short=shortNames[node.name] or avNames[scene=="Frost" and i or 0] or node.name,
-            icon=icon,color=color,status=status,pct=pct,timer=not not timer,here=here(m,i),
+            icon=icon,color=color,status=status,pct=pct,timer=not not timer,locationTint=O.locationTint(m,i),
             state=state,faction=faction,attacker=state=="Contested" and node.side or nil,
             homeFaction=scene=="Frost" and valleyHome(i) or nil,
             bind=function(x,y,w,height)
