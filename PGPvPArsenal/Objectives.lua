@@ -1205,6 +1205,7 @@ function O.message(m,event,text,summary)
     if not duplicate then P.ping(m,"gamePing") end
     return true
 end
+local scoreSuffix=" (Addon: PvP Arsenal)"
 function O.report(m,text,_,sampleAge,source)
     if (not announcementsEnabled(m) and not P.cfg.playerPing) or type(text)~="string" or (not m.nodes and not prepare(m)) then return end
     local scene=O.scene(m.map)
@@ -1218,7 +1219,8 @@ function O.report(m,text,_,sampleAge,source)
             end
         end
     end
-    local s=reportText(text)
+    -- Keep the original message for chat echo matching, including its attribution.
+    local s=reportText(text:sub(-#scoreSuffix)==scoreSuffix and text:sub(1,-#scoreSuffix-1) or text)
     local function record(node,tag,tint)
         local fresh=addReport(m,{name=node and node.name,tag=tag,tint=tint or "gold",
             incoming=tag:match("Incoming$")~=nil,
@@ -1697,13 +1699,13 @@ local function chatTimer(c,n,right,y,height,text)
     c:label(x+18,top,width-18,19,text,style.body,"timerGold","RIGHT")
 end
 local function fortReport(m)
-    return "Fortifications remaining: Alliance "..remainingForts(m,A).." bunkers, Horde "..remainingForts(m,H).." towers"
+    return "Fortifications remaining: Alliance "..remainingForts(m,A).." bunkers, Horde "..remainingForts(m,H).." towers"..scoreSuffix
 end
 local function flagScore(m)
     local a,b=currentScores(m)
     if not a or not b or a>=3 or b>=3 then return end
     local need=3-((m.team or P.team)==1 and a or b)
-    return "Alliance "..a.." - Horde "..b..". We need "..need..(need==1 and " capture" or " captures").." to win."
+    return "Alliance "..a.." - Horde "..b..". We need "..need..(need==1 and " capture" or " captures").." to win."..scoreSuffix
 end
 local function scoreHeader(c,m,scene,y,a,b)
     local iconY,iconW,iconH=y+31,22,23

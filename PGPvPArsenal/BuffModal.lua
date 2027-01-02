@@ -1,8 +1,8 @@
 local _,P=...
-local O,UI,U=P.objectives,P.UI,P.studio.ui
-local width,step=468,56
-local postWidth,postHeight=204,34
-local frame,preview,match,choice,skip
+local O,UI=P.objectives,P.UI
+local size,gap,pad=40,6,8
+local height,controlSize=88,26
+local frame,preview,match,choice,skip,previewMatch
 
 local function liveReport(refresh)
     if not preview and match and match==P.d.live and not P.uiHidden and not P.layout.draft then
@@ -13,7 +13,7 @@ end
 local function close()
     if InCombatLockdown() then return end
     if match then match.buffChecked=true end
-    preview=nil
+    preview,previewMatch=nil,nil
     O.updateBuffReminder()
 end
 
@@ -41,7 +41,7 @@ local function beforeCast(b,button)
     b:SetAttribute("type1",nil)
 end
 
--- Keep the title in place as the buff list grows or shrinks. Until the
+-- Keep the strip centered as icons appear and disappear. Until the
 -- first drag, retain the original position above the action bars.
 local function place(f)
     f:ClearAllPoints()
@@ -76,35 +76,36 @@ local function create()
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f.ui=UI.canvas(f)
-    local title=CreateFrame("Frame",nil,f)
-    f.title=title
-    title:SetPoint("TOPLEFT")
-    title:SetSize(width-46,58)
-    title:EnableMouse(true)
-    title:RegisterForDrag("LeftButton")
-    local hint=title:CreateTexture(nil,"HIGHLIGHT")
-    hint:SetTexture(UI.media.."MoveCursor.tga")
-    hint:SetSize(16,16)
-    hint:SetPoint("CENTER")
-    title:SetScript("OnDragStart",function()
+    local grip=CreateFrame("Button",nil,f)
+    f.grip=grip
+    grip:SetPoint("BOTTOMLEFT",f,"BOTTOMLEFT",6,4)
+    grip:SetSize(controlSize,controlSize)
+    UI.highlight(grip)
+    grip:RegisterForDrag("LeftButton")
+    grip:SetScript("OnDragStart",function()
         if moving or InCombatLockdown() then return end
         moving="dragging"
         f:StartMoving()
     end)
-    title:SetScript("OnDragStop",function() stopDrag(true) end)
-    title:SetScript("OnHide",function() stopDrag(false) end)
+    grip:SetScript("OnDragStop",function() stopDrag(true) end)
+    grip:SetScript("OnHide",function(self)
+        if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+        stopDrag(false)
+    end)
     local cast=CreateFrame("Button",nil,f,"SecureActionButtonTemplate")
     f.cast=cast
     UI.highlight(cast)
-    cast:RegisterForClicks("LeftButtonDown","LeftButtonUp")
+    cast:RegisterForClicks("LeftButtonDown","LeftButtonUp","RightButtonUp")
     cast:SetScript("PreClick",beforeCast)
     cast:SetScript("PostClick",function(self,button,down)
-        if not down and not InCombatLockdown() then O.updateBuffReminder() end
+        if down or InCombatLockdown() then return end
+        if button=="RightButton" and self.row and self.row.cycle then choice=choice+1 end
+        O.updateBuffReminder()
     end)
     local post=O.makeReportButton("Buff report",f)
     f.post=post
-    post:SetSize(postWidth,postHeight)
-    post:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-16,14)
+    post:SetSize(controlSize,controlSize)
+    post:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-36,4)
     post.buildReport=function() return liveReport(true) end
     post:SetScript("PostClick",function(self,button,down)
         if button~="LeftButton" or down or InCombatLockdown() then return end
@@ -113,86 +114,81 @@ local function create()
     return f
 end
 
-local function cycle()
-    if InCombatLockdown() then return end
-    choice=choice+1
-    O.updateBuffReminder()
-end
-
 local function toggleSkip()
     if InCombatLockdown() or preview then return end
     skip=not skip
     O.updateBuffReminder()
 end
 
-local function drawRow(c,row,y)
-    local color=row.own and "mint" or "sub"
-    c:card(16,y,width-32,50,row.own and "active" or "card")
-    c:inventoryIcon(24,y+6,38,row.icon,row.own and "mint" or "track")
-    U.fit(c,72,y+3,188,24,row.name,15,"sky")
-    local detail=row.group and "Group buff" or row.own and "Personal cast" or "Missing on you"
-    U.fit(c,72,y+27,188,20,detail,13,row.group and "mint" or "dim")
-    if row.cycle then
-        U.icon(c,418,y+9,"Right",cycle,"Choose the next blessing")
-    end
-    if row.own then
-        local x=row.cycle and 264 or 296
-        c:card(x,y+8,148,34,row.unit and "rankFill" or "raised",-3)
-        U.mid(c,x+4,y+8,140,34,"Cast on self",14,color)
-    end
-    if row.unit then
-        local b=frame.cast
-        b.row=row
-        b.tip="Cast "..row.name.." on yourself"
-        if row.group then b.tip=b.tip.."|nGroup casts may consume a reagent." end
-        b:SetAttribute("spell",row.name)
-        b:SetAttribute("unit",row.unit)
-        b:SetAttribute("type1","spell")
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT",frame,"TOPLEFT",16,-y)
-        b:SetSize(row.cycle and 400 or width-32,50)
-        b:Show()
-    end
+local function setTip(b,tip)
+    if b.tip==tip then return end
+    b.tip=tip
+    if GameTooltip:IsOwned(b) then b:GetScript("OnEnter")(b) end
 end
 
-local function draw(text,status,missing)
+local function drawIcon(c,row,x)
+    local border=row.own and "DA9597" or "996366"
+    c:rect(x,pad,size,size,border,-2)
+    local icon=c:inventoryIcon(x,pad,size,row.icon)
+    icon:SetDesaturated(true)
+    icon:SetVertexColor(1,.70,.70)
+    if not row.unit then
+        c:hit(x,pad,size,size,nil,row.name.."|n"..(preview and "Preview" or "Missing on you"))
+        return
+    end
+    local b=frame.cast
+    b.row=row
+    local tip=row.name.."|nLeft-click to cast on yourself."
+    if row.group then tip=tip.."|nGroup casts may consume a reagent." end
+    if row.cycle then tip=tip.."|nRight-click to choose the next blessing." end
+    setTip(b,tip)
+    b:SetAttribute("spell",row.name)
+    b:SetAttribute("unit",row.unit)
+    b:SetAttribute("type1","spell")
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT",frame,"TOPLEFT",x,-pad)
+    b:SetSize(size,size)
+    b:Show()
+end
+
+local function draw(text,missing)
     local rows=P.buffRows(missing,choice,preview)
     local c,post=frame.ui,frame.post
-    local top=70
-    local height=top+math.max(1,#rows)*step+60
+    local span=#rows*(size+gap)-gap
+    local width=math.max(128,span+2*pad)
     frame:SetSize(width,height)
     if not frame:IsShown() then place(frame) end
     c:begin()
-    c:rect(0,0,width,height,"bg",-8)
-    local map=not preview and match.map or "Arathi Basin"
-    U.battleHeader(c,{w=width,map=map,scene=O.scene(map)},"Your missing buffs")
+    c:card(0,0,width,height,"bg",-8)
+    local actionable=false
+    for i,row in ipairs(rows) do
+        drawIcon(c,row,(width-span)/2+(i-1)*(size+gap))
+        if row.unit then actionable=true end
+    end
+    if not actionable then clearCast(frame.cast) end
+
+    local y=height-controlSize-4
+    c:rect(pad,y-4,width-2*pad,1,"line")
     local clock=preview and "Preview" or "Waiting for gates"
     if not preview and match.startsAt then
         clock=(match.estimatedStart and "Est. " or "Gates in ")..math.ceil(match.startsAt-time()).."s"
     end
-    U.fit(c,300,12,116,34,clock,14,preview and "violet" or "gold","RIGHT")
-    U.icon(c,width-41,13,"Close",close,preview and "Close preview" or "Dismiss for this battle")
-    local actionable=false
-    for i,row in ipairs(rows) do
-        drawRow(c,row,top+(i-1)*step)
-        if row.unit then actionable=true end
-    end
-    if not actionable then clearCast(frame.cast) end
-    if #rows==0 then U.mid(c,16,top,width-32,50,status,15,"sub") end
-
-    local y=height-postHeight-14
-    U.rule(c,16,y-10,width-32)
-    c:card(18,y+8,18,18,skip and "primary" or "track")
-    if skip then c:icon("Check",20,y+10,14,"white") end
-    c:label(46,y,184,34,"Do not show again",14,preview and "dim" or "sub")
+    setTip(frame.grip,"Drag to move|n"..clock)
+    c:icon("MoveCursor",12,y+6,14,"dim")
+    if skip then c:card(36,y,controlSize,controlSize,"lossFill") end
+    c:icon("BattleAlerts",42,y+6,14,skip and "red" or preview and "inactive" or "sub")
+    if skip then c:icon("Close",51,y+13,10,"red") end
     if not preview then
-        c:hit(14,y,214,34,toggleSkip,"Turn off future reminders when this dialog closes. Re-enable in Battle Alerts.")
+        c:hit(36,y,controlSize,controlSize,toggleSkip,skip and "Keep showing reminders|nClick to undo Do not show again."
+            or "Do not show again|nTurn off future reminders when this strip closes.")
     end
-    local postX=width-postWidth-16
-    c:card(postX,y,postWidth,postHeight,text and "primary" or "raised",-2)
-    U.mid(c,postX,y,postWidth,postHeight,"Post reminder",15,text and "white" or "dim")
+    local x=width-36-controlSize
+    c:card(x,y,controlSize,controlSize,text and "primary" or "raised")
+    c:icon("Chat",x+5,y+5,16,text and "white" or "dim")
+    c:icon("Close",width-26,y+6,14,"sub")
+    c:hit(width-32,y,controlSize,controlSize,close,preview and "Close preview" or "Dismiss for this battle")
     c:finish()
-    post.tip=text and ("Post to instance chat\n"..text) or nil
+    setTip(post,text and ("Post reminder|n"..text) or "Preview only")
     O.setReportText(post,text)
     if text then post:Enable() else post:Disable() end
     post:Show()
@@ -203,23 +199,24 @@ function O.updateBuffReminder()
     if not RegisterStateDriver or InCombatLockdown() then return end
     if moving=="interrupted" then stopDrag(false) end
     local current=P.d.live
-    local text,status,missing
+    local text,_,missing
     if not P.uiHidden and not P.layout.draft then
-        text,status,missing=P.buffReport(current)
+        text,_,missing=P.buffReport(current)
     end
-    if preview and (text or status or P.uiHidden or P.layout.draft
-        or not P.window:IsShown() or P.interface.pageName()~="settings") then
-        preview=nil
+    if preview and (text or P.uiHidden or P.layout.draft or
+        (preview=="command" and current~=previewMatch) or
+        (preview=="settings" and (not P.window:IsShown() or P.interface.pageName()~="settings"))) then
+        preview,previewMatch=nil,nil
     end
-    if match and (match~=current or not (text or status)) then
+    if match and (match~=current or not text) then
         if skip then
             P.cfg.buffReminder=false
             if P.window:IsShown() then P.refresh() end
-            text,status,missing=nil,nil,nil
+            text,missing=nil,nil
         end
         match,skip=nil,nil
     end
-    if not preview and not text and not status then
+    if not preview and not text then
         if frame and frame:IsShown() then
             stopDrag(false)
             clearCast(frame.cast)
@@ -231,16 +228,21 @@ function O.updateBuffReminder()
     end
     if not frame then frame=create() end
     if not preview and current~=match then match,choice=current,0 end
-    if not moving then draw(text,status,missing) end
+    if not moving then draw(text,missing) end
 end
 
-function P.previewBuffReminder()
+function P.previewBuffReminder(mode)
     if InCombatLockdown() then
         print("PvP Arsenal • Preview the buff reminder after combat.")
         return
     end
-    if not match then
-        preview,choice=true,0
-        O.updateBuffReminder()
+    if mode=="command" and preview then return close() end
+    if P.uiHidden then
+        print("PvP Arsenal • Show the panels using the minimap button to preview buffs.")
+        return
     end
+    if match then return end
+    preview=mode=="command" and "command" or "settings"
+    previewMatch,choice=P.d.live,0
+    O.updateBuffReminder()
 end

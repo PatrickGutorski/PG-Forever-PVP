@@ -62,6 +62,7 @@ function widget:GetScale() return self.scale end
 function widget:GetCenter() return rawget(self,"cx") and self.cx+600/self.scale or 800 end
 function widget:GetTop() return rawget(self,"top") and self.top+400/self.scale or 600 end
 function widget:SetDrawLayer(layer,order) self.drawOrder=order end
+function widget:SetDesaturated(v) self.desaturated=v end
 function widget:SetVertexColor(r,g,b) self.tint=string.format("%02x%02x%02x",r*255,g*255,b*255) end
 function widget:SetAlpha(alpha) self.alpha=alpha end
 function widget:SetTexture(path) self.texturePath,self.texture=path,path end
@@ -2934,7 +2935,7 @@ do
     local hidden,alerts=P.cfg.hidden,P.cfg.showAnnouncements
     local original,originalBars=game.startsAt,game.bars
     game.bars="0 / 0"
-    local covered=true
+    local covered=false
     local request="Please buff me with Power Word: Fortitude."
     IsInRaid,GetNumGroupMembers=const(true),const(0)
     UnitIsVisible,UnitIsConnected=const(true),const(true)
@@ -2956,9 +2957,9 @@ do
     C_PvP.HasMatchStarted=const(false)
     P.render()
     assert(modal:IsShown() and #messages==0 and modal.strata=="FULLSCREEN_DIALOG")
-    -- Only the title moves the modal. Re-layout during the drag must not
+    -- Only the grip moves the modal. Re-layout during the drag must not
     -- replace the cursor position or save it until the mouse is released.
-    local drag=modal.title.scripts
+    local drag=modal.grip.scripts
     assert(modal.clamped and not modal.scripts.OnDragStart and not P.cfg.buffX)
     modal:SetScale(1)
     function modal:GetTop() return self.top+UIParent:GetHeight()/2 end
@@ -2972,19 +2973,26 @@ do
     drag.OnDragStop()
     assert(not modal.moving and ForeverPvPDB.settings.buffX==-128 and ForeverPvPDB.settings.buffY==215)
     local b,cast=modal.post,modal.cast
-    local function label(text)
-        for _,l in ipairs(modal.ui.pools.text) do
-            if l.visible and l.text==text then return true end
+    local function strip(n)
+        assert(modal:IsShown() and modal.width<=194 and modal.height==88)
+        local pool=modal.ui.pools.item
+        assert(pool.used==n and not modal.ui.pools.text)
+        for i=1,n do
+            local icon=pool[i]
+            assert(icon.visible and icon.desaturated and icon.tint=="ffb2b2")
+            assert(icon.y==pool[1].y and icon.x==pool[1].x+(i-1)*46)
         end
+        assert(pool[1].x+pool[n].x+pool[n].width==modal.width)
     end
-    assert(label("Waiting for gates"))
-    assert(b:IsShown() and b.enabled==false and label("No buffs missing"))
+    strip(1)
+    assert(modal.grip.tip:find("Waiting for gates"))
+    assert(b:IsShown() and b.enabled and b.tip:find("Post reminder"))
     -- Simulate a conflicting activity flag while the native gate timer
     -- and HUD both show a confirmed countdown.
     C_PvP.HasMatchStarted=const(true)
     game.estimateExpired=true
     event("START_TIMER",0,38)
-    assert(modal:IsShown() and label("Gates in 38s") and not game.estimateExpired)
+    assert(modal:IsShown() and modal.grip.tip:find("Gates in 38s") and not game.estimateExpired)
     game.bars="10 / 0"
     P.render()
     assert(not modal:IsShown())
@@ -2998,12 +3006,10 @@ do
     assert(not modal:IsShown())
     game.startsAt,game.at,game.estimatedStart=time()+8,time(),true
     P.render()
-    assert(modal:IsShown() and label("Est. 8s"))
-    assert(label("Do not show again") and label("Post reminder") and not cast:IsShown())
-    local caption=buttons["Post reminder"]
-    assert(caption.align=="CENTER" and caption.x==modal.width-16-b.width and caption.width==b.width)
-    assert(caption.height==b.height and -caption.y==modal.height-14-b.height and label(game.map))
-    assert(not b:GetAttribute("macrotext1"))
+    strip(1)
+    assert(modal.grip.tip:find("Est. 8s") and not cast:IsShown())
+    assert(modal.ui.pools.hits[1].tip:find("Power Word: Fortitude"))
+    assert(modal.ui.pools.hits[2].tip:find("Do not show again"))
     local oldSpells,oldBook=C_Spell,C_SpellBook
     C_Spell={GetSpellTexture=function(id) return id+10 end}
     C_SpellBook={IsSpellKnown=function(id) return id==1243 end}
@@ -3013,7 +3019,7 @@ do
     P.buffReport(game,true)
     P.render()
     assert(b:IsShown() and b.macrotext1=="/i "..request)
-    assert(label("Your missing buffs") and label("Power Word: Fortitude") and label("Cast on self"))
+    assert(cast.tip:find("Power Word: Fortitude") and cast.width==40 and cast.height==40)
     assert(modal.ui.pools.item[1].texture==1253)
     assert(cast:IsShown() and cast.type1=="spell" and cast.spell=="Power Word: Fortitude" and cast.unit=="player")
     -- A higher learned rank enables the group action even without a raid roster.
@@ -3022,9 +3028,34 @@ do
     C_Spell.GetSpellInfo=function(name) if name=="Prayer of Fortitude" then return {spellID=21564} end end
     P.render()
     assert(cast:IsShown() and cast.type1=="spell" and cast.unit=="player")
-    assert(cast.spell=="Prayer of Fortitude" and label(cast.spell) and modal.ui.pools.item[1].texture==21572)
-    assert(not label("Power Word: Fortitude") and label("Group buff"))
+    assert(cast.spell=="Prayer of Fortitude" and cast.tip:find(cast.spell) and modal.ui.pools.item[1].texture==21572)
+    assert(cast.tip:find("Group casts"))
     assert(b.macrotext1=="/i "..request and #messages==0)
+    do
+        local api,known=C_UnitAuras,C_SpellBook.IsSpellKnown
+        playerClass="PALADIN"
+        C_SpellBook.IsSpellKnown=function(id) return id==19740 or id==19742 end
+        C_UnitAuras={GetAuraDataByIndex=const(nil)}
+        P.buffReport(game,true)
+        P.render()
+        strip(4)
+        assert(cast.spell=="Blessing of Might" and cast.tip:find("Right%-click"))
+        cast.scripts.PostClick(cast,"RightButton",false)
+        assert(cast.spell=="Blessing of Wisdom" and not cast:GetAttribute("type2"))
+        C_UnitAuras.GetAuraDataByIndex=function(_,i)
+            if i==1 then return {spellId=25898} end
+        end
+        P.buffReport(game,true)
+        P.render()
+        strip(3)
+        assert(not cast:IsShown() and not modal.ui.pools.item[4].visible)
+        assert(not b.macrotext1:find("blessing") and #messages==0)
+        playerClass="PRIEST"
+        C_UnitAuras,C_SpellBook.IsSpellKnown=api,known
+        P.buffReport(game,true)
+        P.render()
+        strip(1)
+    end
     do
         local index=C_UnitAuras.GetAuraDataByIndex
         C_UnitAuras.GetAuraDataByIndex=function(unit,i)
@@ -3032,13 +3063,13 @@ do
         end
         P.buffReport(game,true)
         P.render()
-        assert(label("WoW is hiding some of your buffs.") and not label("Prayer of Fortitude"))
-        assert(not b:GetAttribute("macrotext1") and not b.enabled and #messages==0)
+        assert(not modal:IsShown())
+        assert(not b:GetAttribute("macrotext1") and not b:IsShown() and #messages==0)
         assert(not cast:IsShown() and not cast:GetAttribute("unit"))
         C_UnitAuras.GetAuraDataByIndex=index
         P.buffReport(game,true)
         P.render()
-        assert(label("Your missing buffs") and cast.unit=="player")
+        assert(modal:IsShown() and cast.unit=="player")
     end
     cast.scripts.PreClick(cast,"LeftButton")
     assert(cast.type1=="spell" and cast.unit=="player")
@@ -3047,7 +3078,7 @@ do
     cast.scripts.PreClick(cast,"LeftButton")
     assert(not cast:GetAttribute("type1"))
     cast.scripts.PostClick(cast,"LeftButton",false)
-    assert(cast.spell=="Power Word: Fortitude" and not label("Prayer of Fortitude"))
+    assert(cast.spell=="Power Word: Fortitude")
     C_Spell.IsSpellUsable=const(true)
     P.render()
     assert(cast.spell=="Prayer of Fortitude" and cast.unit=="player")
@@ -3057,7 +3088,7 @@ do
     cast.scripts.PreClick(cast,"LeftButton")
     assert(not cast:GetAttribute("type1"))
     cast.scripts.PostClick(cast,"LeftButton",false)
-    assert(not cast:IsShown() and label("No buffs missing") and not label("Prayer of Fortitude"))
+    assert(not cast:IsShown() and not modal:IsShown())
     covered=false
     P.buffReport(game,true)
     -- A later server deadline moves the window; an imminent one restores it.
@@ -3082,12 +3113,12 @@ do
     assert(not modal.moving and modal.cx==-128 and modal.top==215)
     covered=true
     reportClick(b,"LeftButton")
-    assert(#messages==0 and b:IsShown() and not game.buffChecked)
-    assert(b.enabled==false and not cast:IsShown() and label("No buffs missing"))
+    assert(#messages==0 and not b:IsShown() and not game.buffChecked)
+    assert(not b:IsShown() and not cast:IsShown() and not modal:IsShown())
     assert(not b:GetAttribute("macrotext1"))
     reportClick(b,"LeftButton")
     P.render()
-    assert(#messages==0 and b:IsShown() and b.enabled==false)
+    assert(#messages==0 and not b:IsShown())
     covered=false
     P.buffReport(game,true)
     P.render()
@@ -3103,7 +3134,8 @@ do
     event("CHAT_MSG_INSTANCE_CHAT",request,"Teammate")
     P.render()
     assert(#messages==0 and not game.buffChecked and b:IsShown())
-    modal.ui.pools.hits[2].action()
+    assert(modal.ui.pools.hits[1].tip:find("Do not show again"))
+    modal.ui.pools.hits[1].action()
     assert(modal:IsShown())
     reportClick(b,"LeftButton")
     assert(#messages==1 and messages[1]==request)
@@ -3114,14 +3146,14 @@ do
     cmd("settings")
     P.model.settings(2)
     P.setting("Preview buff reminder")
-    assert(modal:IsShown() and label("Preview") and modal.ui.pools.item.used==4)
-    assert(label("Prayer of Fortitude") and not label("Power Word: Fortitude"))
+    strip(4)
+    assert(modal.grip.tip:find("Preview") and modal.ui.pools.hits[1].tip:find("Prayer of Fortitude"))
     assert(not cast:IsShown() and not b:GetAttribute("macrotext1") and not b.enabled)
     assert(modal.cx==-128 and modal.top==215)
     drag.OnDragStart()
     modal.cx,modal.top=0,120
     drag.OnDragStop()
-    modal.ui.pools.hits[1].action()
+    modal.ui.pools.hits[5].action()
     assert(not modal:IsShown() and not P.cfg.buffReminder)
     assert(ForeverPvPDB.settings.buffX==0 and ForeverPvPDB.settings.buffY==120)
     modal.cx,modal.top=nil,nil
@@ -3140,7 +3172,8 @@ end
 -- client can activate the instance on either side of the gate timer.
 do
     local live,view,instance,previous,seconds=P.d.live,P.view,GetInstanceInfo,elapsed,P.cfg.buffSeconds
-    local start=now
+    local start,auras=now,C_UnitAuras
+    C_UnitAuras={GetAuraDataByIndex=const(nil)}
     GetInstanceInfo=function() return "Darkspear Islands","pvp",nil,nil,nil,nil,nil,2997 end
     P.cfg.buffReminder,P.cfg.buffSeconds=true,nil
     elapsed=0
@@ -3176,6 +3209,19 @@ do
     event("PVP_MATCH_ACTIVE")
     assert(shown("03:00") and not modal:IsShown() and not alertShown("Battle started"))
     C_PvP.HasMatchStarted=nil
+    -- Only an explicit preview is allowed once the gates open.
+    P.cfg.buffReminder=false
+    cmd("buffpreview")
+    P.render()
+    assert(modal:IsShown() and modal.ui.pools.item.used==4 and not modal.ui.pools.text)
+    assert(not modal.cast:IsShown() and not modal.post.enabled and not modal.post:GetAttribute("macrotext1"))
+    cmd("buffpreview")
+    assert(not modal:IsShown())
+    locked=true
+    cmd("buffpreview")
+    assert(not modal:IsShown())
+    locked=false
+    C_UnitAuras=auras
     P.cfg.buffReminder,P.cfg.buffSeconds=false,seconds
     P.d.live,P.view,GetInstanceInfo,elapsed,now=live,view,instance,previous,start
     P.render()
@@ -3829,7 +3875,7 @@ do
     O.update(game)
     assert(game.bars=="2 / 1")
     C_UIWidgetManager=manager
-    assert(share("Announce|nFlag score"):find("1 capture to win"))
+    assert(share("Announce|nFlag score")=="Alliance 2 - Horde 1. We need 1 capture to win. (Addon: PvP Arsenal)")
     assert(share("Click to announce timer in instance chat"):find("Horde flag dropped"))
     send(game,"ALLIANCE","Scout captured the Horde flag!")
     P.render()
@@ -3845,7 +3891,10 @@ do
     now=saved
     simulateMatch("av")
     assert(shown("Icewing") and not shown("Click an objective timer to announce it in chat"))
-    assert(share("Announce|nAlliance"):find("Fortifications remaining"))
+    local forts=share("Announce|nAlliance")
+    assert(forts:match("^Fortifications remaining: Alliance .+ bunkers, Horde .+ towers %(Addon: PvP Arsenal%)$"))
+    assert(O.report(P.d.live,forts,nil,1))
+    assert(O.report(P.d.live,forts:match("^(.-) %(Addon:"),nil,1))
     assert(share("Click to announce timer in instance chat"):find("contested"))
     advance(.21)
     assert(not alertShown("You") and announcementCount()==2)

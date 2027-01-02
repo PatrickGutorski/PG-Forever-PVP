@@ -144,19 +144,20 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 ### Missing buff reminders
 
-**Settings → Battle Alerts → Missing buff reminder** defaults to on for priests, druids, mages and paladins and off for other classes. An explicit choice overrides the class default across your account. Choose **Preview buff reminder** to see a sample dialog without casting spells or sending chat. Drag the title with the left mouse button to save the position for both the preview and live dialog. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden.
+**Settings → Battle Alerts → Missing buff reminder** defaults to on for priests, druids, mages and paladins and off for other classes. An explicit choice overrides the class default across your account. Choose **Preview buff reminder** or type `/pvpa buffpreview` outside combat to see four sample icons, even during an active battleground. The preview cannot cast or post. Use the same command again or click **×** to close it.
 
-The dialog checks only your character. It looks for Fortitude, Mark of the Wild, Arcane Intellect (except on warriors and rogues) and any one paladin blessing. A buff from another player counts, as does its group version. The check works before the raid roster loads, so it may list a buff no teammate can provide.
+The live reminder shows a horizontal row of gray-red icons for buffs confirmed missing on your character. It checks Fortitude, Mark of the Wild, Arcane Intellect (except on warriors and rogues) and any one paladin blessing. Group versions and buffs cast by teammates count. The check works before the raid roster loads, so it may list a buff no teammate can provide.
 
-**Cast on self** uses your character as the target and leaves your current target unchanged. When available, **Prayer of Fortitude**, **Gift of the Wild**, **Arcane Brilliance** or a **Greater Blessing** replaces the single-target spell. Paladins can use the arrow to cycle through blessings. Group spells may consume reagents. The addon checks again before casting in case the buff has already arrived.
+Hover over a buff to see its name. Left-click a spell you know to cast on yourself without changing targets. When available, **Prayer of Fortitude**, **Gift of the Wild**, **Arcane Brilliance** or a **Greater Blessing** replaces the single-target spell. Paladins can right-click their icon to cycle through blessings. Group spells may consume reagents.
 
-- **Post reminder** checks your buffs again and asks for the ones you still need in instance chat. Nothing posts automatically.
-- **×** dismisses the reminder for this match. The dialog also closes when you post your request or the battle starts. Teammates’ requests leave your dialog open.
-- Check **Do not show again** to turn off future reminders when the dialog closes. Turn **Missing buff reminder** back on in Battle Alerts to restore them.
+- Drag the **move icon** to save the position for both the preview and live reminder. Hover over it to see the gate timer.
+- The **bell** toggles **Do not show again**. A red × on the bell means future reminders will turn off when the strip closes. Turn **Missing buff reminder** back on in Battle Alerts to restore them.
+- The **chat bubble** checks your buffs again and asks for the ones you still need in instance chat. Nothing posts automatically.
+- **×** dismisses the reminder for this match. The strip also closes when you post your request or the battle starts.
 
-**Buff reminder time** defaults to **On entry**. The dialog opens as soon as the addon detects that you’re waiting for the gates, even before a countdown arrives. Left-click or right-click the setting to cycle through **On entry** and timed options from 5 to 30 seconds in 5-second steps. Timed reminders require a countdown and appear immediately if you join during the selected window. The dialog closes when the countdown ends. It stays hidden in combat and when you join a battle already in progress.
+**Buff reminder time** defaults to **On entry**. The addon starts checking as soon as it detects that you’re waiting for the gates, even before a countdown arrives. Left-click or right-click the setting to cycle through **On entry** and timed options from 5 to 30 seconds before the gates open. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden. It stays hidden in combat and when you join a battle already in progress.
 
-The dialog checks your buffs every second. If WoW hides a buff, the addon leaves it out of the list and chat request until it can confirm that you need it. Use `/pvpa buffs` to see which buffs the last scan could verify.
+The strip checks your buffs every second and removes each icon when its buff arrives. It disappears when there are no confirmed gaps. WoW can hide buff information in battlegrounds. Use `/pvpa buffs` to see which buffs the last scan could verify.
 
 ### Edit HUD
 
@@ -255,6 +256,7 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /pvpa threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
 | /pvpa testalert | Preview a local battle alert without sending chat |
 | /pvpa debug | Open Settings → Tools for diagnostics |
+| /pvpa buffpreview | Toggle a sample of the missing buff strip outside combat, including in an active battleground. |
 | /pvpa buffs | View the last personal buff scan, including any buffs WoW hid and the reminder text. |
 | /pvpa blocked | Copy the latest blocked and forbidden action reports |
 

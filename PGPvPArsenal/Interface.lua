@@ -421,7 +421,7 @@ local function options(v)
         cycle("Buff reminder time","Choose On entry or 5–30 seconds before the gates open.",seconds==0 and "On entry" or seconds.."s",function(button)
             cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
         end,not reminders and "Turn on Missing buff reminder to choose a time.")
-        add("Preview buff reminder","Drag the title to save its position. No spells or chat.","Preview",P.previewBuffReminder)
+        add("Preview buff reminder","Drag the move icon to reposition. No spells or chat.","Preview",P.previewBuffReminder)
         section(nil,"Field","right",cfg.alertHideEmpty and "Turn this off to show the header in other areas." or "Show the empty header in these areas.",alertOff)
         switch("alertHideEmpty","Hide when empty","Hide the panel until the next report.")
         current.childrenDisabled=cfg.alertHideEmpty and "Turn off Hide when empty to show the header here."
