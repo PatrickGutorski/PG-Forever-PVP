@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.143
+
+- PvP Arsenal now shows a private chat notice when two different characters report the same newer version during one session. It checks silently in parties, raids, battlegrounds and guilds when WoW allows addon messages.
+- Each notice appears once per account for that version, even after a reload or character switch. The check saves only the highest version announced.
+- This is the first release with update notices. Install 0.3.143 through CurseForge or GitHub to receive notices about future releases.
+
 ## 0.3.142
 
 - Before the gates open, a movable row of gray-red icons shows only buffs confirmed missing on your character. Click a spell you know to buff yourself. Group spells take priority when available. Use the chat bubble to request missing buffs.
