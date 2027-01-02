@@ -1211,6 +1211,8 @@ local function checkClassLeads()
         {label="Priest",left=0,right=1},
         {label="Rogue",left=2,right=2},
         {label="Hunter",left=3,right="—"},
+        {label="Warrior",left=3,right=1},
+        {label="Warlock",left=1,right=4},
     }}
     for _,shape in ipairs({{334,35},{362,39},{362,43}}) do
         local w,step=unpack(shape)
@@ -1221,12 +1223,14 @@ local function checkClassLeads()
         for _,t in ipairs(c.pools.tex) do
             if t.visible and t.texturePath:match("Disc%.tga$") then dots[#dots+1]=t end
         end
-        assert(#dots==2)
-        local left,right=unpack(dots)
+        assert(#dots==4)
+        local left,right,warrior,warlock=unpack(dots)
+        assert(left.x==warrior.x and right.x==warlock.x,"Class lead dots must align across rows")
         local center=w/2
-        local mage,priest=c.pools.text[3],c.pools.text[6]
-        assert(left.x>center-54 and left.x+left.width<center-mage:GetStringWidth()/2)
-        assert(right.x>center+priest:GetStringWidth()/2 and right.x+right.width<center+54)
+        local label=c.pools.text[3]
+        assert(left.x>center-54 and left.x+left.width<label.x)
+        assert(right.x>label.x+label.width and right.x+right.width<center+54)
+        assert(left.x+left.width+right.x==2*center)
         assert(-left.y<step and left.tint==P.UI.palette.blue:lower())
         assert(-right.y>=step and -right.y<2*step and right.tint==P.UI.palette.red:lower())
     end

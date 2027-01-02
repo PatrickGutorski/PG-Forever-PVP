@@ -62,12 +62,11 @@ function U.teamClasses(c,v,x,y,w,step)
         end
         bar(k.left,true,"blue")
         bar(k.right,false,"red")
-        -- Keep names centered and reserve space for a dot on either side.
-        local label=fit(c,center-37,top,74,step,k.label,size,k.color,"CENTER")
+        fit(c,center-37,top,74,step,k.label,size,k.color,"CENTER")
         if type(k.left)=="number" and type(k.right)=="number" and k.left~=k.right then
             local left=k.left>k.right
-            local offset=math.ceil(label:GetStringWidth()/2)+5
-            local dotX=left and center-offset-7 or center+offset
+            -- Center each dot in the fixed gap between the name column and the bar.
+            local dotX=left and center-49 or center+42
             c:art("Disc",dotX,top+floor((step-7)/2),7,7,left and "blue" or "red",-3,.72)
         end
         local tip=k.selected and not v.compact and "Clear class filter" or "Show "..k.label.." players"
