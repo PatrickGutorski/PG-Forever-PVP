@@ -25,16 +25,14 @@ local function clearCast(b)
     b:Hide()
 end
 
--- Don't redirect a click to a different player if the roster or auras
--- changed under the cursor. A fresh draw will offer the next recipient.
+-- A buff may arrive or a group spell may become unusable before the click.
 local function beforeCast(b,button)
     if button~="LeftButton" or InCombatLockdown() then return end
     local _,_,missing=liveReport(true)
     local old=b.row
     if old and missing then
         for _,row in ipairs(P.buffRows(missing,choice)) do
-            if row.unit and row.unit==old.unit and row.guid==old.guid
-                and row.target==old.target and row.name==old.name then
+            if row.unit=="player" and row.name==old.name then
                 P.actions.note("Missing buff cast")
                 return
             end
@@ -132,27 +130,20 @@ local function drawRow(c,row,y)
     c:card(16,y,width-32,50,row.own and "active" or "card")
     c:inventoryIcon(24,y+6,38,row.icon,row.own and "mint" or "track")
     U.fit(c,72,y+3,188,24,row.name,15,"sky")
-    local count=row.count==1 and "1 player missing" or row.count.." players missing"
-    if row.blessings then count=row.count==1 and "1 needs a blessing" or row.count.." need a blessing" end
-    if row.group then count="Group buff • "..row.count.." missing" end
-    if row.unknown then
-        if row.count==0 then count=row.group and "Group buff • manual check" or "Check manually"
-        else count=row.count.." missing • "..row.unknown.." unknown" end
-    end
-    U.fit(c,72,y+27,188,20,count,13,row.unknown and "gold" or row.group and "mint" or "dim")
+    local detail=row.group and "Group buff" or row.own and "Personal cast" or "Missing on you"
+    U.fit(c,72,y+27,188,20,detail,13,row.group and "mint" or "dim")
     if row.cycle then
         U.icon(c,418,y+9,"Right",cycle,"Choose the next blessing")
     end
     if row.own then
         local x=row.cycle and 264 or 296
-        c:card(x,y+8,148,34,row.target and "rankFill" or "raised",-3)
-        local action=row.target and "Cast on "..row.target or "No eligible target"
-        UI.fitHudText(c:label(x+4,y+8,140,34,action,14,color,"CENTER"),14,row.target)
+        c:card(x,y+8,148,34,row.unit and "rankFill" or "raised",-3)
+        U.mid(c,x+4,y+8,140,34,"Cast on self",14,color)
     end
     if row.unit then
         local b=frame.cast
         b.row=row
-        b.tip="Cast "..row.name.." on "..row.target
+        b.tip="Cast "..row.name.." on yourself"
         if row.group then b.tip=b.tip.."|nGroup casts may consume a reagent." end
         b:SetAttribute("spell",row.name)
         b:SetAttribute("unit",row.unit)
@@ -167,31 +158,20 @@ end
 local function draw(text,status,missing)
     local rows=P.buffRows(missing,choice,preview)
     local c,post=frame.ui,frame.post
-    local unknown,confirmed=false,false
-    for _,row in ipairs(rows) do
-        if row.unknown then unknown=true end
-        if row.count>0 then confirmed=true end
-    end
-    local top=unknown and 96 or 70
+    local top=70
     local height=top+math.max(1,#rows)*step+60
     frame:SetSize(width,height)
     if not frame:IsShown() then place(frame) end
     c:begin()
     c:rect(0,0,width,height,"bg",-8)
     local map=not preview and match.map or "Arathi Basin"
-    U.battleHeader(c,{w=width,map=map,scene=O.scene(map)},unknown and "Buff check" or "Missing buffs")
+    U.battleHeader(c,{w=width,map=map,scene=O.scene(map)},"Your missing buffs")
     local clock=preview and "Preview" or "Waiting for gates"
     if not preview and match.startsAt then
         clock=(match.estimatedStart and "Est. " or "Gates in ")..math.ceil(match.startsAt-time()).."s"
     end
     U.fit(c,300,12,116,34,clock,14,preview and "violet" or "gold","RIGHT")
     U.icon(c,width-41,13,"Close",close,preview and "Close preview" or "Dismiss for this battle")
-    if unknown then
-        local hint=status and "Roster loading. Check these buffs while we retry."
-            or confirmed and "Some buffs are hidden. Only confirmed counts are shown."
-            or "WoW hides buff details. Post a general reminder to the group."
-        U.fit(c,16,62,width-32,26,hint,13,"sub")
-    end
     local actionable=false
     for i,row in ipairs(rows) do
         drawRow(c,row,top+(i-1)*step)

@@ -1223,23 +1223,19 @@ assert(shown("01:25"))
 event("CHAT_MSG_BG_SYSTEM_NEUTRAL","30 seconds until the battle for Alterac Valley begins!")
 assert(shown("00:30"))
 do
-    local oldCount,oldChat,oldAuras=GetNumGroupMembers,C_ChatInfo,C_UnitAuras
-    local roster={raid1="PRIEST",raid2="PALADIN",raid3="WARRIOR"}
-    local buffs={raid1={"Prayer of Fortitude","Blessing of Kings"},raid2={"Power Word: Fortitude","Greater Blessing of Might"},
-        raid3={"Blessing of Wisdom"}}
-    local scans=0
+    local oldCount,oldChat,oldAuras,oldClass=GetNumGroupMembers,C_ChatInfo,C_UnitAuras,UnitClass
+    local class="PRIEST"
+    local buffs={"Arcane Brilliance","Gift of the Wild","Greater Blessing of Might"}
+    local scans,foreign=0,false
     local function forbidden() error("Buff reminder sent automatically") end
     C_ChatInfo={SendChatMessage=forbidden,SendAddonMessage=forbidden}
-    IsInRaid=const(true)
-    GetNumGroupMembers=const(6)
-    UnitClass=function(u) return u,roster[u] end
-    UnitIsConnected=function(u) return u~="raid5" end
-    UnitIsVisible=function(u) return u~="raid6" end
-    C_UnitAuras={GetAuraDataByIndex=function(u,i,filter)
+    GetNumGroupMembers=const(0)
+    UnitClass=function(unit) return unit,unit=="player" and class or "ROGUE" end
+    C_UnitAuras={GetAuraDataByIndex=function(unit,i,filter)
+        if unit~="player" then foreign=true end
         assert(filter=="HELPFUL")
         scans=scans+1
-        local name=buffs[u] and buffs[u][i]
-        if name then return {name=name} end
+        if buffs[i] then return {name=buffs[i],sourceUnit="raid2"} end
     end}
     P.cfg.buffReminder,P.cfg.buffSeconds=true,10
     local match=P.d.live
@@ -1248,34 +1244,29 @@ do
     P.cfg.buffSeconds=20
     assert(not P.buffReport(match) and scans==0)
     now=now+1; P.tick()
-    assert(P.buffReport(match)=="Please buff: Fortitude (1)")
+    assert(P.buffReport(match)=="Please buff me with Power Word: Fortitude.")
     local readCount=scans
     assert(readCount>0 and P.buffReport(match) and scans==readCount)
     P.cfg.buffSeconds=10
     now=now+9; P.tick()
     assert(not P.buffReport(match))
     now=now+1; P.tick()
-    assert(P.buffReport(match)=="Please buff: Fortitude (1)" and scans>readCount)
+    assert(P.buffReport(match)=="Please buff me with Power Word: Fortitude." and scans>readCount)
     now=now+1; P.tick()
     assert(P.isBuffReminder(P.buffReport(match)))
-    assert(P.isBuffReminder("Missing buffs (players): Fortitude (1)"))
+    assert(P.isBuffReminder("Missing buffs (players): Power Word: Fortitude"))
     local function check(expected,options)
         local m=options or {}
         m.waiting=true
         m.startsAt=m.startsAt or now+10
         local text=P.buffReport(m)
-        assert(text==(expected and "Please buff: "..expected or nil),tostring(text))
+        assert(text==(expected and "Please buff me with "..expected.."." or nil),tostring(text))
     end
-    -- A home party can be selected while the battleground raid is available.
-    local previousCategory=LE_PARTY_CATEGORY_INSTANCE
-    LE_PARTY_CATEGORY_INSTANCE=2
-    IsInRaid=function(category) return category==2 end
-    GetNumGroupMembers=function(category) return category==2 and 3 or 0 end
-    check("Fortitude (1)")
-    LE_PARTY_CATEGORY_INSTANCE=previousCategory
-    IsInRaid,GetNumGroupMembers=const(true),const(6)
-    check("Fortitude (1)",{estimatedStart=true})
-    check("Fortitude (1)",{startsAt=now+9,at=now})
+    -- Group membership and other players' coverage never change this result.
+    check("Power Word: Fortitude")
+    GetNumGroupMembers=const(40)
+    check("Power Word: Fortitude",{estimatedStart=true})
+    check("Power Word: Fortitude",{startsAt=now+9,at=now})
     check(nil,{estimatedStart=true,startsAt=now+11})
     check(nil,{estimatedStart=true,startsAt=now})
     assert(not P.buffReport({waiting=true}))
@@ -1289,7 +1280,7 @@ do
     suppressed({waiting=true,startsAt=now})
     suppressed({waiting=true,startsAt=now+20,joinedLate=true})
     suppressed({map="Darkspear Islands",waiting=true,startsAt=now+38,bars="0 / 10"})
-    check("Fortitude (1)",{map="Alterac Valley",bars="600 / 600",startsAt=now+38})
+    check("Power Word: Fortitude",{map="Alterac Valley",bars="600 / 600",startsAt=now+38})
     suppressed({waiting=true,engaged=true})
     C_PvP.HasMatchStarted=const(false)
     suppressed({waiting=true,estimateExpired=true})
@@ -1301,164 +1292,93 @@ do
     P.cfg.buffReminder=false
     check(nil)
     P.cfg.buffReminder=true
-    roster.raid3,roster.raid4="MAGE","DRUID"
-    check("Fortitude (2), Mark (4), Intellect (4), Blessings (1)")
+    buffs[4]="Prayer of Fortitude"
+    local _,covered=P.buffReport(match,true)
+    assert(covered=="No buffs missing" and not foreign)
+    buffs={}
+    check("Power Word: Fortitude, Mark of the Wild, Arcane Intellect and a paladin blessing")
+    for _,token in ipairs({"WARRIOR","ROGUE"}) do
+        class=token
+        check("Power Word: Fortitude, Mark of the Wild and a paladin blessing")
+    end
     do
         local book,spells=C_SpellBook,C_Spell
         C_SpellBook={IsSpellKnown=const(true)}
-        C_Spell={IsSpellInRange=function(_,unit) return unit~="raid1" end}
+        class="PRIEST"
         local _,_,missing=P.buffReport(match,true)
-        for i,class in ipairs({"PRIEST","DRUID","MAGE","PALADIN"}) do
-            roster.player=class
+        for i,token in ipairs({"PRIEST","DRUID","MAGE","PALADIN"}) do
+            class=token
             local rows=P.buffRows(missing)
             assert(#rows==4)
-            local group=rows[i]
-            assert(group.group and group.own)
-            assert(group.name==({"Prayer of Fortitude","Gift of the Wild","Arcane Brilliance","Greater Blessing of Might"})[i])
-            for k,row in ipairs(rows) do
-                if k==i then
-                    assert(row.own and row.unit==({"raid3","raid2","raid2","raid4"})[i])
+            assert(rows[i].name==({"Prayer of Fortitude","Gift of the Wild","Arcane Brilliance","Greater Blessing of Might"})[i])
+            for j,row in ipairs(rows) do
+                if i==j then assert(row.own and row.group and row.unit=="player")
                 else assert(not row.own and not row.unit) end
             end
         end
+        C_SpellBook={IsSpellKnown=function(id) return id==19740 or id==19742 or id==25894 end}
+        local might,wisdom=P.buffRows(missing,0)[4],P.buffRows(missing,1)[4]
+        assert(might.cycle and might.name=="Blessing of Might" and might.unit=="player")
+        assert(wisdom.group and wisdom.name=="Greater Blessing of Wisdom" and wisdom.unit=="player")
         C_SpellBook.IsSpellKnown=const(false)
         assert(not P.buffRows(missing)[4].unit)
         C_SpellBook,C_Spell=book,spells
-        roster.player=nil
     end
-    roster.raid3,roster.raid4="WARRIOR",nil
-    roster.raid5,roster.raid6="MAGE","DRUID"
-    buffs.raid3[2]="Power Word: Fortitude"
-    -- The druid can provide Mark even though we cannot inspect or target them.
-    -- The disconnected mage is not a provider.
-    check("Mark (3)")
-    roster.raid6=nil
-    check(nil)
-    roster.raid4="PALADIN"
-    buffs.raid4={"Prayer of Fortitude","Blessing of Kings","Greater Blessing of Kings"}
-    check("Blessings (4)")
     do
-        local book,scan=C_SpellBook,C_UnitAuras.GetAuraDataByIndex
-        C_SpellBook={IsSpellKnown=function(id) return id==19740 or id==19742 or id==25894 end}
-        roster.player="PALADIN"
-        C_UnitAuras.GetAuraDataByIndex=function(unit,i,filter)
-            local aura=scan(unit,i,filter)
-            if aura and unit=="raid1" then aura.sourceUnit="player" end
-            return aura
-        end
-        local _,_,missing=P.buffReport(match,true)
-        local normal,greater=P.buffRows(missing,0),P.buffRows(missing,1)
-        assert(#normal==1 and #greater==1)
-        local might,wisdom=normal[1],greater[1]
-        assert(might.cycle and might.name=="Blessing of Might" and might.unit=="raid3")
-        assert(wisdom.group and wisdom.name=="Greater Blessing of Wisdom" and wisdom.unit=="raid2")
-        roster.player=nil
-        C_SpellBook,C_UnitAuras.GetAuraDataByIndex=book,scan
-    end
-    for i=1,4 do buffs["raid"..i][3]="Blessing of Sanctuary" end
-    check(nil)
-    roster.raid3="PALADIN"
-    check(nil)
-    buffs.raid3={secret}
-    local text,status,unverified=P.buffReport({waiting=true,startsAt=now+10})
-    assert(text=="Please check buffs: Fortitude, Blessings" and not status and P.isBuffReminder(text))
-    assert(#unverified[1]==0 and unverified[1].unknown==1)
-    do
-        local index,secrets=C_UnitAuras.GetAuraDataByIndex,C_Secrets
-        -- A restricted field does not invalidate a readable rank or name.
+        local secrets,spell=C_Secrets,C_Spell
+        local listed,queried=false,false
+        class="PRIEST"
         C_UnitAuras.GetAuraDataByIndex=function(unit,i)
+            if unit~="player" then foreign=true end
             if i==1 then return {name=secret,spellId=10938} end
             if i==2 then return {name="Blessing of Kings",spellId=secret} end
-            if i==3 then return {name=secret,spellId=25916} end
+            if i==3 then return {spellId=9885} end
+            if i==4 then return {spellId=23028} end
         end
-        local _,covered=P.buffReport(match,true)
-        assert(covered=="No buffs missing")
-        -- An unrelated unreadable aura can precede a readable group spell.
-        C_UnitAuras.GetAuraDataByIndex=function(unit,i)
-            if i==1 then return {name=secret,spellId=secret} end
-            if i==2 then return {spellId=25898} end
-            if i==3 then return {spellId=25918} end
-            if unit=="raid4" and i==4 then return {spellId=21564} end
-        end
-        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
-            if id==21564 and unit=="raid1" then return {spellId=id} end
-            if id==2791 and unit=="raid2" then return {spellId=id} end
-        end
-        check("Fortitude (1)")
-        local queried=false
-        C_Secrets={ShouldSpellAuraBeSecret=function(id) return id==21564 end}
-        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
-            if id==21564 then queried=true end
-            if id==1243 then error("Unavailable") end
-        end
-        local prompt,_,unknown=P.buffReport(match,true)
-        assert(not queried and prompt=="Please check buffs: Fortitude")
-        assert(#unknown[1]==0 and unknown[1].unknown==3)
-        C_UnitAuras.GetAuraDataByIndex=index
-        C_UnitAuras.GetUnitAuraBySpellID,C_Secrets=nil,secrets
-    end
-    IsInRaid=const(false)
-    GetNumSubgroupMembers=const(2)
-    roster.player,roster.party1,roster.party2="MAGE","DRUID","ROGUE"
-    buffs.player={"Arcane Brilliance","Mark of the Wild"}
-    buffs.party2={"Gift of the Wild"}
-    check("Mark (1), Intellect (1)")
-    do
-        local api,secrets,spell=C_UnitAuras,C_Secrets,C_Spell
-        local listed,queried=false,false
-        C_Spell={GetSpellName=function(id) if id==21850 or id==21849 then return "Don du fauve" end end}
+        assert(select(2,P.buffReport(match,true))=="No buffs missing")
+        -- A restricted list can still permit exact player lookups. Only one
+        -- buff is absent, even when every other group member is unbuffed.
         C_Secrets={ShouldAurasBeSecret=const(true),ShouldSpellAuraBeSecret=const(false)}
         C_UnitAuras={
             GetAuraDataByIndex=function() listed=true end,
+            GetPlayerAuraBySpellID=function(id)
+                if id==21564 or id==25898 then return {spellId=id} end
+            end,
             GetAuraDataBySpellName=function(unit,name,filter)
-                assert(filter=="HELPFUL")
-                if name=="Don du fauve" or (name=="Arcane Brilliance" and unit=="player") then
-                    return {sourceUnit="party1"}
-                end
+                if unit~="player" or filter~="HELPFUL" then foreign=true end
+                if name=="Don du fauve" then return {sourceUnit="raid2"} end
             end,
         }
-        check("Intellect (1)")
-        assert(not listed and P.d.lastBuffScan.names==4)
-        -- Name lookups may come back empty even when an exact rank is available.
-        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
-            if unit=="party1" and id==10156 then return {spellId=id} end
+        C_Spell={GetSpellName=function(id) if id==21849 then return "Don du fauve" end end}
+        check("Arcane Intellect")
+        C_Secrets.ShouldSpellAuraBeSecret=function(id) return id==23028 end
+        C_UnitAuras.GetPlayerAuraBySpellID=function(id)
+            if id==23028 then queried=true end
+            if id==25916 then return {spellId=id} end
         end
-        check(nil)
-        assert(P.d.lastBuffScan.ids==1)
-        C_Secrets.ShouldSpellAuraBeSecret=nil
-        C_Secrets.GetSpellAuraSecrecy=function(id) return id==10156 and 0 or 2 end
-        C_UnitAuras.GetAuraDataBySpellName=function() queried=true end
-        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
-            if id~=10156 then queried=true end
-            if unit=="party1" then return {spellId=id} end
-        end
-        local prompt,_,missing=P.buffReport({waiting=true,startsAt=now+10})
-        assert(prompt=="Please check buffs: Mark, Intellect" and not queried and not listed)
-        assert(missing[2].unknown==3 and missing[3].unknown==1)
+        check("Power Word: Fortitude")
         cmd("buffs")
-        assert(P.copy.edit.text:find("WoW restricts aura lists") and P.copy.edit.text:find("visible 3"))
-        assert(P.copy.edit.text:find("by spell ID 1") and not P.copy.edit.text:find("party1"))
+        assert(P.copy.edit.text:find("WoW restricts aura lists") and P.copy.edit.text:find("Could not verify Arcane Intellect"))
         P.copy:Hide()
-        -- An empty list cannot prove that a restricted buff is missing.
-        C_Secrets={ShouldAurasBeSecret=const(false),ShouldSpellAuraBeSecret=const(true)}
-        assert(P.buffReport({waiting=true,startsAt=now+10})==prompt and listed and not queried)
-        C_UnitAuras,C_Secrets,C_Spell=api,secrets,spell
-    end
-    do
-        -- Unknown-only rows should survive alongside confirmed requests in chat.
-        local exists=UnitExists
-        UnitExists=function(unit) return unit=="party1" end
-        roster.party1=secret
-        roster.party2="DRUID"
-        buffs.party2[2]="Arcane Intellect"
-        local prompt,_,missing=P.buffReport({waiting=true,startsAt=now+10},true)
-        assert(prompt=="Please buff: Mark (1). Please check buffs: Intellect",tostring(prompt))
-        assert(missing[2][1].unit=="party1" and missing[3].unknown==1 and #missing[3]==0)
-        UnitExists=exists
+        C_Secrets.GetSpellAuraSecrecy=const(2)
+        C_Secrets.ShouldSpellAuraBeSecret=nil
+        C_UnitAuras.GetPlayerAuraBySpellID=function() queried=true end
+        local text,status,missing=P.buffReport(match,true)
+        assert(not text and not missing and status:find("hiding") and not queried and not listed)
+        C_Secrets=nil
+        C_UnitAuras={GetAuraDataByIndex=function(unit,i)
+            if i==1 then return {name=secret,spellId=secret} end
+            if i==2 then return {spellId=21562} end
+        end,GetUnitAuraBySpellID=function(unit,id)
+            if unit~="player" then foreign=true end
+            if id==23028 or id==21850 then return {spellId=id} end
+        end}
+        check("a paladin blessing")
+        assert(not foreign)
+        C_Secrets,C_Spell=secrets,spell
     end
     P.cfg.buffReminder=false
-    GetNumGroupMembers,C_ChatInfo,C_UnitAuras=oldCount,oldChat,oldAuras
-    IsInRaid,GetNumSubgroupMembers,UnitClass,UnitIsConnected,UnitIsVisible=nil,nil,nil,nil,nil
+    GetNumGroupMembers,C_ChatInfo,C_UnitAuras,UnitClass=oldCount,oldChat,oldAuras,oldClass
 end
 assert(shown("00:09"))
 event("PVP_MATCH_ACTIVE")
@@ -3014,11 +2934,16 @@ do
     local hidden,alerts=P.cfg.hidden,P.cfg.showAnnouncements
     local original,originalBars=game.startsAt,game.bars
     game.bars="0 / 0"
-    local covered={}
+    local covered=true
+    local request="Please buff me with Power Word: Fortitude."
     IsInRaid,GetNumGroupMembers=const(true),const(0)
     UnitIsVisible,UnitIsConnected=const(true),const(true)
     C_UnitAuras={GetAuraDataByIndex=function(unit,i)
-        if i==1 and covered[unit] then return {name="Prayer of Fortitude"} end
+        assert(unit=="player")
+        if i==1 then return {name="Gift of the Wild"} end
+        if i==2 then return {name="Arcane Intellect"} end
+        if i==3 then return {name="Blessing of Kings"} end
+        if i==4 and covered then return {name="Prayer of Fortitude"} end
     end}
     local joined=game.at
     game.waiting,game.startsAt,game.estimatedStart=true,nil,nil
@@ -3053,19 +2978,7 @@ do
         end
     end
     assert(label("Waiting for gates"))
-    assert(b:IsShown() and b.enabled==false and label("Waiting for battleground group"))
-    do
-        local oldMatch,oldRows=P.teamMatch,P.teamRows
-        local side=game.faction or game.team or P.team
-        P.teamMatch,P.teamRows=game,{{side=side,class="MAGE"},{side=1-side,class="DRUID"}}
-        P.buffReport(game,true)
-        P.render()
-        assert(label("Arcane Intellect") and label("Check manually") and not cast:IsShown())
-        assert(b.macrotext1=="/i Please check buffs: Intellect" and #messages==0)
-        P.teamMatch,P.teamRows=oldMatch,oldRows
-        P.buffReport(game,true)
-        P.render()
-    end
+    assert(b:IsShown() and b.enabled==false and label("No buffs missing"))
     -- Simulate a conflicting activity flag while the native gate timer
     -- and HUD both show a confirmed countdown.
     C_PvP.HasMatchStarted=const(true)
@@ -3095,60 +3008,23 @@ do
     C_Spell={GetSpellTexture=function(id) return id+10 end}
     C_SpellBook={IsSpellKnown=function(id) return id==1243 end}
     local playerClass="PRIEST"
-    UnitClass=function(unit)
-        if unit=="player" then return unit,playerClass end
-        if unit=="raid1" or unit=="raid2" then return unit,unit=="raid1" and "PRIEST" or "ROGUE" end
-    end
+    UnitClass=function(unit) return unit,playerClass end
+    covered=false
     P.buffReport(game,true)
     P.render()
-    assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
-    assert(label("Power Word: Fortitude") and label("2 players missing"))
+    assert(b:IsShown() and b.macrotext1=="/i "..request)
+    assert(label("Your missing buffs") and label("Power Word: Fortitude") and label("Cast on self"))
     assert(modal.ui.pools.item[1].texture==1253)
-    assert(cast:IsShown() and cast.type1=="spell" and cast.spell=="Power Word: Fortitude" and cast.unit=="raid1")
-    do
-        -- Raid metadata can arrive before unit classes, visibility and aura data.
-        local info,oldCount,oldVisible,oldConnected=GetRaidRosterInfo,GetNumGroupMembers,UnitIsVisible,UnitIsConnected
-        local oldMatch,oldRows=P.teamMatch,P.teamRows
-        GetNumGroupMembers=const(5)
-        GetRaidRosterInfo=function(i)
-            local class=({[3]="MAGE",[4]="PALADIN",[5]=secret})[i]
-            return "Ally"..i,0,1,60,nil,class,"",true,false
-        end
-        UnitIsVisible=function(u) return u~="raid4" and u~="raid5" end
-        UnitIsConnected=function(u) if u~="raid3" then return true end end
-        local side=game.faction or game.team or P.team
-        P.teamMatch,P.teamRows=game,{{side=1-side,class="DRUID"},{side=side,class="PALADIN"}}
-        P.buffReport(game,true)
-        P.render()
-        assert(label("Arcane Intellect") and label("Paladin blessings") and not label("Mark of the Wild"))
-        assert(b.macrotext1=="/i Please buff: Fortitude (3), Intellect (2), Blessings (3)")
-        P.teamRows[3]={side=side,class="DRUID"}
-        P.buffReport(game,true)
-        P.render()
-        assert(label("Mark of the Wild") and cast.spell=="Power Word: Fortitude")
-        assert(b.macrotext1=="/i Please buff: Fortitude (3), Mark (3), Intellect (2), Blessings (3)")
-        -- A previous match cannot provide missing classes. A disconnected
-        -- paladin on the current scoreboard must not add another blessing.
-        P.teamMatch={}
-        assert(P.buffReport(game,true)=="Please buff: Fortitude (3), Intellect (2), Blessings (3)")
-        P.teamMatch=game
-        UnitIsConnected=function(u) return u~="raid4" end
-        assert(P.buffReport(game,true)=="Please buff: Fortitude (3), Mark (3), Intellect (2)")
-        P.teamMatch,P.teamRows=oldMatch,oldRows
-        GetRaidRosterInfo,GetNumGroupMembers,UnitIsVisible,UnitIsConnected=info,oldCount,oldVisible,oldConnected
-        P.buffReport(game,true)
-        P.render()
-    end
-    -- A higher learned rank enables the group action with its own range check.
+    assert(cast:IsShown() and cast.type1=="spell" and cast.spell=="Power Word: Fortitude" and cast.unit=="player")
+    -- A higher learned rank enables the group action even without a raid roster.
     C_SpellBook.IsSpellKnown=function(id) return id==1243 or id==21564 end
     C_Spell.GetSpellName=function(id) if id==21562 then return "Prayer of Fortitude" end end
     C_Spell.GetSpellInfo=function(name) if name=="Prayer of Fortitude" then return {spellID=21564} end end
-    C_Spell.IsSpellInRange=function(name,unit) return name~="Prayer of Fortitude" or unit~="raid1" end
     P.render()
-    assert(cast:IsShown() and cast.type1=="spell" and cast.unit=="raid2")
+    assert(cast:IsShown() and cast.type1=="spell" and cast.unit=="player")
     assert(cast.spell=="Prayer of Fortitude" and label(cast.spell) and modal.ui.pools.item[1].texture==21572)
-    assert(not label("Power Word: Fortitude") and label("Group buff • 2 missing"))
-    assert(b.macrotext1=="/i Please buff: Fortitude (2)" and #messages==0)
+    assert(not label("Power Word: Fortitude") and label("Group buff"))
+    assert(b.macrotext1=="/i "..request and #messages==0)
     do
         local index=C_UnitAuras.GetAuraDataByIndex
         C_UnitAuras.GetAuraDataByIndex=function(unit,i)
@@ -3156,21 +3032,17 @@ do
         end
         P.buffReport(game,true)
         P.render()
-        assert(label("Buff check") and label("Prayer of Fortitude") and label("Cast on self"))
-        assert(b.macrotext1=="/i Please check buffs: Fortitude" and #messages==0)
-        assert(cast.unit=="player" and cast.type1=="spell" and not label("Power Word: Fortitude"))
-        cast.scripts.PreClick(cast,"LeftButton")
-        assert(cast.type1=="spell")
+        assert(label("WoW is hiding some of your buffs.") and not label("Prayer of Fortitude"))
+        assert(not b:GetAttribute("macrotext1") and not b.enabled and #messages==0)
+        assert(not cast:IsShown() and not cast:GetAttribute("unit"))
         C_UnitAuras.GetAuraDataByIndex=index
-        cast.scripts.PreClick(cast,"LeftButton")
-        assert(not cast:GetAttribute("type1"))
+        P.buffReport(game,true)
         P.render()
-        assert(label("Missing buffs") and cast.unit=="raid2")
+        assert(label("Your missing buffs") and cast.unit=="player")
     end
     cast.scripts.PreClick(cast,"LeftButton")
-    assert(cast.type1=="spell" and cast.unit=="raid2")
+    assert(cast.type1=="spell" and cast.unit=="player")
     -- Losing usability between draw and click must not cast a different spell.
-    C_Spell.IsSpellInRange=nil
     C_Spell.IsSpellUsable=const(false)
     cast.scripts.PreClick(cast,"LeftButton")
     assert(not cast:GetAttribute("type1"))
@@ -3178,19 +3050,15 @@ do
     assert(cast.spell=="Power Word: Fortitude" and not label("Prayer of Fortitude"))
     C_Spell.IsSpellUsable=const(true)
     P.render()
-    assert(cast.spell=="Prayer of Fortitude" and cast.unit=="raid1")
+    assert(cast.spell=="Prayer of Fortitude" and cast.unit=="player")
     cast.scripts.PreClick(cast,"LeftButton")
-    assert(cast.type1=="spell" and cast.unit=="raid1")
-    covered.raid1=true
+    assert(cast.type1=="spell" and cast.unit=="player")
+    covered=true
     cast.scripts.PreClick(cast,"LeftButton")
     assert(not cast:GetAttribute("type1"))
     cast.scripts.PostClick(cast,"LeftButton",false)
-    assert(cast.unit=="raid2" and label("Group buff • 1 missing") and not label("Power Word: Fortitude"))
-    playerClass="MAGE"
-    P.render()
-    assert(not cast:IsShown() and not cast:GetAttribute("unit"))
-    covered.raid1=nil
-    playerClass="PRIEST"
+    assert(not cast:IsShown() and label("No buffs missing") and not label("Prayer of Fortitude"))
+    covered=false
     P.buffReport(game,true)
     -- A later server deadline moves the window; an imminent one restores it.
     event("START_TIMER",0,20)
@@ -3198,7 +3066,7 @@ do
     modal.cx,modal.top=nil,nil
     event("START_TIMER",0,7)
     assert(modal.cx==-128 and modal.top==215)
-    assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
+    assert(b:IsShown() and b.macrotext1=="/i "..request)
     game.at=joined
     reportClick(b,"RightButton")
     assert(#messages==0 and b:IsShown())
@@ -3212,7 +3080,7 @@ do
     locked=false
     P.render()
     assert(not modal.moving and modal.cx==-128 and modal.top==215)
-    covered.raid1,covered.raid2=true,true
+    covered=true
     reportClick(b,"LeftButton")
     assert(#messages==0 and b:IsShown() and not game.buffChecked)
     assert(b.enabled==false and not cast:IsShown() and label("No buffs missing"))
@@ -3220,11 +3088,11 @@ do
     reportClick(b,"LeftButton")
     P.render()
     assert(#messages==0 and b:IsShown() and b.enabled==false)
-    covered.raid1,covered.raid2=nil,nil
+    covered=false
     P.buffReport(game,true)
     P.render()
     assert(b:IsShown() and b.enabled==true and cast:IsShown())
-    assert(b:GetAttribute("macrotext1")=="/i Please buff: Fortitude (2)")
+    assert(b:GetAttribute("macrotext1")=="/i "..request)
     game.startsAt=time()
     reportClick(b,"LeftButton")
     assert(#messages==0 and not b:IsShown())
@@ -3232,16 +3100,13 @@ do
     P.render()
     assert(b:IsShown())
     event("CHAT_MSG_INSTANCE_CHAT_LEADER","Please buff: Fortitude (1)","Leader")
-    reportClick(b,"LeftButton")
-    assert(#messages==0 and game.buffChecked and not b:IsShown())
-    game.buffChecked=nil
+    event("CHAT_MSG_INSTANCE_CHAT",request,"Teammate")
     P.render()
-    assert(b:IsShown())
+    assert(#messages==0 and not game.buffChecked and b:IsShown())
     modal.ui.pools.hits[2].action()
     assert(modal:IsShown())
-    covered.raid2=true
     reportClick(b,"LeftButton")
-    assert(#messages==1 and messages[1]=="Please buff: Fortitude (1)")
+    assert(#messages==1 and messages[1]==request)
     P.render()
     assert(not b:IsShown() and game.buffChecked and not rawget(b,"macrotext1"))
     assert(not P.cfg.buffReminder and not modal:IsShown())
