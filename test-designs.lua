@@ -1204,6 +1204,29 @@ local function checkResultHUD()
     assert(duration.text=="Duration")
     duration.IsTruncated=nil
 end
+local function checkClassLeads()
+    local c=P.UI.canvas(CreateFrame())
+    local v={peak=12,classes={
+        {label="Mage",left=12,right=2,selected=true},
+        {label="Priest",left=0,right=1},
+        {label="Rogue",left=2,right=2},
+        {label="Hunter",left=3,right="—"},
+    }}
+    for _,shape in ipairs({{334,35},{362,39},{362,43}}) do
+        local w,step=unpack(shape)
+        c:begin()
+        P.studio.ui.teamClasses(c,v,0,0,w,step)
+        c:finish()
+        local outlines={}
+        for _,t in ipairs(c.pools.tex) do
+            if t.visible and t.width==28 and t.height==26 then outlines[#outlines+1]=t end
+        end
+        assert(#outlines==2)
+        local left,right=unpack(outlines)
+        assert(left.x==4 and -left.y<step and left.tint==P.UI.palette.blue:lower())
+        assert(right.x==w-32 and -right.y>=step and -right.y<2*step and right.tint==P.UI.palette.red:lower())
+    end
+end
 local function checkTeamBanner(mapIndex)
     local textures=P.teams.ui.pools.tex
     for i=1,textures.used do
@@ -2115,6 +2138,7 @@ local function checkStudioUI()
     assert(P.UI.palette.shade)
     checkPortraits()
     checkHeader()
+    checkClassLeads()
     checkDashboardScale()
     checkHonorBar()
     inspectMatch()

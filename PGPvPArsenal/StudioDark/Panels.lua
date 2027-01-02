@@ -52,15 +52,24 @@ function U.teamClasses(c,v,x,y,w,step)
             c:rect(x,top,w,step-1,"active",-5)
             c:rect(x,top,3,step-1,"accent",-3)
         elseif i>1 then rule(c,x,top,w) end
-        local function bar(n,left,tint)
-            mid(c,left and x+2 or x+w-34,top,32,step,n,size+1,n==0 and "dim" or tint)
+        local function bar(n,other,left,tint)
+            local countX=left and x+2 or x+w-34
+            -- A dash is an unknown count, not a zero. Keep the outline
+            -- above the selected row and clear of the longest bar.
+            if type(n)=="number" and type(other)=="number" and n>other then
+                local badgeY=top+floor((step-26)/2)
+                c:card(countX+2,badgeY,28,26,tint,-3)
+                c:card(countX+3,badgeY+1,26,24,"bg",-2)
+                c:art("Tile",countX+3,badgeY+1,26,24,tint,-1,.16)
+            end
+            mid(c,countX,top,32,step,n,size+1,n==0 and "dim" or tint)
             local length=floor(span*(tonumber(n) or 0)/v.peak+.5)
             if length>0 then
                 c:rect(left and center-54-length or center+54,top+floor((step-6)/2),length,6,tint,-3)
             end
         end
-        bar(k.left,true,"blue")
-        bar(k.right,false,"red")
+        bar(k.left,k.right,true,"blue")
+        bar(k.right,k.left,false,"red")
         fit(c,center-52,top,104,step,k.label,size,k.color,"CENTER")
         local tip=k.selected and not v.compact and "Clear class filter" or "Show "..k.label.." players"
         c:hit(x,top,w,step,k.choose,tip)
