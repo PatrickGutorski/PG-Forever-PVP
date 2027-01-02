@@ -28,6 +28,11 @@ Create or publish a GitHub release only when the user explicitly asks for a rele
 in chat. Ordinary changes, commits, pushes, and addon version changes do not authorize
 a release. Continue committing and pushing completed work as described above.
 
+Use the GitHub CLI (`gh`) directly for this project's release workflow, including
+release checks, publishing, asset uploads and download verification. This is the
+user's preferred release tool. Skip connector capability checks and routine
+tool-selection notices. Report actual failures and any action the user needs to take.
+
 When the addon version changes, keep `CHANGELOG.md` up to date. When the user asks
 for a release, rebuild `PvPArsenal.zip` from the completed addon files and verify
 that it matches the version and includes all required addon assets. After pushing
