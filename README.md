@@ -21,8 +21,6 @@ Compare win rates, honor per hour, and reputation across battlegrounds. Open **L
 
 ## Install
 
-**Upgrading from `PGForeverPVP` or `ForeverPvP`?** [Copy your saved settings and history](INSTALL.md#updating-and-saved-data) before launching WoW.
-
 1. Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip) and extract it.
 2. Copy the entire `PGPvPArsenal` folder, including `Media` and `StudioDark`, into your client’s `Interface/AddOns` folder.
 3. Restart WoW and enable **PvP Arsenal** at character selection.

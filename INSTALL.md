@@ -2,8 +2,6 @@
 
 PvP Arsenal targets World of Warcraft Forever 1.60.1.
 
-**Upgrading from `PGForeverPVP` or `ForeverPvP`?** Follow [Updating and saved data](#updating-and-saved-data) before starting WoW.
-
 ## Download and install
 
 1. Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip).
@@ -26,13 +24,7 @@ Copy the entire addon folder, including all media files. Development files such 
 
 ## Updating and saved data
 
-Exit WoW completely. If your installed folder is already named `PGPvPArsenal`, replace it with the new folder and leave `WTF` intact.
-
-If you previously used `PGForeverPVP` or `ForeverPvP`, transfer your settings and match history before logging in.
-
-1. Move the old addon folders out of `Interface/AddOns` so only one copy loads. Include any standalone `ForeverPvP_Studio` or `ForeverPvP_StudioDark` folders.
-2. In each account’s `WTF/Account/<account>/SavedVariables/` folder, copy `PGForeverPVP.lua` to `PGPvPArsenal.lua`. If you are upgrading directly from `ForeverPvP`, copy `ForeverPvP.lua` instead. Use the file from the version you last played. Keep the originals and avoid overwriting an existing `PGPvPArsenal.lua`.
-3. Install `PGPvPArsenal` as described above, including its `StudioDark` subfolder. Restart WoW and check your history in **Library**.
+Exit WoW completely. Replace the `PGPvPArsenal` folder in `Interface/AddOns` and leave the `WTF` folder intact to keep your settings and match history.
 
 ## Troubleshooting
 

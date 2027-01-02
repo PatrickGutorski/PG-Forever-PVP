@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.134
 
 - Restored the HUD grid button outside battlegrounds and on match results. Its tooltip now reads **Open dashboard**.
 
@@ -42,7 +42,7 @@
 
 ## 0.3.127
 
-- Renamed the addon to **PvP Arsenal**. [Copy your settings and match history](INSTALL.md#updating-and-saved-data) before launching WoW with the new `PGPvPArsenal` folder. This version supported both `/pvparsenal` and `/fpvp`.
+- Renamed the addon to **PvP Arsenal**. [Copy your settings and match history](https://github.com/PatrickGutorski/PG-PvP-Arsenal/blob/v0.3.133/INSTALL.md#updating-and-saved-data) before launching WoW with the new `PGPvPArsenal` folder. This version supported both `/pvparsenal` and `/fpvp`.
 
 ## 0.3.126
 
@@ -53,7 +53,7 @@
 
 ## 0.3.125
 
-- Renamed the project and package to **PG Forever PVP**. In-game names, labels and `/fpvp` stay the same. [Copy your existing settings and history](INSTALL.md#updating-and-saved-data) before first login with the renamed folder.
+- Renamed the project and package to **PG Forever PVP**. In-game names, labels and `/fpvp` stay the same. [Copy your existing settings and history](https://github.com/PatrickGutorski/PG-PvP-Arsenal/blob/v0.3.133/INSTALL.md#updating-and-saved-data) before first login with the renamed folder.
 - Practice alerts, chat messages and pings now appear at the bottom of the tutorial panel, leaving the heading visible.
 - Step 10 shows the small Battle HUD alongside the minimap. The target card and Threat Tracker stay in step 9. Step 11 hides the minimap and dashboard so you can focus on group buffs.
 

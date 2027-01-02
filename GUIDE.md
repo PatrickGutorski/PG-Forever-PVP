@@ -1,10 +1,8 @@
-# PvP Arsenal 0.3.133
+# PvP Arsenal 0.3.134
 
 For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in game.
 
 ## Installation
-
-If your previous folder was `PGForeverPVP` or `ForeverPvP`, [copy your saved data and move the old addon out of AddOns](INSTALL.md#updating-and-saved-data) before launching WoW.
 
 1. Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip) and extract it.
 2. Copy the **PGPvPArsenal** folder into your World of Warcraft Forever client's **Interface/AddOns** folder.
