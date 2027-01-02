@@ -58,6 +58,7 @@ end
 
 local function context()
     local state={read(InCombatLockdown) and "combat" or "out of combat"}
+    if read(UnitIsDeadOrGhost,"player") then state[#state+1]="dead or ghost" end
     local m=P.d and P.d.live
     if m then
         state[#state+1]=m.map or "battleground"

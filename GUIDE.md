@@ -1,4 +1,4 @@
-# PvP Arsenal 0.3.138
+# PvP Arsenal 0.3.139
 
 For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in game.
 
@@ -66,7 +66,7 @@ Select your portrait at the bottom of the sidebar to browse profiles. Each card 
 
 Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Open the quest list to see your completion total. Quest progress is available for the logged-in character. The client supplies objective text and RP when available. Week 10 shows an unconfirmed objective and a dash for the reward until the client provides them.
 
-Select **Show quest giver** to open the map. A regular click on a quest row leaves the list open.
+Select **Show quest giver** for a Tanaris map inside the dashboard. Wizzik Dustfizz’s coordinates in Gadgetzan (51.8, 27.2) remain visible if the client cannot supply map art. Select **Back to quests** to return. A regular click on a quest row leaves the list open.
 
 **Shift-left-click** the current quest in the header or **Up next**, or a row in **Weekly quests**, to insert its quest link into chat. Press Enter to send it. If WoW has no link for that week, check that the quest is in your log.
 
@@ -290,7 +290,7 @@ The HUD continues to update the clock, objectives and honor live. Combat statist
 
 If WoW reports that PvP Arsenal triggered a blocked or forbidden action, type `/pvpa blocked` or choose **Settings → Tools → Blocked actions → Report**. Copy the newest entry, including the activity and stack if available. The chat hint appears once per function per UI session. Rapid repeats within two seconds share one entry and a count.
 
-PvP Arsenal saves the last 10 incidents across characters in `ForeverPvPDB.blockedActions`. Each includes the time, function, addon version, combat and panel state, and up to 16 activity labels from the preceding 20 seconds. Labels include clicks, movement, spell attempts and callouts. The log excludes player names, spell targets, chat text and macro contents. Only the incident reports persist across reloads.
+PvP Arsenal saves the last 10 incidents across characters in `ForeverPvPDB.blockedActions`. Each includes the time, function, addon version, combat and panel state, death or ghost status when available, and up to 16 activity labels from the preceding 20 seconds. Labels include clicks, movement, spell attempts and callouts. The log excludes player names, spell targets, chat text and macro contents. Only the incident reports persist across reloads.
 
 The event stack lists available Lua source locations and native function names. It can show where WoW reported the block even when the earlier cause is missing. Use nearby events as clues when reproducing the issue.
 

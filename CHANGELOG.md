@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.139
+
+- **Show quest giver** now marks Wizzik Dustfizz on a Tanaris map inside the dashboard. PvP Arsenal no longer opens, changes or hooks Blizzard’s world map.
+- Blocked-action reports now indicate when the player was dead or a ghost.
+
 ## 0.3.138
 
 - Clicking a weekly quest row no longer opens the map. Use **Show quest giver** for the map or Shift-left-click a row to link a quest in chat.

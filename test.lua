@@ -696,16 +696,29 @@ do
     C_QuestLog.IsQuestFlaggedCompleted=const(true)
     P.refresh()
     assert(P.model.questCompletion==1)
-    local map,canvas=CreateFrame(),CreateFrame()
-    WorldMapFrame=map
-    map.ScrollContainer={GetCanvas=function() return canvas end}
-    function map:SetMapID(id) self.mapID=id end
-    function map:GetMapID() return self.mapID end
-    canvas.GetWidth,canvas.GetHeight,canvas.GetFrameLevel=Minimap.GetWidth,Minimap.GetHeight,Minimap.GetFrameLevel
-    map:Show()
-    P.model.questMap()
-    assert(map.mapID==1446 and not P.window:IsShown())
-    WorldMapFrame,C_QuestLog=nil,nil
+    -- Count attempts even through pcall. A dead player must be able to
+    -- use the location view without invoking or hooking the world map.
+    local touched=0
+    local function touch() touched=touched+1 end
+    WorldMapFrame=setmetatable({},{__index=function() touch(); return touch end,__newindex=touch})
+    OpenWorldMap,ShowUIPanel=touch,touch
+    UnitIsDeadOrGhost=const(true)
+    local button
+    for _,hit in ipairs(P.window.ui.pools.hits) do
+        if hit.visible and hit.x==1094 and hit.y==-84 then button=hit end
+    end
+    assert(button)
+    button.action("LeftButton")
+    assert(touched==0 and P.window:IsShown() and P.model.view.questLocation)
+    -- Missing map art must still show the coordinates in the dashboard.
+    local location=false
+    for _,label in ipairs(P.window.ui.pools.text) do
+        if label.visible and label.text:find("51.8, 27.2",1,true) then location=true end
+    end
+    assert(location)
+    button.action("LeftButton")
+    assert(touched==0 and not P.model.view.questLocation)
+    WorldMapFrame,OpenWorldMap,ShowUIPanel,UnitIsDeadOrGhost,C_QuestLog=nil,nil,nil,nil,nil
 end
 -- A lifetime total includes logged matches. It must not be added to them.
 do

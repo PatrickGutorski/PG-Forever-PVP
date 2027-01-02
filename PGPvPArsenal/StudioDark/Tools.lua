@@ -116,9 +116,60 @@ function pages.maps(c,v)
         button(c,x+122,701,118,"Map details",function() v.map(e) end,true)
     end
 end
+-- Keep the locator entirely on our own canvas. The native world map runs
+-- protected code when shown, even outside combat. Only read Tanaris artwork.
+local function tanarisArt()
+    if not C_Map or not C_Map.GetMapArtLayers or not C_Map.GetMapArtLayerTextures then return end
+    local layers=C_Map.GetMapArtLayers(1446)
+    local layer=layers and layers[1]
+    if not layer then return end
+    local w,h,tw,th=layer.layerWidth,layer.layerHeight,layer.tileWidth,layer.tileHeight
+    if w<=0 or h<=0 or tw<=0 or th<=0 then return end
+    local cols,rows=math.ceil(w/tw),math.ceil(h/th)
+    if cols*rows>128 then return end
+    local files=C_Map.GetMapArtLayerTextures(1446,1)
+    if not files then return end
+    local tiles={}
+    for i=1,cols*rows do
+        if type(files[i])~="number" or files[i]<=0 then return end
+        tiles[i]=files[i]
+    end
+    return {w=w,h=h,tw=tw,th=th,cols=cols,tiles=tiles}
+end
+
+local function questLocation(c)
+    frame(c,236,154,1064,592)
+    fit(c,260,170,445,36,"Wizzik Dustfizz",22,"sky")
+    right(c,710,170,566,36,"Gadgetzan, Tanaris   •   51.8, 27.2",18,"gold")
+    local map=P.read(tanarisArt)
+    if not map then
+        c:label(260,432,1016,36,"Map unavailable",18,"dim","CENTER")
+        return
+    end
+    local scale=math.min(1016/map.w,504/map.h)
+    local x,y=768-map.w*scale/2,472-map.h*scale/2
+    for i,file in ipairs(map.tiles) do
+        local dx,dy=(i-1)%map.cols*map.tw,floor((i-1)/map.cols)*map.th
+        local w,h=math.min(map.tw,map.w-dx),math.min(map.th,map.h-dy)
+        local tile=c:rect(x+dx*scale,y+dy*scale,w*scale,h*scale,"white",-3)
+        tile:SetTexture(file)
+        tile:SetTexCoord(0,w/map.tw,0,h/map.th)
+    end
+    local px,py=x+map.w*scale*.518,y+map.h*scale*.272
+    c:art("Disc",px-18,py-18,36,36,"dark",1)
+    local pin=c:rect(px-14,py-14,28,28,"white",2)
+    pin:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+    pin:SetTexCoord(0,1,0,1)
+end
+
 function pages.quests(c,v)
     U.toolbar(c,"Field of Honor     /     "..v.questSummary)
-    button(c,1094,84,206,"Show quest giver",v.questMap,true,"Wizzik Dustfizz • Gadgetzan, Tanaris")
+    local showing=v.view.questLocation
+    button(c,1094,84,206,showing and "Back to quests" or "Show quest giver",function()
+        v.view.questLocation=not showing
+        v.refresh()
+    end,true,not showing and "Wizzik Dustfizz • Gadgetzan, Tanaris" or nil)
+    if showing then return questLocation(c) end
     -- Keep the whole quest chain visible, tightening the rows if more weeks arrive.
     local step=math.min(48,math.floor(600/math.max(1,#v.quests)))
     for i,q in ipairs(v.quests) do

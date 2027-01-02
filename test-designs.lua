@@ -625,8 +625,37 @@ local function checkQuests()
         click(1100,rowY,"RightButton")
         assert(not map and not questID and model.page=="quests")
     end
+    local oldLayers,oldTiles=C_Map.GetMapArtLayers,C_Map.GetMapArtLayerTextures
+    C_Map.GetMapArtLayers=function(id)
+        assert(id==1446)
+        return {{layerWidth=1002,layerHeight=668,tileWidth=256,tileHeight=256}}
+    end
+    C_Map.GetMapArtLayerTextures=function(id,layer)
+        assert(id==1446 and layer==1)
+        return {101,102,103,104,105,106,107,108,109,110,111,112}
+    end
     click(1180,100)
-    assert(map==1446)
+    assert(not map and model.page=="quests" and model.view.questLocation)
+    labelFor("Wizzik Dustfizz")
+    labelFor("Back to quests")
+    local tiles=P.window.ui.pools.tex
+    local count=0
+    for i=1,tiles.used do
+        local tex=tiles[i]
+        if type(tex.texturePath)=="number" and tex.texturePath>=101 and tex.texturePath<=112 then
+            count=count+1
+            if tex.texturePath==112 then
+                assert(tex.uv[2]==234/256 and tex.uv[4]==156/256)
+            end
+        end
+    end
+    assert(count==12)
+    C_Map.GetMapArtLayerTextures=function() return {} end
+    P.refresh()
+    labelFor("Map unavailable")
+    click(1180,100)
+    assert(not map and not model.view.questLocation)
+    C_Map.GetMapArtLayers,C_Map.GetMapArtLayerTextures=oldLayers,oldTiles
     GetQuestLink,ChatEdit_InsertLink,ChatFrameUtil,OpenWorldMap=getLink,insert,util,worldMap
     labelFor("Field of Honor     /     7 / 10 completed")
     labelFor("Show quest giver")

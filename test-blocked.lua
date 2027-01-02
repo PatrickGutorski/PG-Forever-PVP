@@ -51,11 +51,21 @@ now=now+3
 env.debugstack=function() error("unavailable") end
 block()
 assert(#chat==1 and #db.blockedActions==2 and report():find("No stack available"))
+now=now+3
+env.InCombatLockdown=function() return false end
+env.UnitIsDeadOrGhost=function() return true end
+env.debugstack=function()
+    return [=[[C]: in function 'PerformEmote'
+[string "@Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua"]:386: in function 'OnShow']=]
+end
+block()
+assert(report():find("out of combat, dead or ghost",1,true))
+assert(report():find("Blizzard_WorldMap/Blizzard_WorldMap.lua:386",1,true))
 env.event("PLAYER_LOGOUT")
 loadClient()
 env.event("ADDON_ACTION_FORBIDDEN","PGPvPArsenal","EarlyAction")
 env.event("PLAYER_LOGIN")
-assert(#db.blockedActions==3 and report():find("EarlyAction")<report():find("PerformEmote"))
+assert(#db.blockedActions==4 and report():find("EarlyAction")<report():find("PerformEmote"))
 for i=1,15 do
     now=now+3
     block()

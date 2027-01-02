@@ -1112,51 +1112,6 @@ function G.readQuests()
     if active then rows[active].current=true end
     return rows,active,completed,unknown
 end
-function G.openQuestMap()
-    local mapID=1446 -- Classic Tanaris
-    read(OpenWorldMap,mapID)
-    local map=WorldMapFrame
-    if map and map.SetMapID then
-        if not map:IsShown() then read(ShowUIPanel,map) end
-        read(map.SetMapID,map,mapID)
-        local scroll=map.ScrollContainer
-        local canvas=scroll and read(scroll.GetCanvas,scroll)
-        if canvas and map:IsShown() and read(map.GetMapID,map)==mapID then
-            if not G.questPin then
-                local anchor=CreateFrame("Frame",nil,canvas)
-                anchor:SetSize(1,1)
-                G.questAnchor=anchor
-                local pin=CreateFrame("Frame",nil,anchor)
-                pin:SetPoint("CENTER",anchor,"CENTER")
-                G.questPin=pin
-                pin:SetSize(26,26)
-                pin:SetFrameLevel(canvas:GetFrameLevel()+50)
-                local icon=pin:CreateTexture(nil,"OVERLAY")
-                icon:SetAllPoints()
-                icon:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
-                local name=pin:CreateFontString(nil,"OVERLAY","GameFontNormal")
-                name:SetPoint("TOP",pin,"BOTTOM",0,-2)
-                name:SetText("Wizzik Dustfizz")
-                pin:SetScript("OnUpdate",function(self)
-                    if map:GetMapID()~=mapID then self:Hide(); return end
-                    local scale=canvas:GetEffectiveScale()
-                    if scale~=self.lastScale then
-                        self:SetScale(UIParent:GetEffectiveScale()/scale)
-                        self.lastScale=scale
-                    end
-                end)
-                map:HookScript("OnHide",function() pin:Hide() end)
-            end
-            G.questAnchor:ClearAllPoints()
-            G.questAnchor:SetPoint("CENTER",canvas,"TOPLEFT",canvas:GetWidth()*.518,-canvas:GetHeight()*.272)
-            G.questPin:Show()
-            P.window:Hide()
-            return
-        end
-    end
-    print("PvP Arsenal • Wizzik Dustfizz — Gadgetzan, Tanaris (51.8, 27.2)")
-end
-
 G.filterKeys={"classIndex","spec","slot","afford","unlocked","ranks"}
 function G.book(state,filterKey)
     local d=character()
@@ -1245,7 +1200,7 @@ function G.snapshot()
             return n,w,l,rate,lifetime
         end,
         questCompletion=not profile and not unknown and completed/#rows or nil,
-        quests=rows,currentQuest=rows[active],linkQuest=G.linkQuest,questSummary=G.questSummary,questMap=G.openQuestMap,run=run,diagnostics=G.diagnostics,
+        quests=rows,currentQuest=rows[active],linkQuest=G.linkQuest,questSummary=G.questSummary,run=run,diagnostics=G.diagnostics,
     }
 end
 
