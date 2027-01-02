@@ -2309,8 +2309,15 @@ do
         P.objectives.report(m,"Farm 3 incoming","Scout")
         assert(#played==2 and P.announcementsMuted())
         press("Ping sound")
+        local function setVolume(n)
+            for i=1,4 do
+                if cfg.pingVolume==n then return end
+                press("Ping volume",cfg.pingVolume>n and "RightButton" or "LeftButton")
+            end
+            assert(cfg.pingVolume==n)
+        end
         for _,n in ipairs({25,50,75,100}) do
-            for i=1,5 do if cfg.pingVolume~=n then press("Ping volume") end end
+            setVolume(n)
             press("Play ping")
             assert(played[#played]==n..(n==100 and ".wav" or ".ogg"))
         end
@@ -2318,15 +2325,14 @@ do
         assert(cfg.pingVolume==0)
         P.objectives.report(m,"Farm 3 incoming","Scout")
         assert(#played==6)
-        P.toggleAnnouncementAudio()
+        press("Ping sound")
         assert(cfg.pingVolume==100)
         assert(P.pingStyle()=="Original")
         for _,style in ipairs({{"Boosted","Boost"},{"Double Ping","Double"},{"Rising Ping","Rising"}}) do
             press("Ping style")
             assert(P.pingStyle()==style[1])
             for _,volume in ipairs({25,50,75,100}) do
-                if volume==25 then press("Ping volume"); assert(cfg.pingVolume==0) end
-                press("Ping volume")
+                setVolume(volume)
                 assert(cfg.pingVolume==volume)
                 press("Play ping")
                 assert(played[#played]==style[2]..volume..".wav")

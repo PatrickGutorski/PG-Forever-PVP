@@ -97,21 +97,23 @@ end
 function W.settings(tab)
     local rows={}
     local section,group="Tracking"
-    local function option(title,desc,value,action,sample)
+    local function option(title,desc,value,action,sample,disabled)
         if tab and section~=tab then return end
-        rows[#rows+1]={"Battle",title,desc,value,action,sample,group=group}
+        rows[#rows+1]={"Battle",title,desc,value,action,sample,group=group,disabled=disabled}
     end
     local function switch(key,title,desc,sample)
         local on=toggle(key,not sample and key~="infer")
         local reason
-        if P.cfg.stealth==false and (key=="infer" or key=="prominent" or key=="sound_stealth") then
+        if P.cfg.nearby==false and (section=="Enemy alerts" or key=="worldClick") then
+            reason="Turn on Threat Tracker to use this setting."
+        elseif P.cfg.stealth==false and (key=="infer" or key=="prominent" or key=="sound_stealth") then
             reason="Turn on Stealth warnings to use this option."
         elseif P.cfg.onlyKos and key=="sound_enemy" then
             reason="Turn off Kill on Sight only to hear nearby enemy sounds."
         end
         local value=on and "On" or "Off"
         if reason then
-            option(title,reason,value)
+            option(title,desc,value,nil,nil,reason)
         else
             option(title,desc,value,function() P.cfg[key]=not on end,sample)
         end

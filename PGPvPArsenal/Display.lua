@@ -1465,7 +1465,9 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
         print("PvP Arsenal • Restored "..count.." matches across all characters.")
         if P.window:IsShown() then P.refresh() end
     elseif cmd=="session" then P.startSession()
-    elseif cmd=="hud" then P.cfg.hidden=not P.cfg.hidden
+    elseif cmd=="hud" then
+        P.cfg.hidden=not P.cfg.hidden
+        if P.window:IsShown() and I.pageName()=="settings" then P.refresh() end
     elseif cmd=="minimap" then P.resetMinimap()
     elseif cmd=="testalert" then
         local m=P.d.live or alertSample

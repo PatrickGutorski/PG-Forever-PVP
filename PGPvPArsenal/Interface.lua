@@ -297,9 +297,16 @@ local function options(v)
     -- A switch before the first section controls the page's main feature.
     -- A section without a title uses its first switch as the heading.
     local current
-    local function section(title,icon,column,hint)
-        current={title=title,icon=icon,column=column,hint=hint,rows={}}
+    local function section(title,icon,column,hint,disabled)
+        current={title=title,icon=icon,column=column,hint=hint,rows={},disabled=disabled}
         v.sections[#v.sections+1]=current
+    end
+    -- Change only this draw's controls. The stored choices survive disabling
+    -- a parent, and every redraw reevaluates any nested dependencies.
+    local function disable(row,reason)
+        if reason and not row.disabled then
+            row.disabled,row.change,row.play=reason,nil,nil
+        end
     end
     local function add(label,detail,value,change,on,play)
         local row={label=label,detail=detail,value=value,on=on,play=play,
@@ -309,13 +316,16 @@ local function options(v)
                 P.render()
             end}
         rows[#rows+1]=row
+        if current then disable(row,current.disabled or current.childrenDisabled) end
         if not current then v.master=row
         elseif not current.title and not current.control then current.control=row
         else current.rows[#current.rows+1]=row end
         return row
     end
-    local function cycle(label,detail,value,change)
-        add(label,detail,value,change).cycle=true
+    local function cycle(label,detail,value,change,disabled)
+        local row=add(label,detail,value,change)
+        row.cycle=true
+        disable(row,disabled)
     end
     local function toggle(label,detail,on,change)
         return add(label,detail,on and "On" or "Off",change,not not on)
@@ -329,19 +339,18 @@ local function options(v)
         end)
     end
     local panel=({1,2,nil,3})[i]
+    local hudOff=cfg.hidden and "Turn on Battle HUD to use this setting."
+    local alertOff=cfg.showAnnouncements==false and "Turn on Battle Alerts to use this setting."
+    local trackerOff=cfg.nearby==false and "Turn on Threat Tracker to use this setting."
+    local battleHudOff=hudOff or not L.enabled(1,"pvp") and "Turn on Battlegrounds in Battle HUD."
     local function areas(scope)
         local here=L.area()
         for _,area in ipairs(L.areas) do
             local id=area[1]
             if not scope or scope==(id=="pvp" and "battle" or "outside") then
-                local outside=scope=="outside"
-                local detail=outside and "Show the empty Battle Alerts header and mute button here."
+                local detail=scope=="outside" and "Show the empty Battle Alerts header and mute button here."
                     or "Show "..groups[i].title.." in this area."
-                local change=function() L.toggleArea(cfg,panel,id) end
-                if outside and cfg.alertHideEmpty then
-                    detail,change="Turn off Hide when empty to show the header here.",nil
-                end
-                toggle(area[2],detail,L.enabled(panel,id),change).here=id==here
+                toggle(area[2],detail,L.enabled(panel,id),function() L.toggleArea(cfg,panel,id) end).here=id==here
             end
         end
     end
@@ -358,17 +367,18 @@ local function options(v)
         end)
     end
     if i==1 then
-        section("Area visibility","Maps","left","Choose where the HUD appears.")
+        section("Area visibility","Maps","left","Choose where the HUD appears.",hudOff)
         areas()
-        section(nil,"Ranks","right",cfg.showReputation and "Show standing and gains on selected maps." or "Your choices apply when you turn the bar on.")
+        section(nil,"Ranks","right",cfg.showReputation and "Show standing and gains on selected maps." or "Turn on the bar to choose maps.",hudOff)
         switch("showReputation","Reputation bar","Show standing and gains. Locked rows move after combat.")
+        current.childrenDisabled=not cfg.showReputation and "Turn on Reputation bar to use this setting."
         switch("hideExalted","Hide Exalted","Hide progress at maximum standing.",true)
         for _,entry in ipairs(v.maps) do
             local scene=entry.scene
             local on=cfg.reputationMaps[scene]~=false
             toggle(entry.name.." rep","Show the reputation bar on this map. Recording continues when hidden.",on,function() cfg.reputationMaps[scene]=not on end)
         end
-        section("HUD view by battleground","BattleHUD","grid")
+        section("HUD view by battleground","BattleHUD","grid",nil,battleHudOff)
         for _,entry in ipairs(v.maps) do
             local mode=L.viewFor(entry.name)
             local pending=L.pendingView(P.d.live) and P.objectives.scene(P.d.live.map)==entry.scene
@@ -380,45 +390,49 @@ local function options(v)
                 end)
         end
     elseif i==2 then
-        section("Alert feed","BattleAlerts","left","Choose how battle reports appear.")
+        section("Alert feed","BattleAlerts","left","Choose how battle reports appear.",alertOff)
         areas("battle")
+        local battleAlertsOff=not L.enabled(2,"pvp") and "Turn on Battlegrounds in Battle Alerts."
         cycle("Alert duration","How long each battle alert stays visible.",P.objectives.alertDuration().."s",function(button)
             cfg.alertDuration=P.objectives.alertDuration(button=="RightButton" and -1 or 1)
-        end)
+        end,battleAlertsOff)
         cycle("Visible alerts","Show up to this many alerts, newest first.",tostring(P.objectives.alertRows()),function(button)
             cfg.alertRows=P.objectives.alertRows(button=="RightButton" and -1 or 1)
-        end)
+        end,battleAlertsOff)
         add("Alert placement","Move the alerts panel or attach it to a panel edge.","Edit",function() L.open(2) end)
-        section("Callout wheel","Chat","left","Send objective calls from the HUD.")
+        section("Callout wheel","Chat","left","Send objective calls from the HUD.",battleHudOff)
         switch("ringHover","Open wheel on hover","Hover for half a second, or instantly in combat.")
         switch("wheelMouseOnly","Mouse-only wheel","Keep 1–5 and C free while open. Changes apply outside combat.")
-        section(nil,"Clock","right",cfg.buffReminder and "Cast or request buffs before the gates open." or "Preview the reminder or set a time before enabling it.")
+        section(nil,"Clock","right",cfg.buffReminder and "Cast or request buffs before the gates open." or "Turn on reminders to choose a time.")
         switch("buffReminder","Missing buff reminder","Prefer group buffs when available. Click to cast or post in chat.")
         local seconds=P.buffSeconds()
         cycle("Buff reminder time","Choose On entry or 5–30 seconds before the gates open.",seconds==0 and "On entry" or seconds.."s",function(button)
             cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
-        end)
+        end,not cfg.buffReminder and "Turn on Missing buff reminder to choose a time.")
         add("Preview buff reminder","Drag the title to save its position. No spells or chat.","Preview",P.previewBuffReminder)
-        section(nil,"Field","right",cfg.alertHideEmpty and "Turn this off to show the header in other areas." or "Show the empty header in these areas.")
+        section(nil,"Field","right",cfg.alertHideEmpty and "Turn this off to show the header in other areas." or "Show the empty header in these areas.",alertOff)
         switch("alertHideEmpty","Hide when empty","Hide the panel until the next report.")
+        current.childrenDisabled=cfg.alertHideEmpty and "Turn off Hide when empty to show the header here."
         areas("outside")
     elseif i==3 then
         toggle("Ping sound","Unmuting raises 0% volume to 100% and enables both sources if neither is on.",not P.announcementsMuted(),P.toggleAnnouncementAudio)
-        section("Ping sources","BattleAlerts")
+        local muted=not v.master.on and "Turn on Ping sound to use this setting."
+        section("Ping sources","BattleAlerts",nil,nil,muted)
         switch("playerPing","Player calls","Ping for player reports.")
         switch("gamePing","Game objective updates","Ping for assaults, defenses and captures.")
         section("Sound and volume","Chat")
         cycle("Ping style","Choose a sound for player calls and game updates.",P.pingStyle(),function(button)
             P.pingStyle(button=="RightButton" and -1 or 1)
-        end)
-        cycle("Ping volume","Change the volume in steps of 25%.",(cfg.pingVolume or 100).."%",function(button)
+        end,muted)
+        cycle("Ping volume","Adjust in steps of 25%. At 0%, Ping sound turns off.",(cfg.pingVolume or 100).."%",function(button)
             cfg.pingVolume=((cfg.pingVolume or 100)+(button=="RightButton" and -25 or 25))%125
-        end)
-        add("Play ping","Preview at the current volume, even while muted.","Play",P.playPingSample)
+        end,muted)
+        local sample=add("Play ping","Preview at the current volume, even while muted.","Play",P.playPingSample)
+        disable(sample,cfg.pingVolume==0 and "Turn on Ping sound to restore the volume.")
     elseif i==4 then
-        section("Area visibility","Maps","left","Choose where the tracker appears.")
+        section("Area visibility","Maps","left","Choose where the tracker appears.",trackerOff)
         areas()
-        section("Enemy list","Players","right","Control the size and contents of the list.")
+        section("Enemy list","Players","right","Control the size and contents of the list.",trackerOff)
         cycle("Visible rows","Limit the number of nearby enemies.",tostring(cfg.worldRows or 8),function(button)
             cfg.worldRows=4+((cfg.worldRows or 8)-4+(button=="RightButton" and -2 or 2))%8
         end)
@@ -431,7 +445,8 @@ local function options(v)
             end
             local on
             if o[4]=="On" or o[4]=="Off" then on=o[4]=="On" end
-            add(o[2],o[3],o[4],o[5],on,o[6] and function() W.play(o[6]) end)
+            local row=add(o[2],o[3],o[4],o[5],on,o[6] and function() W.play(o[6]) end)
+            disable(row,o.disabled)
         end
     elseif i==7 then
         section("Rewards and wishlist","Gear")
@@ -449,7 +464,8 @@ local function options(v)
         add("Diagnostics",#P.unavailable.." unavailable events. Copy recent performance data.","Report",v.diagnostics)
         add("Blocked actions","Copy recent WoW action warnings and activity.","Report",function() v.run("blocked") end)
         add("Threat diagnostics","Print nearby enemy detection details.","Print",W.diagnose)
-        add("Test battle alert","Simulate an incoming report.","Test",function() v.run("testalert") end)
+        local test=add("Test battle alert","Simulate an incoming report.","Test",function() v.run("testalert") end)
+        disable(test,alertOff or P.d.live and not L.visible(2) and "Turn on Battlegrounds in Battle Alerts.")
         section("Interface","Overview")
         add("Minimap icon","Return the helmet to its default position.","Reset",P.resetMinimap)
     end

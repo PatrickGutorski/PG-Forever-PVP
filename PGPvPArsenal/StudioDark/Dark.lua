@@ -15,4 +15,5 @@ P.UI.palette={white="ffffff",
     line="283043",faint="191F2D",paper="232B47",soft="8E97EB",sky="DCE5FB",
     rankFill="16544C",honorFill="62471F",questFill="493E79",
     primary="6260DB",tab="37415C",inactive="626D86",winFill="143B36",lossFill="482537",shade="10162D",
+    disabled="8B909C",disabledTrack="343842",disabledFill="20232C",
 }

@@ -176,7 +176,7 @@ do
     P.setting("Stealth warnings")
     for _,title in ipairs({"Possible stealth","Prominent warning","Stealth sound"}) do
         local r=option(title)
-        assert(not r.change and not r.play and r.detail:find("Stealth warnings"))
+        assert(not r.change and not r.play and r.disabled:find("Stealth warnings"))
     end
     assert(option("Kill on Sight sound").play)
     P.setting("Stealth warnings")

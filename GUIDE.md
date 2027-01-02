@@ -118,6 +118,8 @@ Click the helmet on the minimap to open or close the journal. Right-click to hid
 
 Each settings category fits on one screen. A highlighted switch at the top controls the main feature where available. Related options are indented under their headings. Hover over compact rows for details. Use the arrows beside a value to step through choices, or click the value to advance and right-click to go back.
 
+Turning a feature off greys out its dependent settings and keeps their saved values. Hover over a greyed-out control to see which switch enables it. Some switches affect other menus. For example, turning off **Threat Tracker** disables **Click to target** and **Enemy alerts** while **Track encounters** stays available. You can still preview the buff reminder while reminders are off.
+
 ### Dashboard scale
 
 Open **Settings** and drag the **Dashboard scale** slider below the category list. The percentage changes as you drag. Release to resize the entire dashboard across all pages and characters. The range starts at 50% and goes up to 200% when there is room on screen. **Reset to 100%** restores the original size, which fits the window to your display. Gameplay panels keep their own scales in **Edit HUD**.

@@ -1974,6 +1974,92 @@ local function checkDashboardScale()
     home()
 end
 
+local function checkSettingDependencies()
+    local cfg=P.cfg
+    local saved={}
+    for k,val in pairs(cfg) do saved[k]=val end
+    cfg.hidden,cfg.showAnnouncements,cfg.nearby=false,true,true
+    cfg.showReputation,cfg.alertHideEmpty,cfg.buffReminder=false,false,false
+    cfg.stealth,cfg.onlyKos,cfg.worldLog=false,false,false
+    cfg.announcementsMuted,cfg.pingVolume,cfg.playerPing=true,75,true
+    cfg.visibility=nil
+    local function option(name)
+        for _,r in ipairs(model.options) do if r.label==name then return r end end
+        error(name)
+    end
+    local function blocked(r,reason)
+        if type(r)=="string" then r=option(r) end
+        assert(not r.change and not r.play and r.disabled:find(reason,1,true),r.label)
+        local title=labelFor(r.label,488,150)
+        assert(title.rgb==P.UI.palette.disabled:lower(),r.label)
+        local hit=hitAt(title.x+1,-title.y+title.height/2)
+        assert(not rawget(hit,"action") and hit.tip:find(reason,1,true),r.label)
+    end
+    model.settings(1)
+    blocked("Hide Exalted","Reputation bar")
+    blocked("Alterac Valley rep","Reputation bar")
+    option("Reputation bar").change()
+    assert(option("Hide Exalted").change)
+    local mode=P.layout.viewFor("Alterac Valley")
+    model.master.change()
+    for _,r in ipairs(model.options) do if r~=model.master then blocked(r,"Battle HUD") end end
+    local map=labelFor("Alterac Valley",488,500)
+    for _,x in ipairs({754,810,864}) do
+        local h=hitAt(x,-map.y+map.height/2)
+        assert(not rawget(h,"action") and h.tip:find("Battle HUD"))
+        h.scripts.OnClick(h,"LeftButton")
+        h.scripts.OnClick(h,"RightButton")
+    end
+    assert(P.layout.viewFor("Alterac Valley")==mode and cfg.showReputation)
+    model.settings(2)
+    blocked("Open wheel on hover","Battle HUD")
+    model.settings(1)
+    model.master.change()
+    assert(option("Hide Exalted").change and option("Alterac Valley rep").change)
+    cmd("hud")
+    blocked("Reputation bar","Battle HUD")
+    cmd("hud")
+    assert(option("Reputation bar").change)
+    model.settings(2)
+    model.master.change()
+    for _,name in ipairs({"Battlegrounds","Alert duration","Visible alerts","Alert placement","Hide when empty","Raids"}) do
+        blocked(name,"Battle Alerts")
+    end
+    assert(option("Open wheel on hover").change and option("Preview buff reminder").change)
+    blocked("Buff reminder time","Missing buff reminder")
+    option("Missing buff reminder").change()
+    assert(option("Buff reminder time").change)
+    model.settings(8)
+    blocked("Test battle alert","Battle Alerts")
+    assert(option("Diagnostics").change)
+    model.settings(3)
+    blocked("Player calls","Ping sound")
+    blocked("Ping volume","Ping sound")
+    assert(option("Play ping").change)
+    model.master.change()
+    assert(option("Ping volume").change and cfg.pingVolume==75 and cfg.playerPing)
+    model.settings(4)
+    model.master.change()
+    for _,r in ipairs(model.options) do if r~=model.master then blocked(r,"Threat Tracker") end end
+    model.settings(5)
+    blocked("Click to target","Threat Tracker")
+    assert(option("Track encounters").change)
+    model.settings(6)
+    for _,r in ipairs(model.options) do blocked(r,"Threat Tracker") end
+    model.settings(4)
+    model.master.change()
+    model.settings(5)
+    assert(not cfg.worldLog and option("Click to target").change)
+    model.settings(6)
+    blocked("Stealth sound","Stealth warnings")
+    assert(option("Nearby enemy sound").play and option("Kill on Sight sound").play)
+    model.settings(7)
+    for _,r in ipairs(model.options) do assert(r.change) end
+    for k in pairs(cfg) do if saved[k]==nil then cfg[k]=nil end end
+    for k,val in pairs(saved) do cfg[k]=val end
+    P.refresh()
+end
+
 local function checkSettingsLayout(i)
     local master=model.master
     assert((master~=nil)==(i<=6))
@@ -1987,7 +2073,7 @@ local function checkSettingsLayout(i)
         local title=labelFor(r.label,488,150)
         assert(title.height-title.y<=700,r.label)
         local hit=hitAt(title.x+2,-title.y+title.height/2)
-        assert(hit and hit.action==r.change,r.label)
+        assert(hit and rawget(hit,"action")==r.change,r.label)
     end
     for _,s in ipairs(model.sections) do
         local heading=labelFor(s.title or s.control.label,488,150)
@@ -2003,7 +2089,7 @@ local function checkSettingsLayout(i)
         local enabled=master.on
         click(1260,186)
         assert(model.master.on~=enabled)
-        assert(P.layout.enabled(1,"pvp")==saved and hitAt(area.x,areaY).action)
+        assert(P.layout.enabled(1,"pvp")==saved and not rawget(hitAt(area.x,areaY),"action"))
         click(1260,186)
         assert(model.master.on==enabled and P.layout.enabled(1,"pvp")==saved)
         local row=labelFor("Alterac Valley",488,500)
@@ -2043,6 +2129,7 @@ local function checkStudioUI()
     end
     for i=1,5 do model.setPeriod(i); assert(model.period==i and model.s==P.analytics.summary(i)) end
     explore()
+    checkSettingDependencies()
     for i=1,8 do
         model.settings(i)
         assert(model.group==i and #model.options>0)
@@ -2092,7 +2179,7 @@ local function checkStudioUI()
             option("Hide when empty").change("LeftButton")
             for _,label in ipairs({"Open world","Capital cities","Dungeons","Raids"}) do
                 local row=option(label)
-                assert(not row.change and row.detail:find("Hide when empty"))
+                assert(not row.change and row.disabled:find("Hide when empty"))
             end
             assert(option("Battlegrounds").change)
             option("Hide when empty").change("LeftButton")
