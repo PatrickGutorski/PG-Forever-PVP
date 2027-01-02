@@ -43,3 +43,11 @@ release request authorizes this workflow without an additional confirmation.
 
 Keep unrelated or unfinished changes out of the commit. If verification, committing,
 or pushing is blocked, report the blocker and the local and remote state accurately.
+
+Published stable GitHub releases trigger .github/workflows/curseforge.yml for
+PG PvP Arsenal (CurseForge project 1929959). Attach PvPArsenal.zip before
+publication using gh release create with the asset, or publish a prepared draft.
+Check the CurseForge Actions run and report its file ID separately from moderation
+status. Check for an existing upload before retrying a failed submission.
+Manual workflow dispatch only validates the latest stable release. When the
+Forever client changes, update the workflow's interface and game version together.

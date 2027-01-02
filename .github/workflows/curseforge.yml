@@ -1,0 +1,65 @@
+name: CurseForge
+on:
+  release:
+    types: [published]
+  workflow_dispatch: {} # Check the latest stable release without uploading.
+
+permissions:
+  contents: read
+
+concurrency: curseforge-${{ github.ref }}
+
+jobs:
+  publish:
+    if: github.repository == 'PatrickGutorski/PG-PvP-Arsenal' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch and verify the published addon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            TAG=$(gh release view --json tagName --jq .tagName)
+          fi
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$TAG" --json body,isDraft,isPrerelease > release.json
+          jq -e '(.isDraft or .isPrerelease) | not' release.json
+          gh release download "$TAG" --pattern PvPArsenal.zip
+          unzip -tq PvPArsenal.zip
+          unzip -p PvPArsenal.zip PGPvPArsenal/PGPvPArsenal.toc | tr -d '\r' > manifest
+          grep -Fx "## Version: ${TAG#v}" manifest
+          grep -Fx '## Interface: 16001' manifest
+          echo "VERSION_TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Check Forever compatibility and submit published releases
+        env:
+          CF_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${CF_TOKEN:?Missing CURSEFORGE_API_TOKEN}"
+          api=https://wow.curseforge.com/api
+          cf() {
+            curl --fail --silent --show-error --max-time 180 -H "X-Api-Token: $CF_TOKEN" "$@"
+          }
+          version=$(cf "$api/game/versions" | jq -e '
+            map(select(.name == "1.60.1")) |
+            if length == 1 then .[0].id | numbers else error("Expected one WoW Forever 1.60.1 version") end')
+          jq --arg tag "$VERSION_TAG" --argjson version "$version" '{
+            displayName: ("PG PvP Arsenal " + $tag),
+            changelog: (if (.body | length) > 0 then .body else $tag end),
+            changelogType: "markdown", releaseType: "release", gameVersions: [$version]
+          }' release.json > metadata.json
+          echo "PG PvP Arsenal $VERSION_TAG for WoW Forever 1.60.1 ($version)"
+          if [[ "$GITHUB_EVENT_NAME" != release ]]; then
+            echo "Dry run passed. No file submitted."
+            exit 0
+          fi
+          id=$(cf -F 'metadata=<metadata.json;type=application/json' -F 'file=@PvPArsenal.zip' \
+            "$api/projects/1929959/upload-file" | jq -e '.id | numbers')
+          echo "CurseForge accepted file $id for project 1929959" | tee -a "$GITHUB_STEP_SUMMARY"
