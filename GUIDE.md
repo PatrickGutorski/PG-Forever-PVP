@@ -58,7 +58,7 @@ The purple reputation bar shows points and percentage toward the next standing. 
 
 In **World PvP**, search for players beside the tabs. In **Library** and **Bookmarks**, search by map, date, result or battle ID. Use the outcome tabs for wins or losses. Choose a map from **All battlegrounds** and select **Newest first**, **Oldest first**, **Longest first** or **Highest honor** from the sort dropdown. A checkmark shows the current choice. Scroll to page through the list. Select a row to open its report. The arrows in a report follow your filtered list. **Back to previous view** restores your place.
 
-See the [Studio previews](README.md#studio).
+See the [dashboard screenshots](README.md#dashboard).
 
 ## First battle
 
