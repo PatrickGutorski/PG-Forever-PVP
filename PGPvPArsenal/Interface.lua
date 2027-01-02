@@ -356,10 +356,11 @@ local function options(v)
                 L.views[mode],function() L.selectView(entry.name,L.nextView(L.viewFor(entry.name))) end)
         end
     elseif i==2 then
-        switch("buffReminder","Announce missing buffs","Show a button before the gates open. Only a click posts in chat.")
-        add("Buff reminder time","Used by Announce missing buffs. Change in 5-second steps.",P.buffSeconds().."s",function(button)
+        switch("buffReminder","Missing buff reminder","Open a dialog to cast your buffs or post to instance chat.")
+        add("Buff reminder time","Seconds before the gates open. Left adds 5, right subtracts 5.",P.buffSeconds().."s",function(button)
             cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
         end)
+        add("Preview buff reminder","Try the layout with sample data. No spells or chat.","Preview",P.previewBuffReminder)
         add("Alert duration","How long each battle alert stays visible.",P.objectives.alertDuration().."s",function(button)
             cfg.alertDuration=P.objectives.alertDuration(button=="RightButton" and -1 or 1)
         end)

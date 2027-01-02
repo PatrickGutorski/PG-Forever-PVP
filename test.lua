@@ -293,7 +293,7 @@ do
     assert(P.objectives.alertDuration()==5)
     P.setting("Alert duration")
     assert(not P.cfg.buffReminder)
-    P.setting("Announce missing buffs")
+    P.setting("Missing buff reminder")
     assert(P.cfg.buffReminder and P.buffSeconds()==10)
     P.setting("Buff reminder time")
     assert(P.buffSeconds()==15)
@@ -305,7 +305,7 @@ do
     P.setting("Buff reminder time")
     P.setting("Buff reminder time")
     assert(P.buffSeconds()==10)
-    P.setting("Announce missing buffs")
+    P.setting("Missing buff reminder")
     assert(not P.cfg.buffReminder)
     P.setting("Mouse-only wheel")
     P.setting("Hide when empty")
@@ -1248,6 +1248,26 @@ do
     P.cfg.buffReminder=true
     roster.raid3,roster.raid4="MAGE","DRUID"
     check("Fortitude (2), Mark (4), Intellect (4), Blessings (1)")
+    do
+        local book,spells=C_SpellBook,C_Spell
+        C_SpellBook={IsSpellKnown=const(true)}
+        C_Spell={IsSpellInRange=function(_,unit) return unit~="raid1" end}
+        local _,_,missing=P.buffReport(match,true)
+        for i,class in ipairs({"PRIEST","DRUID","MAGE","PALADIN"}) do
+            roster.player=class
+            local rows=P.buffRows(missing)
+            assert(#rows==4)
+            for k,row in ipairs(rows) do
+                if k==i then
+                    assert(row.own and row.unit==({"raid3","raid2","raid2","raid4"})[i])
+                else assert(not row.own and not row.unit) end
+            end
+        end
+        C_SpellBook.IsSpellKnown=const(false)
+        assert(not P.buffRows(missing)[4].unit)
+        C_SpellBook,C_Spell=book,spells
+        roster.player=nil
+    end
     roster.raid3,roster.raid4="WARRIOR",nil
     roster.raid5,roster.raid6="MAGE","DRUID"
     buffs.raid3[2]="Power Word: Fortitude"
@@ -1255,6 +1275,22 @@ do
     roster.raid4="PALADIN"
     buffs.raid4={"Prayer of Fortitude","Blessing of Kings","Greater Blessing of Kings"}
     check("Blessings (4)")
+    do
+        local book,scan=C_SpellBook,C_UnitAuras.GetAuraDataByIndex
+        C_SpellBook={IsSpellKnown=function(id) return id==19740 or id==19742 end}
+        roster.player="PALADIN"
+        C_UnitAuras.GetAuraDataByIndex=function(unit,i,filter)
+            local aura=scan(unit,i,filter)
+            if aura and unit=="raid1" then aura.sourceUnit="player" end
+            return aura
+        end
+        local _,_,missing=P.buffReport(match,true)
+        local might,wisdom=P.buffRows(missing,0)[1],P.buffRows(missing,1)[1]
+        assert(might.cycle and might.name=="Blessing of Might" and might.unit=="raid3")
+        assert(wisdom.name=="Blessing of Wisdom" and wisdom.unit=="raid2")
+        roster.player=nil
+        C_SpellBook,C_UnitAuras.GetAuraDataByIndex=book,scan
+    end
     for i=1,4 do buffs["raid"..i][3]="Blessing of Sanctuary" end
     check(nil)
     roster.raid3="PALADIN"
@@ -2619,6 +2655,7 @@ end
 -- Simulate protected frames. Only verify macro attributes, never run chat.
 local create=CreateFrame
 local choices,launchers,reports={},{},{}
+local modal
 local locked=false
 RegisterStateDriver=function(frame,key,condition)
     assert(not locked and key=="visibility" and condition=="[combat] hide; show")
@@ -2627,7 +2664,7 @@ end
 function widget:Enable() assert(not locked); self.enabled=true end
 function widget:Disable() assert(not locked); self.enabled=false end
 local function reportClick(b,button)
-    assert(b.menu.hideInCombat==true)
+    assert(b.menu.hideInCombat==true or (b.menu==modal and modal.parent.hideInCombat==true))
     if locked or not b.visible or b.enabled==false then return end
     b.scripts.PreClick(b,button)
     local text=b:GetAttribute("macrotext1")
@@ -2662,8 +2699,10 @@ function widget:GetEffectiveScale() return 1 end
 CreateFrame=function(kind,name,parent,template)
     local f=create(kind,name)
     f.template=template
+    if kind=="Frame" and parent and parent.hideInCombat==true then modal=f; f.parent=parent end
     if template=="SecureActionButtonTemplate" then
         f.menu=parent
+        if parent==modal then return f end
         if parent.hideInCombat==true then reports[#reports+1]=f else choices[#choices+1]=f end
     end
     if template=="SecureHandlerClickTemplate" then launchers[#launchers+1]=f end
@@ -2809,8 +2848,7 @@ do
     node.ends=ends
     P.render()
 end
--- A timed buff reminder uses the same protected button as objective
--- reports. It rechecks current coverage, timing, and teammate chat on click.
+-- Exercise the modal with real secure attributes, without casting or posting.
 do
     local raid,count,class,visible,connected,auras=IsInRaid,GetNumGroupMembers,UnitClass,UnitIsVisible,UnitIsConnected,C_UnitAuras
     local game=P.d.live
@@ -2826,20 +2864,46 @@ do
     game.waiting,game.startsAt,game.estimatedStart=true,time()+11,true
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=true,true,false
     P.render()
-    local n=#reports
     UnitClass=const(nil)
     game.startsAt,game.at=time()+8,time()
     P.render()
-    assert(#reports==n+1 and #messages==0)
-    local b=reports[#reports]
-    assert(b:IsShown() and b.enabled==false and b.summary.text=="Waiting for battleground group")
+    assert(modal:IsShown() and #messages==0 and modal.strata=="FULLSCREEN_DIALOG")
+    local b,cast=modal.post,modal.cast
+    local function label(text)
+        for _,l in ipairs(modal.ui.pools.text) do
+            if l.visible and l.text==text then return true end
+        end
+    end
+    assert(b:IsShown() and b.enabled==false and label("Waiting for battleground group"))
+    assert(label("Do not show again") and label("Post reminder") and not cast:IsShown())
     assert(not b:GetAttribute("macrotext1"))
+    local oldSpells,oldBook=C_Spell,C_SpellBook
+    C_Spell={GetSpellTexture=function(id) return id+10 end}
+    C_SpellBook={IsSpellKnown=function(id) return id==1243 end}
+    local playerClass="PRIEST"
     UnitClass=function(unit)
+        if unit=="player" then return unit,playerClass end
         if unit=="raid1" or unit=="raid2" then return unit,unit=="raid1" and "PRIEST" or "ROGUE" end
     end
     P.buffReport(game,true)
     P.render()
     assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
+    assert(label("Power Word: Fortitude") and label("2 players missing"))
+    assert(modal.ui.pools.item[1].texture==1253)
+    assert(cast:IsShown() and cast.type1=="spell" and cast.spell=="Power Word: Fortitude" and cast.unit=="raid1")
+    cast.scripts.PreClick(cast,"LeftButton")
+    assert(cast.type1=="spell" and cast.unit=="raid1")
+    covered.raid1=true
+    cast.scripts.PreClick(cast,"LeftButton")
+    assert(not cast:GetAttribute("type1"))
+    cast.scripts.PostClick(cast,"LeftButton",false)
+    assert(cast.unit=="raid2" and label("1 player missing"))
+    playerClass="MAGE"
+    P.render()
+    assert(not cast:IsShown() and not cast:GetAttribute("unit"))
+    covered.raid1=nil
+    playerClass="PRIEST"
+    P.buffReport(game,true)
     -- A later server deadline moves the window; an imminent one restores it.
     event("START_TIMER",0,20)
     assert(not game.estimatedStart and not b:IsShown() and not rawget(b,"macrotext1"))
@@ -2856,7 +2920,7 @@ do
     covered.raid1,covered.raid2=true,true
     reportClick(b,"LeftButton")
     assert(#messages==0 and b:IsShown() and not game.buffChecked)
-    assert(b.enabled==false and b.alpha<1 and b.summary.text=="No buffs missing")
+    assert(b.enabled==false and not cast:IsShown() and label("No buffs missing"))
     assert(not b:GetAttribute("macrotext1"))
     reportClick(b,"LeftButton")
     P.render()
@@ -2864,7 +2928,7 @@ do
     covered.raid1,covered.raid2=nil,nil
     P.buffReport(game,true)
     P.render()
-    assert(b:IsShown() and b.enabled==true and b.alpha==1)
+    assert(b:IsShown() and b.enabled==true and cast:IsShown())
     assert(b:GetAttribute("macrotext1")=="/i Please buff: Fortitude (2)")
     game.startsAt=time()
     reportClick(b,"LeftButton")
@@ -2878,12 +2942,24 @@ do
     game.buffChecked=nil
     P.render()
     assert(b:IsShown())
+    modal.ui.pools.hits[2].action()
+    assert(modal:IsShown())
     covered.raid2=true
     reportClick(b,"LeftButton")
     assert(#messages==1 and messages[1]=="Please buff: Fortitude (1)")
     P.render()
     assert(not b:IsShown() and game.buffChecked and not rawget(b,"macrotext1"))
+    assert(not P.cfg.buffReminder and not modal:IsShown())
     messages[1]=nil
+    cmd("settings")
+    P.model.settings(2)
+    P.setting("Preview buff reminder")
+    assert(modal:IsShown() and label("Preview") and modal.ui.pools.item.used==4)
+    assert(not cast:IsShown() and not b:GetAttribute("macrotext1") and not b.enabled)
+    modal.ui.pools.hits[1].action()
+    assert(not modal:IsShown() and not P.cfg.buffReminder)
+    cmd("live")
+    C_Spell,C_SpellBook=oldSpells,oldBook
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=false,hidden,alerts
     game.waiting,game.startsAt,game.buffChecked=nil,original,nil
     IsInRaid,GetNumGroupMembers,UnitClass,UnitIsVisible,UnitIsConnected,C_UnitAuras=raid,count,class,visible,connected,auras
@@ -2899,7 +2975,7 @@ for _,launcher in ipairs(launchers) do
 end
 assert(#reports>0)
 for _,report in ipairs(reports) do
-    assert(report.menu.strata=="LOW" and report.strata==(rawget(report,"summary") and "HIGH" or "LOW"))
+    assert(report.menu.strata=="LOW" and report.strata=="LOW")
     assert(report:GetFrameLevel()>P.hud:GetFrameLevel()+1 and report:GetFrameLevel()<choices[1].menu:GetFrameLevel())
 end
 do

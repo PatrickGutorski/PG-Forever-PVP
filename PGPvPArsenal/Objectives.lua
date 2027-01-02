@@ -1548,11 +1548,11 @@ local function factionScore(c,x,y,side,value,progress)
 end
 -- Configure the native action during rendering, just like wheel choices.
 -- Refresh only if the timer or match changed between the draw and click.
-local function setReportText(b,text)
+function O.setReportText(b,text)
     local macro=text and "/i "..text or nil
     if b:GetAttribute("macrotext1")~=macro then b:SetAttribute("macrotext1",macro) end
 end
-local function makeReportButton(source)
+function O.reportLayer()
     if not reportLayer then
         reportLayer=CreateFrame("Frame",nil,UIParent,"SecureHandlerStateTemplate")
         reportLayer:SetAllPoints(UIParent)
@@ -1560,15 +1560,18 @@ local function makeReportButton(source)
         -- Never leave a frozen countdown clickable during combat.
         RegisterStateDriver(reportLayer,"visibility","[combat] hide; show")
     end
-    local b=CreateFrame("Button",nil,reportLayer,"SecureActionButtonTemplate")
+    return reportLayer
+end
+function O.makeReportButton(source,parent)
+    local b=CreateFrame("Button",nil,parent or O.reportLayer(),"SecureActionButtonTemplate")
     b.reportGlow=P.UI.highlight(b)
     b:RegisterForClicks("LeftButtonDown","LeftButtonUp")
-    P.UI.hudLayer(b,4)
+    if not parent then P.UI.hudLayer(b,4) end
     b:SetAttribute("type1","macro")
     b:SetScript("PreClick",function(self,button,down)
         P.actions.note(source)
         if button=="LeftButton" and not InCombatLockdown() then
-            setReportText(self,self.buildReport and self.buildReport())
+            O.setReportText(self,self.buildReport and self.buildReport())
             local macro=self:GetAttribute("macrotext1")
             if macro and not down then P.previewCall(P.d.live,macro:sub(4)) end
             if self.reportKey and macro then
@@ -1577,61 +1580,6 @@ local function makeReportButton(source)
         end
     end)
     return b
-end
-function O.drawBuffButton(b,width)
-    b:SetSize(width,56)
-    local c=P.UI.canvas(b)
-    c:card(0,0,width,56,"bg")
-    c:icon("Chat",15,18,20,"gold")
-    c:hudLabel(48,5,width-62,22,"Post missing buffs to instance chat",15,"gold")
-    b.summary=c:label(48,27,width-62,22,"",13,"text")
-end
-function O.setBuffStatus(b,text,status)
-    b.summary:SetText(text or status)
-    P.UI.fitHudText(b.summary,13)
-    if text then b:Enable() else b:Disable() end
-    b:SetAlpha(text and 1 or .6)
-end
--- A separate report button keeps the reminder usable with either HUD
--- panel hidden. The countdown only prepares it. Only a click runs /i.
-local buffButton
-function O.updateBuffReminder()
-    local m=P.d.live
-    local text,status
-    if not P.uiHidden and not P.layout.draft and RegisterStateDriver then
-        text,status=P.buffReport(m)
-    end
-    if not text and not status then
-        if buffButton and buffButton:IsShown() then
-            buffButton:Hide()
-            buffButton.match=nil
-            setReportText(buffButton,nil)
-        end
-        return
-    end
-    if not buffButton then
-        local b=makeReportButton("Buff report")
-        buffButton=b
-        b:SetFrameStrata("HIGH")
-        O.drawBuffButton(b,464)
-        b:SetPoint("CENTER",UIParent,"CENTER",0,160)
-        b.buildReport=function()
-            if b.match==P.d.live and not P.uiHidden and not P.layout.draft then
-                return P.buffReport(b.match,true)
-            end
-        end
-        b:SetScript("PostClick",function(self,button,down)
-            if button~="LeftButton" or down or InCombatLockdown() then return end
-            if self:GetAttribute("macrotext1") then self.match.buffChecked=true end
-            -- The last missing buff may have arrived between drawing and clicking.
-            O.updateBuffReminder()
-        end)
-    end
-    local b=buffButton
-    b.match,b.tip=m,text
-    setReportText(b,text)
-    O.setBuffStatus(b,text,status)
-    b:Show()
 end
 -- Combat hides the secure macros. Only a fresh click with an explicit
 -- unrestricted chat status may send a live value through the chat API.
@@ -1682,11 +1630,11 @@ local function reportHit(c,m,x,y,w,h,build,tip,reportKey)
     local left,top=hud:GetLeft(),hud:GetTop()
     if not left or not top then return end
     reportCount=reportCount+1
-    local b=reportButtons[reportCount] or makeReportButton("Battleground report")
+    local b=reportButtons[reportCount] or O.makeReportButton("Battleground report")
     reportButtons[reportCount]=b
     b.buildReport,b.tip,b.reportKey=current,tip,reportKey
     b.tipAnchor=reportKey and "ANCHOR_TOP" or nil
-    setReportText(b,current())
+    O.setReportText(b,current())
     local scale=hud:GetEffectiveScale()/UIParent:GetEffectiveScale()
     if b.reportX~=left+x or b.reportY~=top-y or b.reportScale~=scale then
         b.reportX,b.reportY,b.reportScale=left+x,top-y,scale

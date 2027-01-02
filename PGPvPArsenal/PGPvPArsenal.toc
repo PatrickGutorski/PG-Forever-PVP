@@ -19,6 +19,7 @@ StudioDark\Panels.lua
 ItemIndicators.lua
 Pings.lua
 Objectives.lua
+BuffModal.lua
 Analytics.lua
 WorldPvP.lua
 WorldUI.lua

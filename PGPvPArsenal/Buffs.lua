@@ -4,9 +4,9 @@ local read=P.read
 -- Localized spell names match all ranks. Group and single-target versions
 -- grant the same coverage, including normal and greater blessings.
 local spells={
-    {"Fortitude",1243,"Power Word: Fortitude",21562,"Prayer of Fortitude"},
-    {"Mark",1126,"Mark of the Wild",21849,"Gift of the Wild"},
-    {"Intellect",1459,"Arcane Intellect",23028,"Arcane Brilliance"},
+    {"Fortitude",1243,"Power Word: Fortitude",21562,"Prayer of Fortitude","PRIEST"},
+    {"Mark",1126,"Mark of the Wild",21849,"Gift of the Wild","DRUID"},
+    {"Intellect",1459,"Arcane Intellect",23028,"Arcane Brilliance","MAGE"},
 }
 local blessings={
     {"Might",19740,25782},{"Wisdom",19742,25894},{"Kings",20217,25898},
@@ -34,19 +34,24 @@ end
 local function coverage(unit,keys)
     local buffs={}
     for i=1,80 do
-        local name,id
+        local name,id,source
         if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
             local aura=C_UnitAuras.GetAuraDataByIndex(unit,i,"HELPFUL")
             if not aura then return buffs end
-            name,id=aura.name,aura.spellId
+            name,id,source=aura.name,aura.spellId,aura.sourceUnit
         elseif UnitBuff then
-            name=UnitBuff(unit,i)
+            local spell,_,_,_,_,_,caster=UnitBuff(unit,i)
+            name,source=spell,caster
             if not name then return buffs end
         else return end
         if issecretvalue and (issecretvalue(name) or issecretvalue(id)) then return end
         if not name and not id then return end
         local key=keys[id] or keys[name]
-        if key then buffs[key]=true end
+        if key then
+            local own=not (issecretvalue and issecretvalue(source)) and source
+                and (source=="player" or read(UnitIsUnit,source,"player"))
+            buffs[key]=own and "player" or buffs[key] or true
+        end
     end
 end
 
@@ -84,7 +89,7 @@ local function report()
         local _,class=read(UnitClass,unit)
         if class and read(UnitIsConnected,unit) and read(UnitIsVisible,unit)
             and not read(UnitIsDeadOrGhost,unit) then
-            members[unit]=class
+            members[#members+1]={unit=unit,class=class}
             classes[class]=(classes[class] or 0)+1
         end
     end
@@ -94,25 +99,34 @@ local function report()
         return nil,"No buff providers in sight"
     end
     local keys=spellKeys()
-    local stam,mark,int,bless=0,0,0,0
+    -- Keep roster order stable so the named recipient stays put between ticks.
+    local missing={{},{},{},{}}
     local readable=true
-    for unit,class in pairs(members) do
+    for _,member in ipairs(members) do
+        local unit,class=member.unit,member.class
         local ok,b=pcall(coverage,unit,keys)
         if ok and b then
-            if classes.PRIEST and not b.Fortitude then stam=stam+1 end
-            if classes.DRUID and not b.Mark then mark=mark+1 end
-            if classes.MAGE and class~="WARRIOR" and class~="ROGUE" and not b.Intellect then int=int+1 end
+            member.buffs=b
+            for i,s in ipairs(spells) do
+                local eligible=i~=3 or (class~="WARRIOR" and class~="ROGUE")
+                if classes[s[6]] and eligible and not b[s[1]] then
+                    table.insert(missing[i],member)
+                end
+            end
             if required>0 then
                 local have=0
-                for _,s in ipairs(blessings) do if b[s[1]] then have=have+1 end end
-                if have<required then bless=bless+1 end
+                for _,s in ipairs(blessings) do
+                    if b[s[1]] then have=have+1 end
+                    if b[s[1]]=="player" then member.ownBlessing=true end
+                end
+                if have<required then table.insert(missing[4],member) end
             end
         else
             readable=false
         end
     end
-    local text=P.buffRequest(stam,mark,int,bless)
-    if text then return text end
+    local text=P.buffRequest(#missing[1],#missing[2],#missing[3],#missing[4])
+    if text then return text,nil,missing end
     -- Only a complete scan can distinguish full coverage from unavailable data.
     return nil,readable and "No buffs missing" or "Waiting for buff data"
 end
@@ -125,7 +139,7 @@ end
 
 -- The HUD redraws on each countdown tick and often between ticks. Scan
 -- once per second for the prompt, then read the live auras again on click.
-local scanned,scannedAt,summary,status
+local scanned,scannedAt,summary,status,missing
 function P.buffReport(m,refresh)
     if not P.cfg.buffReminder or not m or not m.waiting or not m.startsAt
         or m.engaged or m.ended or m.result or m.buffChecked then return end
@@ -135,7 +149,68 @@ function P.buffReport(m,refresh)
     local remaining=m.startsAt-now
     if remaining<=0 or remaining>P.buffSeconds() then return end
     if refresh or scanned~=m or scannedAt~=now then
-        scanned,scannedAt,summary,status=m,now,report()
+        scanned,scannedAt,summary,status,missing=m,now,report()
     end
-    return summary,status
+    return summary,status,missing
+end
+
+local function known(id)
+    local check=C_SpellBook and C_SpellBook.IsSpellKnown or IsPlayerSpell or IsSpellKnown
+    return read(check,id)
+end
+
+-- Use the localized, unranked spell name so the client picks the rank.
+-- The secure click has an explicit unit and never changes the player's target.
+local function recipient(row,list,blessing)
+    for _,member in ipairs(list) do
+        local unit,b=member.unit,member.buffs
+        if not blessing or (not b[blessing] and not member.ownBlessing) then
+            local inRange=read(C_Spell and C_Spell.IsSpellInRange or IsSpellInRange,row.name,unit)
+            if inRange~=false and inRange~=0 and read(UnitCanAssist,"player",unit)~=false then
+                row.unit,row.guid=unit,read(UnitGUID,unit)
+                row.target=read(UnitName,unit) or unit
+                return
+            end
+        end
+    end
+end
+
+function P.buffRows(missing,choice,preview)
+    local rows={}
+    local class=select(2,read(UnitClass,"player")) or P.d.classToken
+    for i=1,4 do
+        local list=missing and missing[i]
+        if preview or (list and #list>0) then
+            local s=spells[i]
+            local row={count=preview and 2*i or #list}
+            local id,name,blessing
+            if s then
+                id,name=s[2],s[3]
+                row.own=class==s[6] and known(id)
+            else
+                row.blessings=true
+                id,name=blessings[1][2],"Paladin blessings"
+                if class=="PALADIN" then
+                    local options={}
+                    for _,option in ipairs(blessings) do
+                        if known(option[2]) then table.insert(options,option) end
+                    end
+                    if #options>0 then
+                        local option=options[1+(choice or 0)%#options]
+                        blessing,id=option[1],option[2]
+                        row.own,row.cycle=true,#options>1
+                        name="Blessing of "..blessing
+                    end
+                end
+            end
+            row.name=(s or blessing) and read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id) or name
+            row.icon=read(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture,id)
+                or select(3,read(GetSpellInfo,id))
+            if row.own then
+                if preview then row.target="Teammate" else recipient(row,list,blessing) end
+            end
+            rows[#rows+1]=row
+        end
+    end
+    return rows
 end

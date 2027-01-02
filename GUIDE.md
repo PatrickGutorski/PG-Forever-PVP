@@ -138,11 +138,17 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 ### Missing buff reminders
 
-Turn on **Settings → Battle Alerts → Announce missing buffs** to show a **Post missing buffs to instance chat** button above the center of the screen before the gates open. It works with either HUD panel hidden. Review the counts and left-click to post with `/i`. The button checks buffs again when clicked. Nothing posts automatically.
+Turn on **Settings → Battle Alerts → Missing buff reminder**. Choose **Preview buff reminder** to see a sample dialog without casting spells, changing preferences or sending chat. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden.
 
-**Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. When everyone has coverage, the button dims and shows **No buffs missing**. It becomes clickable again if a buff expires. If you join during the reminder window, the button appears immediately. It follows the estimated countdown until a server timer or battleground warning corrects it. It stays hidden in combat or when there is no countdown. It disappears when you post, a teammate posts a reminder in instance chat, or the battle starts.
+The dialog lists each missing buff with its icon, name and player count. **Cast on** shows the next eligible teammate for a spell your class knows. Click once per player. Each click casts the single-target version without switching your target. Paladins can use the arrow to cycle through learned blessings. The count shows how many players still need a blessing. If the recipient changes before you click, the dialog refreshes so you can check the new name first.
 
-If the group or buff data is unavailable, the button shows a status and stays disabled while it retries each second.
+- **Post reminder** checks the counts again and posts the remaining requests to instance chat. Nothing posts automatically.
+- **×** dismisses the reminder for this match. The dialog also closes when you or a teammate posts a reminder or the battle starts.
+- Check **Do not show again** to turn off future reminders when the dialog closes. Turn **Missing buff reminder** back on in Battle Alerts to restore them.
+
+**Buff reminder time** defaults to 10 seconds before the gates open. Left-click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. If you join during the reminder window, the dialog opens immediately. The timer follows the estimated countdown until the server corrects it. The live dialog stays hidden in combat or when there is no countdown.
+
+The dialog checks again each second. It displays **No buffs missing** when everyone has coverage or a waiting message if group or buff data is unavailable. Posting is disabled until there is a request to send.
 
 The check covers visible, connected, living players with readable buffs. It checks Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One Paladin means one blessing per player. With two or more Paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
 
