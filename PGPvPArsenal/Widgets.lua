@@ -488,12 +488,7 @@ function UI:inventoryIcon(x,y,size,icon,border)
     t:SetDesaturated(false)
     return t
 end
-function UI:thumbnail(x,y,size,id)
-    local n,_,q=itemData(id)
-    if not n then UI.requestItem(id) end
-    return self:inventoryIcon(x,y,size,read(items.GetItemIconByID or GetItemIcon,id),not P.rewards.isMark(id) and (quality[q] or "track"))
-end
-local function drawItem(self,x,y,size,key,showTip,slot,live,borderless)
+function UI:item(x,y,size,key,slot,live,borderless)
     local id=UI.itemID(key)
     local icon,n,link,q
     if id then
@@ -520,30 +515,20 @@ local function drawItem(self,x,y,size,key,showTip,slot,live,borderless)
         end
     end
     if self.readOnly then return n,border end
-    if not showTip then
-        self:hit(x,y,size,size,click)
-        return n,border,nil,click
-    end
     local hover=self:hit(x,y,size,size,click,function(tip)
         if equipped() then
             if tip.SetInventoryItem and pcall(tip.SetInventoryItem,tip,"player",slot) then return end
         end
-        if id and n then
-            local itemLink=savedLink or link
-            if pcall(tip.SetHyperlink,tip,itemLink or ("item:"..id)) then return end
+        if id then
+            -- A saved link preserves enchants. WoW can also load an uncached
+            -- item directly from its item string before GetItemInfo is ready.
+            local itemLink=savedLink or link or ("item:"..id)
+            if pcall(tip.SetHyperlink,tip,itemLink) then return end
         end
         UI.tooltip.title(tip,id and ("Item #"..id) or tostring(key))
         UI.tooltip.line(tip,id and "Item data unavailable" or "Use an item link or ID to see equipment details.")
     end)
     return n,border,hover.tip,click
-end
-function UI:item(x,y,size,key,slot,live,borderless)
-    return drawItem(self,x,y,size,key,true,slot,live,borderless)
-end
--- Equipment and reward rows retain Shift-click linking without opening an item tooltip.
-function UI:rowItem(x,y,size,key)
-    local name,_,_,click=drawItem(self,x,y,size,key,false)
-    return name,click
 end
 -- A solid fill with no implicit rounding, insets or inherited layout.
 function UI:rect(x,y,w,h,tint,layer,opacity)

@@ -519,6 +519,13 @@ local function checkCards(compare)
         else expect("Reputation unavailable") end
     end
 end
+local function checkItemTooltip(x,y,expected)
+    local icon=assert(hitAt(x,y))
+    local link
+    assert(type(icon.tip)=="function")
+    icon.tip({SetHyperlink=function(_,value) link=value end})
+    assert(link==expected,tostring(link).." instead of "..expected)
+end
 local function checkEquipment()
     local m=character.matches[22]
     local gear,links=m.gear,m.links
@@ -536,7 +543,9 @@ local function checkEquipment()
     assert(#model.loadout==19 and labelFor("Ring 1").x>labelFor("Head").x)
     assert(labelFor("Feet").y<labelFor("Tabard").y)
     for i=2,19 do labelFor("Item #"..(100+i)) end
-    assert(not rawget(hitAt(380,342),"tip") and not rawget(hitAt(254,345),"tip"))
+    assert(not rawget(hitAt(380,342),"tip"))
+    checkItemTooltip(254,345,saved)
+    checkItemTooltip(254,388,"item:102")
     click(380,342)
     assert(inserted==saved)
     inserted=nil
@@ -1066,7 +1075,8 @@ local function checkStudio()
     P.refresh()
     assert(model.items[1].id==272694 and model.items[1].gain=="+7 ilvl")
     assert(labelFor("100 honor",1045).rgb==P.UI.statColors.honorGained)
-    assert(not rawget(hitAt(1010,180),"tip") and not hitAt(1100,180))
+    checkItemTooltip(1010,180,"item:272694")
+    assert(not hitAt(1100,180))
     assert(hitAt(1260,180).tip=="Remove from wishlist")
     logic.gain=getGain
     character.favorites,character.gearPrices=favorites,prices
@@ -1636,10 +1646,12 @@ local function checkMarkCosts()
         assert(labelFor("100 / 600",480).y==-33 and labelFor("16.7%",480).y==-33)
         assert(item.marks[1].count==10 and item.marks[1].short==7)
         assert(item.marks[2].count==4 and item.marks[2].short==4)
-        assert(not hitAt(600,209) and not hitAt(1045,209))
-        for _,x in ipairs({500,1190,1230}) do
-            assert(not rawget(hitAt(x,209),"tip"))
-        end
+        assert(not hitAt(600,209) and not hitAt(1080,209))
+        checkItemTooltip(500,209,"item:"..upgrade.id)
+        checkItemTooltip(1045,209,"item:20559")
+        checkItemTooltip(1110,209,"item:20560")
+        checkItemTooltip(1190,209,"item:"..base)
+        checkItemTooltip(1230,209,"item:"..seal)
         assert(hitAt(1275,209).tip=="Remove from wishlist")
         local icons,ids=P.window.ui.pools.item,{}
         for i=1,icons.used do
@@ -1673,7 +1685,8 @@ local function checkMarkCosts()
     P.refresh()
     local item=model.items[1]
     assert(not item.short and not item.marks[1].short and not item.marks[2].short)
-    assert(#item.marks==2 and not hitAt(1045,209))
+    assert(#item.marks==2)
+    checkItemTooltip(1045,209,"item:20559")
     P.cfg.showShort=true
     character.gearPrices[seal].mark=20559
     P.refresh()

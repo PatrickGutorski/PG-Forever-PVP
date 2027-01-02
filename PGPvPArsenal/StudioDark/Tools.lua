@@ -230,7 +230,7 @@ function pages.gear(c,v)
         U.itemRow(c,488,y,812,340,item.id,item.name,requirement)
         local edge=#item.components>0 and 1170 or 1252
         U.itemCost(c,888,y+2,edge-888,item)
-        for j,id in ipairs(item.components) do c:rowItem(1180+(j-1)*38,y+6,32,id) end
+        for j,id in ipairs(item.components) do c:item(1180+(j-1)*38,y+6,32,id) end
         U.wishlistButton(c,1265,y+6,item,"accent")
     end
     if v.wishlistEmpty then

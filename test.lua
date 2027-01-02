@@ -847,6 +847,16 @@ do
     local _,_,saved=c:item(0,0,20,link)
     saved(GameTooltip)
     assert(GameTooltip.link==link)
+    -- A pooled item button follows the new item even with the mouse stationary.
+    c:begin()
+    c:item(0,0,20,link)
+    hover.scripts.OnEnter(hover)
+    assert(GameTooltip:IsOwned(hover) and GameTooltip.link==link)
+    c:begin()
+    c:item(0,0,20,20559)
+    assert(GameTooltip:IsOwned(hover) and GameTooltip.link=="item:20559")
+    hover.scripts.OnLeave(hover)
+    assert(not GameTooltip:IsOwned(hover))
     GameTooltip.SetText,GameTooltip.AddLine,GameTooltip.AddDoubleLine=nil,nil,nil
 end
 C_PvP.GetPostMatchItemRewards=function() return {{link="item:777",quantity=2}} end

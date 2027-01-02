@@ -330,7 +330,7 @@ function U.itemCost(c,x,y,w,item,compact)
     for i,mark in ipairs(marks) do
         local pos=x+offset+(i-1)*span
         local left,width=pos+size+5,span-size-5
-        c:thumbnail(pos,y+(height-size)/2,size,mark.id)
+        c:item(pos,y+(height-size)/2,size,mark.id)
         local short=not compact and mark.short
         fit(c,left,y,width,short and 21 or height,mark.count,compact and 14 or 15,c.statColors.marks)
         if short then
@@ -343,7 +343,7 @@ end
 U.itemRowHeight=43
 function U.itemRow(c,x,y,w,textWidth,key,title,detail,detailWidth)
     rule(c,x,y,w)
-    local name,click=c:rowItem(x,y+5,34,key)
+    local name,_,_,click=c:item(x,y+5,34,key)
     local savedName=type(key)=="string" and key:match("%[([^%]]+)%]")
     local label=title or savedName or name or "Item #"..(c.itemID(key) or key)
     fit(c,x+44,y+2,textWidth,21,label,15,"sky")

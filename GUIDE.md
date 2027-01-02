@@ -82,7 +82,7 @@ Select a match in **Library** or **Bookmarks** to open its battle report. Choose
 
 Select a personal best in **Progress** to open its battle report. Use the team filter to inspect the scoreboard. **KB** counts killing blows. **HK** counts honor kills, including shared credit. Hover over the abbreviations for details. A dash means information is unavailable.
 
-Shift-click an equipment row or its icon to link the saved item in chat. Older match snapshots may show the base item without enchants.
+Hover over an item icon to see its in-game tooltip. This includes equipment, rewards, upgrade components and battleground marks. Shift-click an equipment row or its icon to link the saved item in chat. Older match snapshots may show the base item without enchants.
 
 ## World PvP
 
