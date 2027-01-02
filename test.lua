@@ -3054,6 +3054,29 @@ advance(2); P.render()
 assert(not alertShown("4 Incoming") and alertShown("Battle Alerts") and announcementCount()==0)
 P.cfg.alertDuration=nil
 locked=true
+-- Lockdown hides dynamic report buttons, but readable calls can still alert.
+do
+    local oldPlay,oldPlayer,oldGame=PlaySoundFile,P.cfg.playerPing,P.cfg.gamePing
+    local pings=0
+    P.cfg.playerPing,P.cfg.gamePing=true,true
+    PlaySoundFile=function(_,channel)
+        assert(channel=="SFX")
+        pings=pings+1
+        return true
+    end
+    event("CHAT_MSG_INSTANCE_CHAT","ST - 4 incoming","Scout")
+    advance(.21)
+    assert(alertShown("4 Incoming") and pings==1)
+    event("CHAT_MSG_INSTANCE_CHAT",secret,secret)
+    event("CHAT_MSG_INSTANCE_CHAT","ST - 4 incoming","Scout")
+    advance(.21)
+    assert(announcementCount()==1 and pings==1)
+    event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The Horde is near victory!")
+    advance(.21)
+    assert(announcementCount()==2 and pings==2)
+    PlaySoundFile,P.cfg.playerPing,P.cfg.gamePing=oldPlay,oldPlayer,oldGame
+    advance(11)
+end
 match.nodes[1].state="Horde"
 P.render()
 assert(buttons["R"] and not launchers[1].enemy and modeAsset(1)=="Battle")

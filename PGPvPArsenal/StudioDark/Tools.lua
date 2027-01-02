@@ -134,7 +134,7 @@ function pages.quests(c,v)
         fit(c,896,y,158,step,q.reward,16,q.reward=="—" and "dim" or c.statColors.rp,"RIGHT")
         fit(c,1070,y,212,step,q.status,14,status,"RIGHT")
         c:hit(236,y,1064,step,function(button)
-            if not v.linkQuest(q,button) then v.questMap() end
+            v.linkQuest(q,button)
         end)
     end
 end

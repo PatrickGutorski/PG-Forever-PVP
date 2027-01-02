@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.138
+
+- Clicking a weekly quest row no longer opens the map. Use **Show quest giver** for the map or Shift-left-click a row to link a quest in chat.
+
 ## 0.3.137
 
 - Fixed personal battle totals carrying over from the previous scoreboard. Final roster updates can now correct scores down to zero.

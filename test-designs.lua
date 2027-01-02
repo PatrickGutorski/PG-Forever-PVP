@@ -618,7 +618,14 @@ local function checkQuests()
     click(450,y)
     assert(questID==96919 and not opened and not map)
     IsShiftKeyDown=shift
-    click(450,y)
+    questID=nil
+    for i=1,10 do
+        local rowY=150+(i-1)*48+20
+        click(450,rowY)
+        click(1100,rowY,"RightButton")
+        assert(not map and not questID and model.page=="quests")
+    end
+    click(1180,100)
     assert(map==1446)
     GetQuestLink,ChatEdit_InsertLink,ChatFrameUtil,OpenWorldMap=getLink,insert,util,worldMap
     labelFor("Field of Honor     /     7 / 10 completed")

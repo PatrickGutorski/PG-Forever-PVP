@@ -1,4 +1,4 @@
-# PvP Arsenal 0.3.137
+# PvP Arsenal 0.3.138
 
 For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in game.
 
@@ -65,6 +65,8 @@ See the [Studio previews](README.md#studio).
 Select your portrait at the bottom of the sidebar to browse profiles. Each card shows the character’s class in its class color and their PvP rank. The logged-in character uses the live rank. Offline characters show their last saved rank, or a dash if it is unknown. Portraits use the race and body type saved for each character. Skyborne portraits also reflect the character’s faction. If a profile still shows the generic icon, log in on that character once to refresh its details. Hover over the rank bar for points remaining and the estimated battle time. The estimate uses recorded matches with known rank gains and excludes queues. Offline profiles use the last logout snapshot. Log in and out once on each character to populate missing data. Exports and live tracking always use the logged-in character.
 
 Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Open the quest list to see your completion total. Quest progress is available for the logged-in character. The client supplies objective text and RP when available. Week 10 shows an unconfirmed objective and a dash for the reward until the client provides them.
+
+Select **Show quest giver** to open the map. A regular click on a quest row leaves the list open.
 
 **Shift-left-click** the current quest in the header or **Up next**, or a row in **Weekly quests**, to insert its quest link into chat. Press Enter to send it. If WoW has no link for that week, check that the quest is in your log.
 
