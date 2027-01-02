@@ -768,7 +768,7 @@ do
         fields[left]=right
     end
     checkTooltip(P.minimap)
-    assert(GameTooltip.text=="PvP Arsenal" and fields["Left-click"]=="Open journal" and fields.Drag=="Move button")
+    assert(GameTooltip.text=="PvP Arsenal" and fields["Left-click"]=="Open dashboard" and fields.Drag=="Move button")
     local c=P.UI.canvas(CreateFrame())
     c:begin()
     local tip="Honor|n"..T.field("Current",1200,"honorGained").."|nDetails"..T.action("Open wishlist")
