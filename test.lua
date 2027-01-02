@@ -1157,11 +1157,16 @@ assert(shown("00:52"))
 bg=false; P.tick()
 elapsed=7; bg=true; P.tick()
 assert(shown("00:07"))
--- A late timer must not open the entry dialog after joining active play.
+-- A positive duration on entry alone cannot distinguish loading from
+-- live play. Wait for a server timer and do not treat it as a dismissal.
 P.cfg.buffReminder=true
 assert(not select(2,P.buffReport(P.d.live)))
+P.d.live.bars="1 / 0"
 event("START_TIMER",0,45)
-assert(P.d.live.buffChecked and not select(2,P.buffReport(P.d.live)))
+assert(P.d.live.engaged and not select(2,P.buffReport(P.d.live)))
+P.d.live.bars="0 / 0"
+event("START_TIMER",0,45)
+assert(not P.d.live.buffChecked and select(2,P.buffReport(P.d.live)))
 P.cfg.buffReminder=false
 now=now+2; P.tick()
 assert(shown("00:43"))
@@ -1172,6 +1177,10 @@ now=now+29; elapsed=0; P.tick()
 assert(alertShown("Battle started") and P.d.live.engaged)
 event("PVP_MATCH_ACTIVE")
 assert(announcementCount()==1)
+P.cfg.buffReminder=true
+event("START_TIMER",0,30)
+assert(not select(2,P.buffReport(P.d.live)) and P.d.live.engaged)
+P.cfg.buffReminder=false
 bg=false; P.tick()
 elapsed=0
 event("START_TIMER",0,90)
@@ -1251,6 +1260,8 @@ do
     suppressed({waiting=true})
     suppressed({waiting=true,startsAt=now})
     suppressed({waiting=true,startsAt=now+20,joinedLate=true})
+    suppressed({map="Darkspear Islands",waiting=true,startsAt=now+38,bars="0 / 10"})
+    check("Fortitude (1)",{map="Alterac Valley",bars="600 / 600",startsAt=now+38})
     suppressed({waiting=true,engaged=true})
     C_PvP.HasMatchStarted=const(false)
     suppressed({waiting=true,estimateExpired=true})
@@ -2874,7 +2885,8 @@ do
     local raid,count,class,visible,connected,auras=IsInRaid,GetNumGroupMembers,UnitClass,UnitIsVisible,UnitIsConnected,C_UnitAuras
     local game=P.d.live
     local hidden,alerts=P.cfg.hidden,P.cfg.showAnnouncements
-    local original=game.startsAt
+    local original,originalBars=game.startsAt,game.bars
+    game.bars="0 / 0"
     local covered={}
     IsInRaid,GetNumGroupMembers=const(true),const(0)
     UnitIsVisible,UnitIsConnected=const(true),const(true)
@@ -2915,9 +2927,17 @@ do
     end
     assert(label("Waiting for gates"))
     assert(b:IsShown() and b.enabled==false and label("Waiting for battleground group"))
-    event("START_TIMER",0,90)
-    assert(modal:IsShown() and label("Gates in 90s"))
+    -- Simulate a conflicting activity flag while the native gate timer
+    -- and HUD both show a confirmed countdown.
     C_PvP.HasMatchStarted=const(true)
+    game.estimateExpired=true
+    event("START_TIMER",0,38)
+    assert(modal:IsShown() and label("Gates in 38s") and not game.estimateExpired)
+    game.bars="10 / 0"
+    P.render()
+    assert(not modal:IsShown())
+    game.bars="0 / 0"
+    game.estimatedStart=true
     P.render()
     assert(not modal:IsShown())
     C_PvP.HasMatchStarted=nil
@@ -3053,7 +3073,7 @@ do
     assert(modal:IsShown() and modal.cx==0 and modal.top==120 and #messages==0)
     C_Spell,C_SpellBook=oldSpells,oldBook
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=false,hidden,alerts
-    game.waiting,game.startsAt,game.buffChecked=nil,original,nil
+    game.waiting,game.startsAt,game.buffChecked,game.bars=nil,original,nil,originalBars
     IsInRaid,GetNumGroupMembers,UnitClass,UnitIsVisible,UnitIsConnected,C_UnitAuras=raid,count,class,visible,connected,auras
     P.render()
 end

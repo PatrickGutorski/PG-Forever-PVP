@@ -206,22 +206,36 @@ end
 local pendingStart
 local timerType=Enum and Enum.StartTimerType and Enum.StartTimerType.PvPBeginTimer or 0
 local states=Enum and Enum.PvPMatchState or {}
--- A zero elapsed time alone can also mean the active match is still loading.
--- Require a preparation signal before showing a reminder without a timer.
+-- A nonzero score rules out preparation on maps where both sides start
+-- at zero. Alterac Valley reinforcement totals do not work that way.
+local function hasScored(m)
+    if not m.bars or not m.bars:find("[1-9]") then return false end
+    local scene=P.objectives.scene(m.map)
+    return scene=="Isles" or scene=="Basin" or scene=="Pines"
+end
+-- Match the HUD: an explicit gate timer takes precedence over provisional
+-- activity flags. Without one, require evidence of preparation.
 function P.buffPreparation(m)
+    if hasScored(m) then return false end
+    if m.startsAt and not m.estimatedStart then return true end
     local state=read(api.GetActiveMatchState)
     local active=read(api.HasMatchStarted)
     if active==true or (state and state==states.Engaged) then return false end
     return m.startsAt~=nil or active==false or (state and (state==states.StartUp or state==states.Waiting))
 end
 local function countdown(m,deadline,estimated)
-    if m.engaged or (m.startsAt and time()>=m.startsAt) then m.buffChecked=true end
+    -- An initial elapsed-time sample is provisional. Only a real start or
+    -- an expired server timer rules out a subsequent pre-gate countdown.
+    if m.gatesOpened or (m.startsAt and not m.estimatedStart and time()>=m.startsAt) then return end
+    if m.engaged and (hasScored(m) or (m.duration or 0)>120) then return end
+    m.estimateExpired=nil
     m.startsAt=deadline
     m.estimatedStart=estimated
     m.waiting,m.opening,m.duration=true,true,0
     m.engaged,m.startedAt,m.joinedLate=nil,nil,nil
 end
 local function started(m)
+    m.gatesOpened=true
     m.startsAt,m.estimatedStart,m.waiting=nil,nil,nil
     m.engaged=true
     m.duration=read(api.GetActiveMatchDuration) or 0
@@ -252,6 +266,7 @@ local function matchClock(m)
             if now>=m.startsAt and now-m.startsAt<=2 then
                 P.objectives.timerAlert(m,"Battle started")
             end
+            m.gatesOpened=true
             m.startedAt=math.min(now,m.startsAt)
             m.startsAt,m.waiting,m.engaged=nil,nil,true
         elseif mayBeLive and (live or active==true or (elapsed and elapsed>0)) then
@@ -345,7 +360,7 @@ local function begin(map,id)
         m.links[i]=read(GetInventoryItemLink,"player",i)
     end
     if pendingStart then
-        if pendingStart>time() then countdown(m,pendingStart) else m.buffChecked=true end
+        if pendingStart>time() then countdown(m,pendingStart) else m.gatesOpened=true end
     end
     pendingStart=nil
     d.live=m

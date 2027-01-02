@@ -143,7 +143,8 @@ end
 local scanned,scannedAt,summary,status,missing
 function P.buffReport(m,refresh)
     if not P.cfg.buffReminder or not m or not m.waiting
-        or m.engaged or m.joinedLate or m.estimateExpired or m.ended or m.result or m.buffChecked then return end
+        or m.engaged or m.joinedLate or m.gatesOpened or m.estimateExpired
+        or m.ended or m.result or m.buffChecked then return end
     local now=time()
     local seconds=P.buffSeconds()
     if m.startsAt and now>=m.startsAt then return end
