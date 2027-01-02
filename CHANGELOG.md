@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.135
 
 - Centered the Battle HUD’s objective icons in their rows and score display.
 - The minimap button’s left-click tooltip now reads **Open dashboard**.
