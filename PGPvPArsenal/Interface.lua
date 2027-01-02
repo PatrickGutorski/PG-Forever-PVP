@@ -314,39 +314,50 @@ local function options(v)
         end)
     end
     local panel=({1,2,nil,3})[i]
+    local function areaOption(area)
+        local id=area[1]
+        local detail=id==L.area() and "Visibility in your current area." or "Visibility when enabled."
+        local enabled=L.enabled(panel,id)
+        if panel==2 and id~="pvp" then
+            if cfg.alertHideEmpty then
+                add(area[2],"Turn off Hide when empty to show the header here.",enabled and "On" or "Off",nil,enabled)
+                return
+            end
+            detail="Show the empty Battle Alerts header and mute button here."
+        end
+        toggle(area[2],detail,enabled,function() L.toggleArea(cfg,panel,id) end)
+    end
     if panel then
         local enabled=({not cfg.hidden,cfg.showAnnouncements~=false,cfg.nearby~=false})[panel]
-        toggle("Enable "..groups[i].title,"Keep the area settings below when disabled.",enabled,function()
+        local detail=panel==2 and "Show the feed. Pings, wheels and buff reminders are separate."
+            or panel==3 and "Show nearby enemies and enable their alerts. Logging is separate."
+            or "Keep the area settings below when disabled."
+        toggle("Enable "..groups[i].title,detail,enabled,function()
             if panel==1 then cfg.hidden=enabled
             elseif panel==2 then cfg.showAnnouncements=not enabled
             else cfg.nearby=not enabled end
         end)
         for _,area in ipairs(L.areas) do
-            local id=area[1]
-            toggle(area[2],id==L.area() and "Visibility in your current area." or "Visibility when enabled.",
-                L.enabled(panel,id),function() L.toggleArea(cfg,panel,id) end)
+            if panel~=2 or area[1]=="pvp" then areaOption(area) end
         end
     end
     if i==1 then
-        switch("showReputation","Reputation bar","Show faction progress and reputation earned.")
+        switch("showReputation","Reputation bar","Show standing and gains. Locked rows move after combat.")
         switch("hideExalted","Hide Exalted","Hide progress at maximum standing.",true)
         for _,entry in ipairs(v.maps) do
             local scene=entry.scene
             local on=cfg.reputationMaps[scene]~=false
-            toggle(entry.name.." rep","Track reputation on this map.",on,function() cfg.reputationMaps[scene]=not on end)
+            toggle(entry.name.." rep","Show the reputation bar on this map. Recording continues when hidden.",on,function() cfg.reputationMaps[scene]=not on end)
         end
         for _,entry in ipairs(v.maps) do
             local mode=L.viewFor(entry.name)
-            add(entry.name,"Cycle the HUD view for this map.",L.views[mode],function()
-                local nextMode=L.nextView(mode)
-                L.rememberView(entry.name,nextMode)
-                if P.d.live and P.objectives.scene(P.d.live.map)==entry.scene
-                    and not (P.objectives.callsActive() and read(InCombatLockdown)) then P.view=nextMode end
-            end)
+            local pending=L.pendingView(P.d.live) and P.objectives.scene(P.d.live.map)==entry.scene
+            add(entry.name,pending and "View changes after combat. Click to cycle again." or "Cycle the HUD view for this map.",
+                L.views[mode],function() L.selectView(entry.name,L.nextView(L.viewFor(entry.name))) end)
         end
     elseif i==2 then
-        switch("buffReminder","Announce missing buffs","Show a button before the gates open. Click to post missing buffs in instance chat.")
-        add("Buff reminder time","Seconds before the gates open. Click to change by 5 seconds.",P.buffSeconds().."s",function(button)
+        switch("buffReminder","Announce missing buffs","Show a button before the gates open. Only a click posts in chat.")
+        add("Buff reminder time","Used by Announce missing buffs. Change in 5-second steps.",P.buffSeconds().."s",function(button)
             cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
         end)
         add("Alert duration","How long each battle alert stays visible.",P.objectives.alertDuration().."s",function(button)
@@ -356,25 +367,27 @@ local function options(v)
             cfg.alertRows=P.objectives.alertRows(button=="RightButton" and -1 or 1)
         end)
         switch("ringHover","Open wheel on hover","Hover for half a second, or instantly in combat.")
-        switch("wheelMouseOnly","Mouse-only wheel","Keep 1–5 and C free outside combat.")
+        switch("wheelMouseOnly","Mouse-only wheel","Keep 1–5 and C free while open. Changes apply outside combat.")
         switch("alertHideEmpty","Hide when empty","Hide the panel until the next report.")
         add("Alert placement","Move the alerts panel or attach it to a panel edge.","Edit",function() L.open(2) end)
+        -- Group the optional header locations after the in-match controls.
+        for _,area in ipairs(L.areas) do if area[1]~="pvp" then areaOption(area) end end
     elseif i==3 then
         switch("playerPing","Player calls","Ping for player reports.")
         switch("gamePing","Game objective updates","Ping for assaults, defenses and captures.")
-        toggle("Ping sound","Mute or restore battle alerts.",not P.announcementsMuted(),P.toggleAnnouncementAudio)
+        toggle("Ping sound","Unmuting restores zero volume to 100% and turns on both sources if neither is selected.",not P.announcementsMuted(),P.toggleAnnouncementAudio)
         add("Ping style","Choose a sound for player calls and game updates.",P.pingStyle(),function(button)
             P.pingStyle(button=="RightButton" and -1 or 1)
         end)
         add("Ping volume","Left or right click to change volume.",(cfg.pingVolume or 100).."%",function(button)
             cfg.pingVolume=((cfg.pingVolume or 100)+(button=="RightButton" and -25 or 25))%125
         end)
-        add("Play ping","Preview the selected sound at the current volume.","Play",P.playPingSample)
+        add("Play ping","Preview at the current volume, even while muted.","Play",P.playPingSample)
     elseif i==4 then
         add("Visible rows","Limit the number of nearby enemies.",tostring(cfg.worldRows or 8),function(button)
             cfg.worldRows=4+((cfg.worldRows or 8)-4+(button=="RightButton" and -2 or 2))%8
         end)
-        switch("onlyKos","Kill on Sight only","Only list marked opponents.")
+        switch("onlyKos","Kill on Sight only","Show marked opponents and any active stealth warnings.")
         switch("worldHideEmpty","Hide when empty","Hide until enemies are detected.")
     elseif i==5 or i==6 then
         for _,o in ipairs(W.settings(i==5 and "Tracking" or "Enemy alerts")) do
@@ -383,13 +396,14 @@ local function options(v)
             add(o[2],o[3],o[4],o[5],on,o[6] and function() W.play(o[6]) end)
         end
     elseif i==7 then
-        switch("showGain","Item upgrades","Compare item levels against equipped gear.",true)
+        switch("showGain","Item upgrades","Compare equipped gear and prioritize upgrades in Ready to buy.",true)
         switch("showShort","Missing requirements","Show missing rank, reputation, honor and marks.",true)
-        switch("remember","Remember filters","Keep gear filters per character.",true)
+        switch("remember","Remember filters","Save separate Rewards and Wishlist filters per character.",true)
         switch("itemIndicators","PvP item indicators","Show tooltips, stars and spec icons in bags and at vendors.",true)
     else
-        add("Match export","Copy all matches as CSV.","Export",function() v.run("export") end)
-        add("New session","Reset counters and keep match history.","Start",P.startSession)
+        local owner=P.d.displayName or P.key
+        add("Match export","Copy all matches for "..owner.." as CSV.","Export",function() v.run("export") end)
+        add("New session","Reset counters for "..owner.." and keep match history.","Start",P.startSession)
         add("Diagnostics",#P.unavailable.." unavailable events. Copy recent performance data.","Report",v.diagnostics)
         add("Blocked actions","Copy recent WoW action warnings and activity.","Report",function() v.run("blocked") end)
         add("Threat diagnostics","Print nearby enemy detection details.","Print",W.diagnose)

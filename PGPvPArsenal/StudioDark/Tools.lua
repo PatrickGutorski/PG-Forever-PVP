@@ -337,14 +337,14 @@ function pages.settings(c,v)
     local a,b=U.slice(c,v,"settings",v.options,9)
     for i=a,b do
         local r,y=v.options[i],150+(i-a)*61
-        local title=fit(c,488,y+6,490,26,r.label,16,"sky")
+        local title=fit(c,488,y+6,490,26,r.label,16,r.change and "sky" or "dim")
         local detail=fit(c,488,y+32,490,22,r.detail,14,"dim")
         local edge=r.play and 1248 or 1300
         if r.on~=nil then
-            c:art("Card",edge-43,y+20,42,21,r.on and "primary" or "track",-2)
-            c:art("Disc",edge-(r.on and 19 or 40),y+23,15,15,"white")
+            c:art("Card",edge-43,y+20,42,21,r.change and r.on and "primary" or "track",-2)
+            c:art("Disc",edge-(r.on and 19 or 40),y+23,15,15,r.change and "white" or "dim")
         end
-        local tint=r.on and "mint" or r.on==false and "dim" or r.change and "violet" or "sub"
+        local tint=not r.change and "dim" or r.on and "mint" or r.on==false and "dim" or "violet"
         local value=fit(c,994,y,edge-994-(r.on~=nil and 57 or 4),60,r.value,15,tint,"RIGHT")
         local tip
         if title:IsTruncated() or detail:IsTruncated() or value:IsTruncated() then

@@ -161,7 +161,9 @@ do
     local active={matches={},favorites={},log={{kind="Honor"}}}
     local match={map="Arathi Basin",events={{text="Flag returned"}}}
     local alt={matches={match},encounters={{result="Victory"}},ledger={{kind="honor"}},log={{kind="Death"}}}
-    ForeverPvPDB={version=1,characters={["Player-Realm"]=active,Alt=alt},settings={design="original"}}
+    local oldSettings={design="original",lock=true,callLock=false,separateAnnouncements=true,
+        worldHealth=true,teamByClass=true,teamHeadings=true,scale=1,bgView=2,unknownPreference=17}
+    ForeverPvPDB={version=1,characters={["Player-Realm"]=active,Alt=alt},settings=oldSettings}
     local post,poll
     local oldTicker=C_Timer.NewTicker
     C_Timer.NewTicker=function(delay,fn) if delay==.2 then poll=fn end end
@@ -176,6 +178,11 @@ do
     event("PLAYER_LOGIN")
     assert(not P.start and not P.earned and not P.earnedRP and P.d.honor==points)
     assert(P.cfg.design==nil and P.window.width==P.studio.width)
+    for _,key in ipairs({"lock","callLock","separateAnnouncements","worldHealth","teamByClass"}) do
+        assert(P.cfg[key]==nil,key)
+    end
+    assert(P.cfg.unknownPreference==17 and P.cfg.scale==1 and P.cfg.bgView==2 and P.cfg.teamHeadings)
+    P.cfg.scale,P.cfg.bgView,P.cfg.teamHeadings=nil,nil,nil
     widget.RegisterEvent=nil
     assert(registered.NAME_PLATE_UNIT_ADDED and registered.CHAT_MSG_PING)
     assert(not registered.UNIT_PING_PIN_ADDED and not registered.UNIT_PING_PIN_REMOVED)
@@ -3554,6 +3561,133 @@ do
     assert(events==2)
     C_ChatInfo.SendChatMessage,C_ChatInfo.InChatMessagingLockdown=send,nil
     P.actions.blocked=blocked
+end
+-- Buttons are anchored separately on UIParent. The HUD must not move away
+-- from them when a preference, reputation snapshot or flag score changes.
+do
+    local L,cfg=P.layout,P.cfg
+    local oldRep,oldViews,oldDefault=P.reputationInfo,cfg.mapViews,cfg.bgView
+    local oldShow,oldMaps=cfg.showReputation,cfg.reputationMaps
+    local oldTop,oldPoint=P.hud.GetTop,launchers[1].SetPoint
+    local anchor
+    P.hud.GetTop=function(self) return 500+self.h/2 end
+    launchers[1].SetPoint=function(self,point,parent,relative,x,y)
+        anchor=y
+        return oldPoint(self,point,parent,relative,x,y)
+    end
+    local function combat(on)
+        locked=on
+        event(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+    end
+    local tier=6
+    P.reputationInfo=function() if tier then return "Test",tier,9000,21000,12000 end end
+    cfg.showReputation,cfg.reputationMaps,cfg.mapViews=false,{},nil
+    cmd("settings")
+    P.model.settings(1)
+    for _,code in ipairs({"ab","di","av","wsg"}) do
+        simulateMatch(code)
+        local m=P.d.live
+        L.rememberView(m.map,2)
+        assert(O.callsActive(m) and not L.pendingView(m))
+        local height=P.hud.h
+        combat(true)
+        switch("LeftButton")
+        assert(P.view==2 and O.callsActive(m) and P.hud.h==height and L.pendingView(m)==1)
+        P.setting(m.map)
+        assert(P.view==2 and L.pendingView(m)==4 and L.viewFor(m.map)==4)
+        switch("LeftButton")
+        assert(P.view==2 and not L.pendingView(m))
+        P.setting(m.map)
+        assert(P.view==2 and L.pendingView(m)==1)
+        combat(false)
+        assert(P.view==1 and not O.callsActive() and not L.pendingView(m))
+        switch("LeftButton")
+        switch("LeftButton")
+        assert(P.view==2 and O.callsActive(m))
+        combat(true)
+        switch("LeftButton")
+        combat(false)
+        assert(P.view==1 and not O.callsActive())
+    end
+    simulateMatch("ab")
+    local initial=buttons.Stables.y
+    local function aligned(y)
+        assert(buttons.Stables.y==y and anchor==P.hud:GetTop()+y,"Stables moved away from its button")
+    end
+    aligned(initial)
+    combat(true)
+    P.setting("Reputation bar")
+    aligned(initial)
+    combat(false)
+    aligned(initial-21)
+    combat(true)
+    P.setting("Arathi Basin rep")
+    aligned(initial-21)
+    combat(false)
+    aligned(initial)
+    tier=nil
+    P.setting("Arathi Basin rep")
+    combat(true)
+    tier=6
+    P.render()
+    aligned(initial)
+    combat(false)
+    aligned(initial-21)
+    combat(true)
+    tier=8
+    P.render()
+    aligned(initial-21)
+    combat(false)
+    aligned(initial)
+    simulateMatch("wsg")
+    local height=P.hud.h
+    combat(true)
+    P.d.live.bars="1 / 1"
+    P.render()
+    assert(P.hud.h==height)
+    combat(false)
+    assert(P.hud.h==height-24)
+    combat(true)
+    P.d.live.bars="2 / 1"
+    P.render()
+    assert(P.hud.h==height-24)
+    switch("LeftButton")
+    local previous=P.d.live
+    P.d.live=nil
+    P.render()
+    assert(not L.pendingView(previous))
+    combat(false)
+    P.hud.GetTop,launchers[1].SetPoint=oldTop,oldPoint
+    P.reputationInfo,cfg.mapViews,cfg.bgView=oldRep,oldViews,oldDefault
+    cfg.showReputation,cfg.reputationMaps=oldShow,oldMaps
+    cmd("live")
+end
+do
+    local cfg=P.cfg
+    local old,game,feed,mute=PlaySoundFile,cfg.gamePing,cfg.showAnnouncements,cfg.announcementsMuted
+    local count=0
+    PlaySoundFile=function() count=count+1; return true end
+    cfg.showAnnouncements,cfg.gamePing,cfg.announcementsMuted=false,true,false
+    simulateMatch("ab")
+    local function report(text) O.message(P.d.live,"CHAT_MSG_BG_SYSTEM_NEUTRAL",text) end
+    report("Near victory!")
+    report("Near victory!")
+    assert(count==1)
+    cfg.showAnnouncements=true
+    P.render()
+    assert(announcementCount()==0)
+    report("Near victory!")
+    assert(count==1)
+    report("Another event")
+    assert(count==2)
+    advance(3)
+    report("Near victory!")
+    assert(count==3)
+    cfg.showAnnouncements,cfg.announcementsMuted=false,true
+    report("Muted event")
+    report("Muted event")
+    assert(count==3)
+    PlaySoundFile,cfg.gamePing,cfg.showAnnouncements,cfg.announcementsMuted=old,game,feed,mute
 end
 -- Replay an event storm using the deferred timer mock.
 simulateMatch("ab")

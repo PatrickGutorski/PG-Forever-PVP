@@ -600,10 +600,12 @@ function P.drawHUD(c,m,mode,cfg)
             end
         end
     end
+    local pending=L.pendingView(m)
+    local nextView=live and L.nextView(pending or mode)
     local function switch()
         if live then
-            P.view=L.nextView(P.view)
-            L.rememberView(m.map,P.view)
+            L.selectView(m.map,nextView)
+            if P.window:IsShown() and I.pageName()=="settings" then P.refresh() end
         else
             P.view=small and 3 or 1
         end
@@ -636,7 +638,8 @@ function P.drawHUD(c,m,mode,cfg)
         if c.practice and target then c:practice(target,x,top,size,size) end
         c:hit(x,top,size,size,fn,tip)
     end
-    local tip=live and ("Show "..L.views[L.nextView(mode)]) or "Expand or collapse"
+    local tip=live and ("Show "..L.views[nextView]) or "Expand or collapse"
+    if pending then tip=L.views[pending].." after combat|nClick to select "..L.views[nextView] end
     if m then tool(viewX,(small or scoreOnly) and "Plus" or "Minus",switch,tip,"view") end
     if live then tool(actionX,"Battle",openTeams,"Team composition","teams")
     else tool(actionX,"Overview",toggle,"Open dashboard") end
@@ -652,10 +655,19 @@ function P.drawHUD(c,m,mode,cfg)
     if m then
         local honor,rp,elapsed,value=battleGains(m,d)
         local stripY=headerHeight-stripHeight
-        local timeY=cfg.showReputation and reputationBar(c,m,stripY,elapsed,cfg) or stripY
-        if timeY>stripY then
-            y=timeY+stripHeight+6
+        -- A setting change, late faction data or reaching Exalted can add or
+        -- remove a strip. Keep the last space above protected rows until unlock.
+        local pinned=not c.readOnly and O.rowsLocked(m)
+        local timeY=stripY
+        if cfg.showReputation and (not pinned or c.repSpace) then
+            timeY=reputationBar(c,m,stripY,elapsed,cfg)
         end
+        if pinned and c.repSpace and timeY==stripY then
+            c:label(12,stripY,c.panelWidth-24,stripHeight,"Layout updates after combat",style.detail,"sub","CENTER")
+            timeY=stripY+stripHeight+1
+        end
+        c.repSpace=timeY>stripY
+        if c.repSpace then y=timeY+stripHeight+6 end
         gainStrip(c,timeY,honor,rp,elapsed,true,timer,tint,m.ended and m)
         if not small or m.result then
             c:art("Tile",0,timeY+stripHeight,c.panelWidth,2,"506887",-2)
@@ -704,6 +716,7 @@ function P.drawHUD(c,m,mode,cfg)
     return small and y-6 or y+6
 end
 hud=function()
+    if L.applyPendingView() and P.window:IsShown() and I.pageName()=="settings" then P.refresh() end
     detachedAnnouncements()
     local f=P.hud
     O.beginCalls()
@@ -715,11 +728,18 @@ hud=function()
     end
     P.metrics.renders=P.metrics.renders+1
     f:Show()
-    f.ui:begin()
-    local height=P.drawHUD(f.ui,P.d.live or P.summary,P.view,P.cfg)
-    f.ui:finish()
-    O.endCalls()
-    f:SetHeight(height)
+    -- A centered or clamped panel can move when its height changes. Bind
+    -- independent buttons again at the settled top, only outside combat.
+    local top=f:GetTop()
+    for pass=1,2 do
+        if pass==2 then O.beginCalls() end
+        f.ui:begin()
+        local height=P.drawHUD(f.ui,P.d.live or P.summary,P.view,P.cfg)
+        f.ui:finish()
+        O.endCalls()
+        f:SetHeight(height)
+        if not P.d.live or top==f:GetTop() or read(InCombatLockdown) then break end
+    end
 end
 
 local profile,profileKey

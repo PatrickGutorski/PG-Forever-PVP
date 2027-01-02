@@ -1007,8 +1007,11 @@ local function makeSlot()
     SecureHandlerWrapScript(row,"OnClick",toggle,"local self=control; "..clickWheel)
     return slot
 end
-function O.callsActive()
-    return slots[1] and slots[1].active
+function O.callsActive(m)
+    return slots[1] and slots[1].active and (not m or slots[1].match==m)
+end
+function O.rowsLocked(m)
+    return m and O.callsActive(m) and read(InCombatLockdown)
 end
 function O.beginCalls() used,reportCount=0,0 end
 function O.endCalls()
@@ -1145,7 +1148,7 @@ local function addReport(m,row,age)
     -- Audio can be enabled independently of the visible panel. Keep its
     -- five-second duplicate window without exposing hidden calls on re-enable.
     local enabled=announcementsEnabled(m)
-    if not enabled and (row.game or not P.cfg.playerPing) then return end
+    if not enabled and not P.cfg[row.game and "gamePing" or "playerPing"] then return end
     local now=GetTime and GetTime() or time()
     local list=activeReports(m,now) or {}
     row.hidden=not enabled
@@ -1938,8 +1941,18 @@ function O.drawAnnouncements(c,m)
         O.previewAnnouncements(m)
         list=activeReports(m,now)
     end
+    -- Keep audio-only rows for duplicate detection across a visibility change.
     if list then
-        for i=#list,1,-1 do if list[i].hidden then table.remove(list,i) end end
+        for _,row in ipairs(list) do
+            if row.hidden then
+                local visible={}
+                for _,entry in ipairs(list) do
+                    if not entry.hidden then visible[#visible+1]=entry end
+                end
+                list=visible
+                break
+            end
+        end
     end
     if not list or #list==0 then return 0 end
     local count,width=math.min(#list,O.alertRows()),c.panelWidth
@@ -1987,7 +2000,7 @@ local function estimate(c,m,scene,y,a,b,compact,scoreOnly)
     -- Only reserve a second line when there is guidance. Protected objective
     -- buttons cannot move in combat, so retain their layout until combat ends.
     local twoLines=not not needed
-    if not scoreOnly and not c.readOnly and O.callsActive() and slots[1].match==m and InCombatLockdown() then
+    if not scoreOnly and not c.readOnly and O.rowsLocked(m) then
         twoLines=slots[1].guidance
     end
     local title="Estimate"
@@ -2063,13 +2076,20 @@ function O.draw(c,m,y,scoreOnly)
         local centerFlag=scene=="Isles" and i==5
         y=nodeRow(c,m,n,y,symbol(scene,i,m),flagHome,centerFlag,i)
     end
-    if resource and not c.readOnly and O.callsActive() and slots[1].match==m then
+    if resource and not c.readOnly and O.callsActive(m) then
         slots[1].guidance=guidance
     end
-    if scene=="Pines" and a and b and math.max(a,b)==2 then
-        c:label(12,y,innerWidth,20,"Next capture wins for "..(a==b and "either team" or a==2 and A or H),style.body,"gold")
-        reportHit(c,m,12,y,innerWidth,20,flagScore,"Announce|nFlag score and captures needed")
-        y=y+24
+    if scene=="Pines" then
+        -- A centered HUD would move every wheel if the footer grew mid-fight.
+        local matchPoint=a and b and math.max(a,b)==2
+        if c.readOnly or not O.rowsLocked(m) then c.flagFooter=matchPoint end
+        if c.flagFooter then
+            if matchPoint then
+                c:label(12,y,innerWidth,20,"Next capture wins for "..(a==b and "either team" or a==2 and A or H),style.body,"gold")
+                reportHit(c,m,12,y,innerWidth,20,flagScore,"Announce|nFlag score and captures needed")
+            end
+            y=y+24
+        end
     end
     return y
 end

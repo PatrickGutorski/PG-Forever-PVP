@@ -1,4 +1,4 @@
-# PvP Arsenal 0.3.140
+# PvP Arsenal 0.3.141
 
 For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in game.
 
@@ -16,7 +16,7 @@ Keep all files inside the addon folder, including `Media` and `StudioDark`. For 
 
 On a fresh install, complete ten steps in a practice Arathi Basin match to unlock PvP Arsenal. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.
 
-Left-click **Stables** to open the callout wheel. Press **3** or click **3** to warn your team about three incoming enemies. For the Clear step, open the Stables wheel again and **press C on your keyboard**. Clicking Clear leaves the wheel open until you press C. This step requires C even when **Mouse-only wheel** is on. Your live wheel settings stay the same.
+Left-click **Stables** to open the callout wheel. Press **3** or click **3** to warn your team about three incoming enemies. For the Clear step, open the Stables wheel again and **press C**. If **Mouse-only wheel** is on or keyboard shortcuts are unavailable, click **Clear** instead. Practice keeps your live wheel settings.
 
 In step seven, **Battle Alerts** lists the newest team call first. Each timer shows when that call expires. Click the bell once to mute practice pings. A red X appears on the bell, the calls stay visible and practice advances automatically. Your live sound settings stay the same.
 
@@ -38,7 +38,7 @@ PvP Arsenal includes one interface, Studio Dark. Open it with the minimap helmet
 
 **Now** shows available gear in a capital, queue times while waiting, objectives during battle, and the scoreboard shortcut at the end. Outside a capital, **Field report** summarizes up to five recent matches in the selected period. Once you play this session, **Session recap** uses all matches in the session. Select a highlight to open its battle report.
 
-In a capital, **Plan your loadout** shows wishlist costs, currency shortages and unmet rank or reputation requirements. Hover over the totals for the breakdown by battleground. **Ready to buy** prioritizes known item-level upgrades among affordable, unlocked rank rewards you do not own.
+In a capital, **Plan your loadout** shows wishlist costs, currency shortages and unmet rank or reputation requirements. Hover over the totals for the breakdown by battleground. With **Settings → Equipment → Item upgrades** enabled, **Ready to buy** prioritizes known item-level upgrades among affordable, unlocked rank rewards you do not own.
 
 Select **View progress** on the Field report or Session recap for your rank goal, estimated battle time, personal records and reputation. Select a reputation row to open its battleground, or select **Activity** to review recorded totals. Changing activity leaves an open report or search in place.
 
@@ -62,7 +62,7 @@ See the [Studio previews](README.md#studio).
 
 ## First battle
 
-Select your portrait at the bottom of the sidebar to browse profiles. Each card shows the character’s class in its class color and their PvP rank. The logged-in character uses the live rank. Offline characters show their last saved rank, or a dash if it is unknown. Portraits use the race and body type saved for each character. Skyborne portraits also reflect the character’s faction. If a profile still shows the generic icon, log in on that character once to refresh its details. Hover over the rank bar for points remaining and the estimated battle time. The estimate uses recorded matches with known rank gains and excludes queues. Offline profiles use the last logout snapshot. Log in and out once on each character to populate missing data. Exports and live tracking always use the logged-in character.
+Select your portrait at the bottom of the sidebar to browse profiles. Each card shows the character’s class in its class color and their PvP rank. The logged-in character uses the live rank. Offline characters show their last saved rank, or a dash if it is unknown. Portraits use the race and body type saved for each character. Skyborne portraits also reflect the character’s faction. If a profile still shows the generic icon, log in on that character once to refresh its details. Hover over the rank bar for points remaining and the estimated battle time. The estimate uses recorded matches with known rank gains and excludes queues. Offline profiles use the last logout snapshot. Log in and out once on each character to populate missing data. Exports, session resets and live tracking always use the logged-in character. The Tools page names that character for export and reset.
 
 Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Open the quest list to see your completion total. Quest progress is available for the logged-in character. The client supplies objective text and RP when available. Week 10 shows an unconfirmed objective and a dash for the reward until the client provides them.
 
@@ -100,9 +100,9 @@ Hover an encounter for its subzone, coordinates and fatal spell when available. 
 
 **Left-click an identified enemy row** to target that player with a built-in `/targetexact` macro. The row and macro use the first name and surname when available. Outside combat, left-click the selected enemy again to send an information ping. In combat, Shift+left-click a bound row to send an Attack ping on your **current target**. Both use the game’s ping system. Right-click a row to manage KoS or view encounters. No action bar slot is needed. Combat locks previously assigned names and positions. Those rows can remain as last seen until combat ends. New contacts can appear during combat and become clickable after combat if still visible. A name match cannot reveal a hidden player or guarantee range.
 
-**Settings → Tracking** controls encounter logging and click targeting. When enemy nameplates are off, choose Enable outside combat for broader coverage. **Enemy alerts** controls warnings and three independent sounds. Choose **Threat Tracker** in Settings to set visibility, filters and the row limit. Choose **Edit HUD** to arrange a sample. The sample stays visible until you finish editing, even when no enemies are nearby. Sample names cannot target anyone. A faded entry during play normally lasts up to 15 seconds after contact.
+**Settings → Tracking** controls encounter logging and click targeting. When enemy nameplates are off, choose Enable outside combat for broader coverage. **Enemy alerts** controls warnings and three independent sounds. Choose **Threat Tracker** in Settings to set visibility, filters and the row limit. The row limit includes target buttons fixed in place during combat. Additional contacts appear in the overflow count. Changing the limit cannot remove a protected button until combat ends. Choose **Edit HUD** to arrange a sample. The sample stays visible until you finish editing, even when no enemies are nearby. Sample names cannot target anyone. A faded entry during play normally lasts up to 15 seconds after contact.
 
-A purple ability icon and countdown show stealth warnings for 15 seconds. A question mark before the countdown means the tracker inferred a possible disappearance. Hover for the ability name. The countdown measures warning time. It does not reveal invisible players or tell you whether stealth is still active. **Possible stealth** is opt-in under **Enemy alerts** and requires a recent close-range check on a rogue or druid. Confirmed stealth warnings remain enabled by default. Stealth warnings also appear in KoS-only mode. Sounds default to off.
+A purple ability icon and countdown show stealth warnings for 15 seconds. A question mark before the countdown means the tracker inferred a possible disappearance. Hover for the ability name. The countdown measures warning time. It does not reveal invisible players or tell you whether stealth is still active. **Possible stealth** is opt-in under **Enemy alerts** and requires a recent close-range check on a rogue or druid. Confirmed stealth warnings remain enabled by default. Stealth warnings also appear in **Kill on Sight only** mode. This filter disables the ordinary nearby enemy sound. Turning off **Stealth warnings** disables **Possible stealth**, **Prominent warning** and **Stealth sound**. Dimmed settings keep their saved choices. Sounds default to off.
 
 ## Session panel
 
@@ -122,7 +122,7 @@ Open **Settings** and drag the **Dashboard scale** slider below the category lis
 
 ### Panel visibility
 
-Under **Settings**, choose **Battle HUD**, **Battle Alerts** or **Threat Tracker**. Each page has an enable switch and five area switches. The current area is marked. Changes apply immediately across characters. Disabling a panel preserves its area choices.
+Under **Settings**, choose **Battle HUD**, **Battle Alerts** or **Threat Tracker**. Each page has an enable switch and five area switches. The settings apply across characters. Disabling a panel preserves its area choices. Combat can delay changes to panels with protected buttons.
 
 | Area | Battle HUD | Battle Alerts | Threat Tracker |
 |---|---|---|---|
@@ -132,7 +132,7 @@ Under **Settings**, choose **Battle HUD**, **Battle Alerts** or **Threat Tracker
 | Dungeons | Off | Off | Off |
 | Raids | Off | Off | Off |
 
-To show a panel everywhere, enable it and turn on all five areas on its settings page. The minimap shortcut still hides the entire addon temporarily.
+Battle Alerts lists battleground controls first. Outside matches, its four other area switches show the empty header and mute button. **Hide when empty** disables these switches and keeps their saved choices. Disabling the feed leaves ping sounds, callout wheels and buff reminders under their own settings. The minimap shortcut temporarily hides the panels.
 
 Threat Tracker stays visible in enabled areas and shows a header count only when it detects matching enemies. Turn on **Settings → Threat Tracker → Hide when empty** to show it only when there are matching enemies. Instance contacts stay out of World PvP encounter history. When the HUD is hidden, attached panels use their separate positions. In combat, secure buttons may delay hiding a panel until combat ends. Edit HUD still displays samples.
 
@@ -170,7 +170,9 @@ Use **Grid** to toggle snapping for all three panels. Shift-drag to bypass snapp
 
 ### Battleground views
 
-Outside battlegrounds and on the match results HUD, click the grid button in the upper right to open the dashboard. Right-click the HUD background for settings. In a battleground, the view button cycles through **Small**, **Score** and **Objectives** with either mouse button. Each of the four battlegrounds remembers its own view across characters. Click a map’s view in **Settings → Battle HUD** to cycle it before queuing. Existing settings supply the initial view for every map. Outside battlegrounds the HUD stays compact and grows to fit active queues. The rank bar shows current and required points on the left and the percentage on the right. Hover for points remaining. The HUD uses your active faction’s artwork. The dashboard follows the selected character.
+Outside battlegrounds and on the match results HUD, click the grid button in the upper right to open the dashboard. Right-click the HUD background for settings. In a battleground, the view button cycles through **Small**, **Score** and **Objectives** with either mouse button. Each of the four battlegrounds remembers its own view across characters. Click a map’s view in **Settings → Battle HUD** to cycle it before queuing. Existing settings supply the initial view for every map.
+
+While combat locks the objective buttons, the HUD keeps the rows aligned. The view button and Settings show the pending view. You can cycle again to change it or return to the current view to cancel. The last choice takes effect after combat. Changes to the space for reputation and the Warsong Gulch match point reminder also wait for the buttons to unlock. Outside battlegrounds the HUD stays compact and grows to fit active queues. The rank bar shows current and required points on the left and the percentage on the right. Hover for points remaining. The HUD uses your active faction’s artwork. The dashboard follows the selected character.
 
 - **Small** keeps the banner, clock, honor and optional reputation bar. In Arathi Basin and Darkspear Islands, the estimated time left appears beside the score when available.
 - **Score** adds faction scores, progress bars and score icons. In Arathi Basin and Darkspear Islands, the forecast and base target appear below the faction scores.
@@ -188,7 +190,7 @@ Objective timers appear in gold beside the name, with a thin progress bar undern
 
 In Objectives, Arathi Basin and Darkspear Islands show live points above the icons of bases each faction holds. Hover over an icon to see its name. Both battlegrounds keep the last valid score and pause estimates when score updates are missing or move backward. In Warsong Gulch and Darkspear Islands, a white highlight sweeps across the flag bar while a player carries the flag. On late entry the addon checks live flag markers, visible carrier buffs and objective tooltips. With a loaded score and five seconds of readable map updates without a matching carrier, it assumes the flag is home. Hidden carriers or dropped flags can make this inference inaccurate. Battleground announcements take priority.
 
-**Settings → Ping sounds** lets you enable a short ping for player calls, game objective updates or both. Both switches default to off. Click **Ping style** to cycle through Original (default), Boosted, Double Ping and Rising Ping. Right-click to go back. Both alert types use the selected sound. Adjust **Ping volume** in 25% steps and select **Play ping** to check the sound. Pings use the Sound Effects channel.
+**Settings → Ping sounds** lets you enable a short ping for player calls, game objective updates or both. Both switches default to off. Click **Ping style** to cycle through Original (default), Boosted, Double Ping and Rising Ping. Right-click to go back. Both alert types use the selected sound. Adjust **Ping volume** in 25% steps and select **Play ping** to check the sound. Pings use the Sound Effects channel. You can preview a sound while muted. Repeated copies of the same game announcement within two seconds produce one ping even with the feed hidden.
 
 **Battle Alerts** combines player calls with battleground countdowns, captures, assaults, flag changes and Alterac Valley Herald reports. Click the announcement icon to mute or unmute audio without hiding calls. A red X marks muted audio. Unmuting with both categories off enables pings for both. If volume is zero, unmuting restores it to 100%. Alerts appear newest first. The alert panel stays separate in every HUD view. The panel shows up to **5 alerts** by default. Choose **Visible alerts** in Battle Alerts settings to show between 1 and 10 at a time. Identical player calls share one row and play one ping. Each alert lasts **10 seconds** by default. Choose 5, 10, 15, 20 or 30 seconds under **Settings → Battle Alerts → Alert duration**. Every repeat moves the alert to the top and restarts its timer. The number in “3 Incoming” is the enemy count. Rows and tooltips show the alert without sender names, addon labels or source tags. A new enemy count or Clear replaces the previous call for that objective. Enable **Battle Alerts → Hide when empty** to hide the header and mute button between calls. Otherwise, the header and mute button remain visible between calls. Use **Settings → Battle Alerts** to disable the feed. Change placement in **Edit HUD → Battle alerts**. Calls stay in memory and never change ownership or capture times.
 

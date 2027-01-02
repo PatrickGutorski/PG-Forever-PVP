@@ -103,13 +103,24 @@ function W.settings(tab)
     end
     local function switch(key,title,desc,sample)
         local on=toggle(key,not sample and key~="infer")
-        option(title,desc,on and "On" or "Off",function() P.cfg[key]=not on end,sample)
+        local reason
+        if P.cfg.stealth==false and (key=="infer" or key=="prominent" or key=="sound_stealth") then
+            reason="Turn on Stealth warnings to use this option."
+        elseif P.cfg.onlyKos and key=="sound_enemy" then
+            reason="Turn off Kill on Sight only to hear nearby enemy sounds."
+        end
+        local value=on and "On" or "Off"
+        if reason then
+            option(title,reason,value)
+        else
+            option(title,desc,value,function() P.cfg[key]=not on end,sample)
+        end
     end
-    switch("worldLog","Track encounters","Keep the latest 500 fights per character.")
+    switch("worldLog","Track encounters","Keep the last 500 fights per character, even with the tracker hidden.")
     switch("worldClick","Click to target","Left-click a row to target. Assignments lock in combat.")
     if W.nameplatesOff() then
         local locked=P.read(InCombatLockdown)
-        option("Enemy nameplates off","Enable nameplates for better detection.",
+        option("Enemy nameplates off","Enable WoW's enemy nameplates for better detection.",
             locked and "After combat" or "Enable",not locked and function()
                 if not P.read(InCombatLockdown) then
                     P.read(C_CVar and C_CVar.SetCVar or SetCVar,"nameplateShowEnemies","1")
@@ -511,7 +522,7 @@ function W.draw()
         end
     end
     local drawn,extra=0,0
-    local capacity=math.max(1,(P.cfg.worldRows or 8)-(pinned and #bindings or 0))
+    local capacity=math.max(0,(P.cfg.worldRows or 8)-(pinned and #bindings or 0))
     local canBind=not locked and P.cfg.worldClick~=false
     for _,e in ipairs(rows) do
         if not used[e] then

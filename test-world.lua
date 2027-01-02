@@ -168,6 +168,30 @@ assert(hasSetting("Track encounters") and not hasSetting("Visible rows"))
 P.model.settings(6)
 assert(hasSetting("Stealth warnings") and hasSetting("Stealth sound"))
 do
+    local function option(title)
+        for _,r in ipairs(P.model.options) do if r.label==title then return r end end
+        error(title)
+    end
+    local infer,sound,prominent=P.cfg.infer,P.cfg.sound_stealth,P.cfg.prominent
+    P.setting("Stealth warnings")
+    for _,title in ipairs({"Possible stealth","Prominent warning","Stealth sound"}) do
+        local r=option(title)
+        assert(not r.change and not r.play and r.detail:find("Stealth warnings"))
+    end
+    assert(option("Kill on Sight sound").play)
+    P.setting("Stealth warnings")
+    assert(option("Stealth sound").play and option("Possible stealth").change)
+    assert(P.cfg.infer==infer and P.cfg.sound_stealth==sound and P.cfg.prominent==prominent)
+    P.model.settings(4)
+    P.setting("Kill on Sight only")
+    P.model.settings(6)
+    assert(not option("Nearby enemy sound").change and not option("Nearby enemy sound").play)
+    assert(option("Kill on Sight sound").change)
+    P.model.settings(4)
+    P.setting("Kill on Sight only")
+    P.model.settings(6)
+end
+do
     local samples=0
     local enabled=P.cfg.sound_enemy
     for _,option in ipairs(P.model.options) do
@@ -352,6 +376,27 @@ assert(label("Threat Tracker").font==14 and label("Shadow Fang").font==12)
 assert(not label("72%") and not label("Health bars"))
 assert(b:IsShown() and b:GetAttribute("macrotext1")=="/targetexact Shadow Fang")
 assert(b.width==P.objectives.hudWidth and b.height==26)
+do
+    -- Fill every protected slot and keep the same contacts across lockdown.
+    local limit,rows=P.cfg.worldRows,W.rows
+    local contacts={}
+    for i=1,13 do
+        contacts[i]={name="Scout"..string.char(64+i),guid="Player-Scout"..i,at=now,class="ROGUE",level=60}
+    end
+    W.rows=function() return contacts end
+    for _,n in ipairs({4,6,8,10}) do
+        P.cfg.worldRows=n
+        for _,combat in ipairs({false,true,false}) do
+            locked=combat
+            W.draw()
+            assert(label(contacts[n].name) and not label(contacts[n+1].name))
+            assert(label("+"..(13-n).." more enemies"))
+            assert(W.targets[n]:IsShown() and W.pinned==combat)
+        end
+    end
+    W.rows,P.cfg.worldRows=rows,limit
+    W.draw()
+end
 for _,width in ipairs({320,600}) do
     P.cfg.worldWidth=width
     W.draw()
@@ -547,7 +592,7 @@ do
     local map=123
     C_Map.GetBestMapForUnit=function() return map end
     P.cfg.hidden,P.cfg.nearby,P.cfg.showAnnouncements=false,true,true
-    P.cfg.separateAnnouncements,P.cfg.worldFree=false,false
+    P.cfg.worldFree=false
     P.uiHidden,P.d.live=nil,nil
     local function check(hud,calls,enemies)
         P.render()

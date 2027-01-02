@@ -101,6 +101,33 @@ function L.nextView(current)
     return 1
 end
 
+-- HUD and Settings share a single pending view. Never resize the objective
+-- list away from its protected launchers or apply a choice to another match.
+local pendingMatch,pendingMode
+function L.pendingView(m)
+    if m and m==pendingMatch then return pendingMode end
+end
+function L.selectView(map,mode)
+    L.rememberView(map,mode)
+    local m=P.d.live
+    if not m or O.scene(m.map)~=O.scene(map) then return end
+    pendingMatch,pendingMode=nil,nil
+    if mode~=P.view and O.rowsLocked(m) then
+        pendingMatch,pendingMode=m,mode
+    else
+        P.view=mode
+    end
+end
+function L.applyPendingView()
+    if not pendingMatch then return end
+    if pendingMatch==P.d.live and not pendingMatch.ended and not pendingMatch.result then
+        if O.rowsLocked(pendingMatch) then return end
+        P.view=pendingMode
+    end
+    pendingMatch,pendingMode=nil,nil
+    return true
+end
+
 local function sample(map,state,cfg)
     local m={map=map[2],events={{text=map[3],at=time()}},duration=812,bars=map[4],
         killingBlows=8,honorableKills=42,deaths=3,damageDone=124820,healingDone=12460,

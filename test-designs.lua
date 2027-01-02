@@ -1922,6 +1922,16 @@ local function checkPortraits()
     character.rank,P.rank=saved,live
     for _,p in ipairs(model.characters) do if p.name==character.displayName then p.choose(); break end end
     assert(not model.offline)
+    for _,p in ipairs(model.characters) do if p.name==alt.displayName then p.choose(); break end end
+    assert(model.offline)
+    model.settings(8)
+    for _,r in ipairs(model.options) do
+        if r.label=="Match export" or r.label=="New session" then
+            assert(r.detail:find(P.d.displayName,1,true) and not r.detail:find(alt.displayName,1,true))
+        end
+    end
+    for _,p in ipairs(model.characters) do if p.name==character.displayName then p.choose(); break end end
+    assert(not model.offline)
     for i=0,19 do P.db.characters[string.format("Avatar %02d",i)]=nil end
     home()
 end
@@ -2029,6 +2039,15 @@ local function checkStudioUI()
             assert(option("Visible alerts").value=="6" and P.cfg.alertRows==6)
             option("Visible alerts").change("RightButton")
             assert(option("Visible alerts").value=="5" and P.cfg.alertRows==5)
+            local world=option("Open world").on
+            option("Hide when empty").change("LeftButton")
+            for _,label in ipairs({"Open world","Capital cities","Dungeons","Raids"}) do
+                local row=option(label)
+                assert(not row.change and row.detail:find("Hide when empty"))
+            end
+            assert(option("Battlegrounds").change)
+            option("Hide when empty").change("LeftButton")
+            assert(option("Open world").on==world and option("Open world").change)
         end
         P.interface.scroll(-1)
     end

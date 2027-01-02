@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.141
+
+- The HUD and Settings now apply the last selected view together when combat ends. Reputation and Warsong Gulch score changes keep the objective rows aligned with their buttons.
+- Duplicate game announcements now play one ping even when Battle Alerts is disabled. Threat Tracker counts fixed targeting buttons toward the visible row limit.
+- Settings now explain inactive controls and preserve their choices. Tools names the logged-in character for export and session reset. Five obsolete preferences are removed on startup.
+- Mouse-only practice now accepts a click on **Clear**.
+
 ## 0.3.140
 
 - Share timers, scores and estimates with one click during combat when WoW allows addon chat. Restricted or unknown chat access leaves the controls inactive.

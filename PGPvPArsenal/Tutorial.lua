@@ -24,7 +24,8 @@ local steps={
         mouse="Left-click Stables, then click 3\nat the top of the wheel."},
     {view=2,target="Stables",choice=6,requiredKey="C",title="Give the all clear",
         why="Stables is safe again. Clear replaces\nthe incoming warning in Battle Alerts.",
-        action="Left-click Stables again, then press C\non your keyboard to call Clear."},
+        action="Left-click Stables again, then press C\non your keyboard to call Clear.",
+        mouse="Left-click Stables again, then click\nClear on the wheel."},
     {target="mute",title="Battle Alerts",panel="Battle Alerts",
         why="Team calls appear newest first.\nEach timer shows when a call expires.",
         action="Click the bell to mute practice pings.\nThe calls will stay visible.",
@@ -124,10 +125,13 @@ local function advance(message)
     draw()
     if message then preview(message,ping) end
 end
+local function keyboardEnabled()
+    return not P.cfg.wheelMouseOnly and type(T.wheel.menu.SetPropagateKeyboardInput)=="function"
+end
 local function choose(i,key)
     local step=steps[index]
     if not T.active or not step or not step.choice or not T.wheel.menu:IsShown() then return end
-    if i==step.choice and step.requiredKey and key~=step.requiredKey then
+    if i==step.choice and step.requiredKey and keyboardEnabled() and key~=step.requiredKey then
         -- Keep the wheel open so a mouse click can be corrected immediately.
         T.wheel.detail:SetText("Press "..step.requiredKey)
         return
@@ -137,17 +141,12 @@ local function choose(i,key)
     else draw(i~=7) end
 end
 
--- A required key applies only to its practice wheel, even in mouse-only
--- replays. Leave the live bindings and saved preference untouched.
 local wheelKeys={"1","2","3","4","5","C"}
-local function keyboardEnabled(step)
-    return step.requiredKey~=nil or not P.cfg.wheelMouseOnly and type(T.wheel.menu.SetPropagateKeyboardInput)=="function"
-end
 local function wheelKey(menu,key)
     if not T.active or not menu:IsShown() or not T.frame:IsShown() or P.read(InCombatLockdown) then return end
     local step=steps[index]
     local choice
-    if step and keyboardEnabled(step) and not P.read(IsModifierKeyDown) and not P.read(GetCurrentKeyBoardFocus) then
+    if step and keyboardEnabled() and not P.read(IsModifierKeyDown) and not P.read(GetCurrentKeyBoardFocus) then
         if step.requiredKey then
             if key==step.requiredKey then choice=step.choice end
         else
@@ -205,13 +204,13 @@ local function practice(c,key,x,y,w,h,message)
             T.wheel.message=message
             menu:ClearAllPoints()
             menu:SetPoint("CENTER",c.frame,"TOPLEFT",x+w/2,-y-h/2)
-            local keys=keyboardEnabled(step)
+            local keys=keyboardEnabled()
             menu:EnableKeyboard(keys)
             if keys and menu.SetPropagateKeyboardInput then menu:SetPropagateKeyboardInput(true) end
             T.wheel.detail:SetText("")
             T.wheel.choices[6].shortcut:SetText(keys and "C" or "")
             menu:Show()
-            highlight(step.requiredKey and T.keycap or T.wheel.choices[step.choice])
+            highlight(keys and step.requiredKey and T.keycap or T.wheel.choices[step.choice])
         elseif step.after and not followUp then
             followUp=true
             draw()
@@ -423,7 +422,7 @@ local function instruction(c,text)
     end
 end
 local function shortcuts(c,step)
-    if step.requiredKey then
+    if step.requiredKey and keyboardEnabled() then
         T.keycap=c:card(26,299,48,42,"gold")
         c:label(26,299,48,42,step.requiredKey,21,"dark","CENTER")
         U.fit(c,88,298,238,22,"Keyboard required",15,"text")
@@ -434,7 +433,7 @@ local function shortcuts(c,step)
         lines(c,296,"Mouse-only wheel is on. Turn it off in\nBattle Alerts to use 1–5 and C.",13,"sub")
         return
     end
-    local title=keyboardEnabled(step) and "Keyboard shortcuts while the wheel is open" or "Keyboard shortcuts for the live wheel"
+    local title=keyboardEnabled() and "Keyboard shortcuts while the wheel is open" or "Keyboard shortcuts for the live wheel"
     U.fit(c,26,280,300,20,title,13,"sub")
     for i,key in ipairs(wheelKeys) do
         local x=26+(i-1)*51
@@ -465,7 +464,7 @@ draw=function(retry)
     else
         local action=followUp=="hidden" and step.restore or followUp and step.after or step.action
         if step.choice then
-            if not keyboardEnabled(step) then action=step.mouse end
+            if not keyboardEnabled() then action=step.mouse end
             shortcuts(c,step)
         end
         instruction(c,action)

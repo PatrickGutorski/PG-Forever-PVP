@@ -795,6 +795,10 @@ function P.tick()
     P.render()
 end
 local function startAddon()
+    -- Retire only preferences with no reader. Preserve old scale, view and
+    -- team heading defaults for accounts without their newer equivalents.
+    P.cfg.lock,P.cfg.callLock,P.cfg.separateAnnouncements=nil,nil,nil
+    P.cfg.worldHealth,P.cfg.teamByClass=nil,nil
     if P.cfg.showReputation==nil then P.cfg.showReputation=false end
     if P.cfg.hideExalted==nil then P.cfg.hideExalted=true end
     P.cfg.reputationMaps=P.cfg.reputationMaps or {}
