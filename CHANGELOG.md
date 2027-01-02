@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.137
+
+- Fixed personal battle totals carrying over from the previous scoreboard. Final roster updates can now correct scores down to zero.
+- Added a one-time [history repair](GUIDE.md#match-history-repair) for verified carryovers. Use `/pvpa undorepair` to restore the original scores across all characters.
+- Fixed equipment comparisons, including ranged weapons, and required levels in Rewards, Wishlist and Ready to buy.
+- Counted the last reputation gain into Exalted.
+- Checked the catalog against DungeonJournal 4.0.3. Vendor prices now track the game build, disputed Alliance rewards require merchant confirmation, and weekly tasks use live RP rewards when available.
+- Restored legacy installation instructions and made diagnostics read the addon version from the manifest.
+
 ## 0.3.136
 
 - Edit HUD now lets you choose a battleground and preview state directly from dropdowns.

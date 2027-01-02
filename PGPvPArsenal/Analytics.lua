@@ -257,3 +257,80 @@ function A.mapTotals(scene)
     local ids=statisticIDs[scene]
     if ids then return counter(ids.games),counter(ids.wins) end
 end
+
+-- Older builds retained maxima from the cached scoreboard on entry. Only
+-- repair a value when both adjacent rosters and the payout corroborate it.
+local counters={"damageDone","healingDone","honorableKills","killingBlows","deaths","honorGained"}
+local function verifiedRow(d,m)
+    if type(m)~="table" or (m.result~="Win" and m.result~="Loss")
+        or type(m.rows)~="table" or type(m.ended)~="number"
+        or type(m.name)~="string" or m.name=="" or m.name~=d.displayName
+        or not m.classToken or (m.faction~=0 and m.faction~=1) then return end
+    local found
+    for _,r in ipairs(m.rows) do
+        if type(r)~="table" then return end
+        if r.name==m.name then
+            if found or r.classToken~=m.classToken or r.faction~=m.faction then return end
+            found=r
+        end
+    end
+    if not found then return end
+    for _,key in ipairs(counters) do
+        if type(found[key])~="number" or found[key]<0 then return end
+    end
+    return found
+end
+
+local function history(d)
+    if type(d)=="table" and type(d.matches)=="table" then return d.matches end
+    return {}
+end
+
+function A.repairHistory(db)
+    if db.scoreRepairV1 then return 0 end
+    local repaired=0
+    for _,d in pairs(db.characters) do
+        local prior,ended
+        for _,m in ipairs(history(d)) do
+            local row=verifiedRow(d,m)
+            if prior and row and type(m.at)=="number" and m.at>=ended and m.ended>m.at
+                and type(m.rewards)=="table" and m.rewards[1792]==row.honorGained and m.net==row.honorGained
+                and not m.beforeScoreRepair then
+                local original={}
+                for _,key in ipairs(counters) do
+                    if m[key]==prior[key] and m[key]>row[key] then
+                        original[key]=m[key]
+                        if key=="honorGained" and m.matchHonor==m[key] then
+                            original.matchHonor=m.matchHonor
+                            m.matchHonor=row[key]
+                        end
+                        m[key]=row[key]
+                    end
+                end
+                if next(original) then
+                    m.beforeScoreRepair=original
+                    repaired=repaired+1
+                end
+            end
+            prior,ended=row,row and m.ended
+        end
+    end
+    db.scoreRepairV1=true
+    return repaired
+end
+
+function A.undoRepair(db)
+    local count=0
+    for _,d in pairs(db.characters) do
+        for _,m in ipairs(history(d)) do
+            if type(m)=="table" and type(m.beforeScoreRepair)=="table" then
+                for key,value in pairs(m.beforeScoreRepair) do m[key]=value end
+                m.beforeScoreRepair=nil
+                count=count+1
+            end
+        end
+    end
+    summaries,altSummaries={},{}
+    A.detailRevision=(A.detailRevision or 0)+1
+    return count
+end

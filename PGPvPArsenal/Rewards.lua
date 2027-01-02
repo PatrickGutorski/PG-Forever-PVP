@@ -1,5 +1,5 @@
--- Numeric reward facts checked against DungeonJournal 3.0.14, Data/PvPRewards.lua
--- https://www.curseforge.com/wow/addons/dungeonjournal/files/10479924
+-- Numeric reward facts checked against DungeonJournal 4.0.3, Data/PvPRewards.lua
+-- https://www.curseforge.com/wow/addons/dungeonjournal/files/10662723
 -- Display names, icons and tooltips come from the client.
 local _,P=...
 local R={}
@@ -442,6 +442,14 @@ local function offer(index)
     elseif money<=0 then return end
     return cost
 end
+-- Sources disagree about the level-28 Alliance variants. Include each
+-- only after a merchant on this client build actually offers that ID.
+local variants={[6]={271911,271916,271920,271923},[7]={271927,271931,271935,271939}}
+for _,list in pairs(variants) do
+    for _,id in ipairs(list) do catalog[id]="verify" end
+end
+local _,clientBuild=read(GetBuildInfo)
+local catalogs={}
 local pending
 function R.merchant()
     if pending then return end
@@ -453,8 +461,17 @@ function R.merchant()
         for i=1,math.min(500,count) do
             local id=read(GetMerchantItemID,i) or P.UI.itemID(read(GetMerchantItemLink,i))
             if catalog[id] then
+                if catalog[id]=="verify" and P.team==1 and clientBuild then
+                    local seen=P.db.confirmedOffers or {}
+                    P.db.confirmedOffers=seen
+                    if seen[id]~=clientBuild then
+                        seen[id]=clientBuild
+                        catalogs[1]=nil
+                    end
+                end
                 local cost=offer(i)
                 if cost then
+                    cost.build,cost.observedAt=clientBuild,time()
                     d.gearPrices=d.gearPrices or {}
                     d.gearPrices[id]=cost
                 end
@@ -464,7 +481,7 @@ function R.merchant()
 end
 
 -- One entry per purchasable item. Rank and map lists share the same entries.
-local catalogs={}
+local rankLevel={[1]=0,[2]=0,[3]=55,[4]=55,[6]=0,[14]=60}
 function R.browser(team,factions,markIDs,order)
     if catalogs[team] then return catalogs[team] end
     local book={maps={},ranks={},honor={},byID={}}
@@ -486,6 +503,13 @@ function R.browser(team,factions,markIDs,order)
                     add(groups[t],{id=r[1],level=r[2],scene=scene,tier=t,
                         quest=t==9 or r[1]==276504 or r[1]==276502})
                 end
+                if faction==2799 and variants[t] and clientBuild and P.db and P.db.confirmedOffers then
+                    for _,id in ipairs(variants[t]) do
+                        if P.db.confirmedOffers[id]==clientBuild then
+                            add(groups[t],{id=id,level=28,scene=scene,tier=t})
+                        end
+                    end
+                end
             end
         end
         -- A mark identifies the currency, not the reward source. Ranked
@@ -504,7 +528,7 @@ function R.browser(team,factions,markIDs,order)
             if r.epic then
                 add(group,{id=r.epic,scene=r.scene,class=r.class,rank=rank,base=book.byID[r.id],seal=r.seal,level=60})
             else
-                r.rank=rank
+                r.rank,r.level=rank,rankLevel[rank]
                 add(group,r)
             end
         end
@@ -548,12 +572,19 @@ local function owned(d,id,stock)
     stock[id]=stock[id]-1
     return true
 end
+-- A price from an older build must not override a current reference.
+local function quote(d,id)
+    local price=d.gearPrices and d.gearPrices[id]
+    if price and clientBuild and price.build~=clientBuild then return nil,true end
+    return price
+end
 function R.cost(d,e,stock)
-    local prices=d.gearPrices or {}
     local base=e.base or e
-    local b=prices[base.id] or (base.honor and {honor=base.honor,mark=base.mark,marks=base.marks or 0})
-    if not e.seal then return b end
-    local seal=prices[e.seal[1]] or {honor=e.seal[3],marks=0}
+    local b,oldBase=quote(d,base.id)
+    b=b or (base.honor and {honor=base.honor,mark=base.mark,marks=base.marks or 0})
+    if not e.seal then return b,oldBase end
+    local seal,oldSeal=quote(d,e.seal[1])
+    seal=seal or {honor=e.seal[3],marks=0}
     local total={honor=0,marks=0,money=0,base=b,seal=seal}
     local function include(cost)
         total.honor=total.honor+cost.honor
@@ -568,7 +599,7 @@ function R.cost(d,e,stock)
     total.sealOwned=owned(d,e.seal[1],stock)
     if not total.baseOwned then include(b) end
     if not total.sealOwned then include(seal) end
-    return total
+    return total,(oldBase and not total.baseOwned) or (oldSeal and not total.sealOwned)
 end
 
 
@@ -611,7 +642,8 @@ function R.favoriteTotals(d,items)
         end
     end
     for _,item in ipairs(items) do
-        local price=R.cost(d,item,stock)
+        local price,stale=R.cost(d,item,stock)
+        if stale then total.stale=true end
         if price and price.base then
             if not price.baseOwned then add(price.base) end
             if not price.sealOwned then add(price.seal) end

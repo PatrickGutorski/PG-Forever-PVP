@@ -24,7 +24,15 @@ Copy the entire addon folder, including all media files. Development files such 
 
 ## Updating and saved data
 
-Exit WoW completely. Replace the `PGPvPArsenal` folder in `Interface/AddOns` and leave the `WTF` folder intact to keep your settings and match history.
+Exit WoW completely. Back up your existing account SavedVariables before updating. If your installed folder is already named `PGPvPArsenal`, replace it with the new folder and leave `WTF` intact.
+
+If you previously used `PGForeverPVP` or `ForeverPvP`, transfer your settings and match history before logging in.
+
+1. Move the old addon folders out of `Interface/AddOns` so only one copy loads. Include any standalone `ForeverPvP_Studio` or `ForeverPvP_StudioDark` folders.
+2. In each account’s `WTF/Account/<account>/SavedVariables/` folder, copy `PGForeverPVP.lua` to `PGPvPArsenal.lua`. If you are upgrading directly from `ForeverPvP`, copy `ForeverPvP.lua` instead. Use the file from the version you last played. Keep the originals and avoid overwriting an existing `PGPvPArsenal.lua`.
+3. Install `PGPvPArsenal` as described above, including its `StudioDark` subfolder. Restart WoW and check your history in **Library**.
+
+On the first login with this update the addon checks older battle scores against the saved rosters. See [match history repair](GUIDE.md#match-history-repair) for the checks and undo command.
 
 ## Troubleshooting
 

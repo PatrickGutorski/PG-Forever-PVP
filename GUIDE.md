@@ -1,4 +1,4 @@
-# PvP Arsenal 0.3.136
+# PvP Arsenal 0.3.137
 
 For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in game.
 
@@ -64,7 +64,7 @@ See the [Studio previews](README.md#studio).
 
 Select your portrait at the bottom of the sidebar to browse profiles. Each card shows the character’s class in its class color and their PvP rank. The logged-in character uses the live rank. Offline characters show their last saved rank, or a dash if it is unknown. Portraits use the race and body type saved for each character. Skyborne portraits also reflect the character’s faction. If a profile still shows the generic icon, log in on that character once to refresh its details. Hover over the rank bar for points remaining and the estimated battle time. The estimate uses recorded matches with known rank gains and excludes queues. Offline profiles use the last logout snapshot. Log in and out once on each character to populate missing data. Exports and live tracking always use the logged-in character.
 
-Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Open the quest list to see your completion total. Quest progress is available for the logged-in character.
+Click **PvP Quest** in the header to open **Weekly quests**. The header shows the latest Field of Honor quest in your log. Open the quest list to see your completion total. Quest progress is available for the logged-in character. The client supplies objective text and RP when available. Week 10 shows an unconfirmed objective and a dash for the reward until the client provides them.
 
 **Shift-left-click** the current quest in the header or **Up next**, or a row in **Weekly quests**, to insert its quest link into chat. Press Enter to send it. If WoW has no link for that week, check that the quest is in your log.
 
@@ -230,6 +230,7 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /pvpa settings | Open the settings menu |
 | /pvpa session | Start a new session without clearing records |
 | /pvpa gear | Open the gear catalog |
+| /pvpa undorepair | Restore the original counters for all repaired matches on the account |
 | /pvpa export | Select match CSV for copying |
 | /pvpa threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
 | /pvpa testalert | Preview a local battle alert without sending chat |
@@ -238,11 +239,17 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 
 In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. After a fresh login, **Session** stays empty until you enter a battleground or start a session manually. Reloading the UI preserves the current session.
 
+## Match history repair
+
+On the first login after updating, PvP Arsenal checks each character’s saved matches once. Earlier versions could keep high values from the previous scoreboard. The addon corrects a counter only when it is higher than your current roster row and exactly matches your previous roster row. Both matches need a unique player match by name, class and faction, complete combat counters and a known result. Current scoreboard honor must also agree with both the recorded honor payout and the change in your balance. Matches without enough evidence stay unchanged.
+
+A chat message reports the number of matches corrected. The original values stay with those matches. Use `/pvpa undorepair` to restore them **across all characters** without losing newer games. The automatic repair will stay off after undo.
+
 ## Coverage
 
 The session HUD uses positive honor changes since the session began. Map efficiency uses recorded rewards and personal battle time. CSV exports include personal seconds, late joins, reputation, honor source and observed honor alongside the original columns. Unknown or partial results don't count as losses. Dashes mean unavailable. Gear snapshots contain equipped item IDs. The rank list follows Blizzard's published progression overview (https://worldofwarcraft.blizzard.com/en-us/news/24303316). Verify prices and requirements in the client.
 
-The client controls access to scores, player names, widgets, currencies and system announcements. The addon doesn't use unrestricted combat log access. No whisper or group chat is stored. Names and game announcements remain local. The scoreboard keeps the most recent 100 match rosters, with up to 2,000 matches and 5,000 balance changes per character in account SavedVariables ForeverPvPDB. Back up `PGPvPArsenal.lua` after exiting WoW before clearing data. Match export excludes rosters.
+The client controls access to scores, player names, widgets, currencies and system announcements. The addon doesn't use unrestricted combat log access. No whisper or group chat is stored. Names and game announcements remain local. The scoreboard keeps the most recent 100 match rosters, with up to 2,000 matches per character in account SavedVariables ForeverPvPDB. Back up `PGPvPArsenal.lua` after exiting WoW before clearing data. Match export excludes rosters.
 
 ## Live verification
 
@@ -251,7 +258,7 @@ The client controls access to scores, player names, widgets, currencies and syst
 3. At match end stay on the scoreboard for six seconds. Compare winner, duration, personal numbers, currency changes and rank against Blizzard's panels.
 4. Leave, then use `/reload` and confirm one entry in Library and the same session gains on the HUD. Review **Settings → Tools → Diagnostics** for unsupported events.
 
-Run luajit test.lua from the project root for the simulated checks. They don't validate the live API.
+Run `luajit test.lua`, `luajit test-designs.lua` and `luajit test-release.lua` from the project root for the simulated checks. They don't validate the live API.
 
 ## Battleground updates
 
@@ -261,7 +268,7 @@ Studio Dark’s live **Now** view shows honor gained since joining the battle. W
 
 The HUD, dashboard and practice previews use WoW’s battleground map icons and faction flags. In Warsong Gulch, bright flags show captures and dim flags show unfilled slots. If the client cannot supply map artwork, the addon keeps a fallback symbol visible.
 
-PvP Arsenal requests a score refresh every five seconds when supported, listens for UPDATE_BATTLEFIELD_SCORE, and checks both the personal record and your roster row. The server controls delivery. After 20 seconds without a score event or changed values, the expanded panel shows the age of the last update and suppresses unconfirmed zeroes. If WoW withholds values, the addon cannot recover them. Compare with the native scoreboard and the final totals.
+PvP Arsenal requests a score refresh every five seconds when supported, listens for UPDATE_BATTLEFIELD_SCORE, and checks both the personal record and your roster row. The final roster takes precedence for readable personal scores, including zero. The server controls delivery. After 20 seconds without a score event or changed values, the expanded panel shows the age of the last update and suppresses unconfirmed zeroes. If WoW withholds values, the addon cannot recover them. Compare with the native scoreboard and the final totals.
 
 The pre-match clock counts down in gold, turns red for the last ten seconds and switches to mint elapsed time at the start. Before the first warning, Est. uses a two-minute preparation window and the instance age when available. A PvP start timer or battleground countdown message replaces that estimate. Waiting means the game has not supplied enough timing information.
 
@@ -319,9 +326,11 @@ On **Rewards → Rank**, open **Ranks** to select one or more ranks. The list up
 
 The **Rewards** header also offers Honor, Epic sets and Faction. The Faction tab includes a battleground dropdown. Changing battlegrounds resets the standing filter.
 
-Filter by equipment slot and class or specialization. **Affordable** requires known prices and sufficient balances. **Unlocked** checks known rank, level and reputation requirements. Neither filter assumes quest completion. Offline profiles use equipment saved on logout. **Settings → Equipment** controls filter memory and item comparisons.
+Filter by equipment slot and class or specialization. **Affordable** requires known prices and sufficient balances. **Unlocked** checks rank, required character level and reputation. Rank items with an unknown level stay out of Unlocked and Ready to buy until their data loads. The level is the requirement to equip or use an item. Check the vendor for purchase restrictions. Neither filter assumes quest completion. Offline profiles use equipment saved on logout. **Settings → Equipment** controls filter memory and item comparisons.
 
-Item IDs, reputation requirements, seal upgrades and honor costs were checked against [DungeonJournal 3.0.14](https://www.curseforge.com/wow/addons/dungeonjournal/files/10479924). No other addon is required. The client supplies localized item names and icons. DungeonJournal does not list prices for all reputation items. Opening a merchant records readable prices for catalog items locally per character. Unknown prices appear blank. Recorded prices can vary with discounts and override the built-in reference values.
+Item IDs, reputation requirements, seal upgrades and honor costs were checked against [DungeonJournal 4.0.3](https://www.curseforge.com/wow/addons/dungeonjournal/files/10662723). No other addon is required. The client supplies localized item names and icons. DungeonJournal does not list prices for all reputation items. Opening a merchant records readable prices for catalog items locally per character. Prices appear as **Price unknown** until available. Recorded prices can vary with discounts and override the reference values for the same client build. After a build change or when upgrading from a version that did not record builds, the addon uses the reference price if available or shows **Recheck vendor**. Revisit the merchant to refresh the price.
+
+For Darkspear Islands, [Alliance vendor lists](https://www.azebott.com/npc/263569-bryanna-embreeze) disagree with [other references](https://azeroth.wiki/forever/creatures/bryanna-embreeze) about eight level-28 items. Each variant appears only after an Alliance character sees that offer at a merchant on the current client build.
 
 ## Rank gear
 

@@ -492,10 +492,12 @@ local function wishlistSummary(v,favorites,preview,gear)
     if #marks>0 then
         gaps[#gaps+1]=(known and v.digits(missing).." marks" or "Marks").." ("..table.concat(marks,", ")..")"
     end
-    local rank,level,tiers=0,0,{}
+    local rank,level,tiers,unknownLevel=0,0,{}
     for _,e in ipairs(favorites) do
         rank=math.max(rank,e.rank or 0)
-        level=math.max(level,e.level or 0)
+        local required=catalog.logic.requiredLevel(e)
+        if e.rank and required==nil then unknownLevel=true end
+        level=math.max(level,required or 0)
         if e.tier and e.tier>=5 and e.tier<=8 then
             tiers[e.scene]=math.max(tiers[e.scene] or 0,e.tier)
         end
@@ -510,6 +512,10 @@ local function wishlistSummary(v,favorites,preview,gear)
     end
     requirement("Rank "..rank,rank,v.rank)
     requirement("Level "..level,level,gear.level)
+    if unknownLevel then
+        unlocks[#unlocks+1]="Level ?"
+        costs[#costs+1]="Some item levels required to equip are unknown."
+    end
     for _,map in ipairs(v.maps) do
         local tier=tiers[map.scene]
         if tier then
@@ -517,6 +523,7 @@ local function wishlistSummary(v,favorites,preview,gear)
             requirement(markLabels[map.scene].." "..name,tier,catalog.logic.rewardStanding(map.scene),map.name.." "..name)
         end
     end
+    if totals.stale then costs[#costs+1]="Old vendor prices excluded. Visit the vendor to refresh." end
     if totals.unknown>0 then costs[#costs+1]=totals.unknown.." unpriced • known costs only" end
     if #gaps>0 then
         v.favoriteNeed="Still needed    "..table.concat(gaps,"   •   ")
@@ -594,7 +601,7 @@ local function gearView(v,preview)
     for _,e in ipairs(result) do
         local name=read(C_Item and C_Item.GetItemInfo or GetItemInfo,e.id)
         if not name then P.UI.requestItem(e.id); name="Item #"..e.id end
-        local price=P.rewards.cost(v.d,e)
+        local price,stale=P.rewards.cost(v.d,e)
         local amounts,marks,components={},{},{}
         local showShort=P.cfg.showShort~=false
         local missing
@@ -624,6 +631,7 @@ local function gearView(v,preview)
         end
         local cost=table.concat(amounts," + ")
         if cost=="" then cost=#marks>0 and "Marks only" or e.quest and "Quest reward" or "Price unknown" end
+        if stale then cost=price and cost.." (reference)" or "Recheck vendor" end
         local req=catalog.requirement(e)
         if e.base and e.seal and price then components={e.base.id,e.seal[1]} end
         local owned=not v.offline and read(C_Item and C_Item.GetItemCount or GetItemCount,e.id,true,false,false,false)

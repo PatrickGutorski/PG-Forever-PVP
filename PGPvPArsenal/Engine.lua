@@ -294,9 +294,15 @@ end
 -- Absolute standing continues across tier changes. Keep the baseline on the
 -- live record so a UI reload or enabling the bar mid-match preserves it.
 local function trackReputation(m)
-    local _,tier,_,_,standing=P.reputationInfo(P.objectives.scene(m.map))
-    -- Leave pre-Exalted gains intact, including during late scoreboard updates.
-    if not tier or tier>=8 or not standing then return end
+    local _,tier,_,limit,standing=P.reputationInfo(P.objectives.scene(m.map))
+    if not tier or not standing then return end
+    if tier>=8 then
+        if m.startRep and m.exaltedAt and standing>=m.exaltedAt then
+            m.repGained=math.max(m.repGained or 0,m.exaltedAt-m.startRep)
+        end
+        return
+    end
+    if tier==7 and limit and limit>standing then m.exaltedAt=limit end
     m.startRep=m.startRep or standing
     m.repGained=math.max(0,standing-m.startRep)
 end
@@ -479,12 +485,34 @@ local function characterName(first,d)
     end
     return first
 end
+-- The two APIs can switch instances on different frames. Reject an exact
+-- non-zero replay of the preceding battle, even if a score event just fired.
+local function replay(row,prior)
+    if not row or not prior then return false end
+    local positive,readable=false,0
+    for key in pairs(combatKeys) do
+        local v=field(row,key)
+        if type(v)=="number" then
+            if v~=prior[key] then return false end
+            readable=readable+1
+            if v>0 then positive=true end
+        end
+    end
+    local honor=field(row,"honorGained")
+    if honor and honor~=prior.honorGained then return false end
+    -- A repeated honor amount alone is common, particularly at the cap.
+    return positive and readable>=2
+end
+
 local function personal(m,final,updated)
     metrics.rosters=metrics.rosters+1
     local guid=read(UnitGUID,"player") or P.guid
     local direct=guid and read(api.GetScoreInfoByPlayerGuid,guid)
+    local matches=P.d.matches
+    local prior=matches[#matches]
+    if prior==m then prior=matches[#matches-1] end
+    if replay(direct,prior) then direct=nil end
     local player={}
-    -- The initial cached scoreboard can belong to the previous battle.
     local collect=(final or updated or m.scoreEvent) and m
     displayScores=not final and {} or nil
     snapshot(direct,player,collect,not final)
@@ -502,7 +530,8 @@ local function personal(m,final,updated)
             local id,n=field(row,"guid"),field(row,"name")
             local own
             if guid and id then own=id==guid
-            else own=n and (n==full or n==name) end
+            else own=n and (n==full or n==name or n==P.d.displayName) end
+            local cached=own and replay(row,prior)
             if roster and (side==0 or side==1) then
                 -- Forever's battleground scoreboard uses honorLevel as the PvP rank.
                 local rank=field(row,"honorLevel") or field(row,"honorRank") or field(row,"pvpRank")
@@ -511,21 +540,22 @@ local function personal(m,final,updated)
                 roster[#roster+1]={side=side,guid=id,name=n or (own and name) or "—",own=own,
                     rank=rank,class=field(row,"classToken")}
             end
-            if own or final then
+            if not cached and (own or final) then
                 local r={}
                 snapshot(row,r,own and collect,own and not final)
                 if final and next(r) then rows[#rows+1]=r end
                 if own then
-                    -- The two views of the scoreboard can refresh out of order.
+                    -- Live APIs can refresh in either order. At the end, the
+                    -- current roster wins for every readable field, including zero.
                     for _,key in ipairs(keys) do
                         local v=r[key]
-                        if v~=nil and (key=="honorGained" or player[key]==nil or (type(v)=="number" and key~="faction" and v>player[key])) then
+                        if v~=nil and (final or key=="honorGained" or player[key]==nil or (type(v)=="number" and key~="faction" and v>player[key])) then
                             player[key]=v
                         end
                     end
                     for k,v in pairs(r.stats or {}) do
                         player.stats=player.stats or {}
-                        player.stats[k]=math.max(player.stats[k] or 0,v)
+                        player.stats[k]=final and v or math.max(player.stats[k] or 0,v)
                     end
                 end
             end
@@ -538,16 +568,16 @@ local function personal(m,final,updated)
     local changed=false
     for _,key in ipairs(keys) do
         local value=player[key]
-        if value~=nil then
+        -- Never seed a new match with positive counters from the unconfirmed
+        -- entry read. A score event, subsequent poll or final read can supply them.
+        if value~=nil and (collect or m.scoreRead or value==0 or type(value)~="number" or key=="faction") then
             local prev=m[key]
-            if type(value)=="number" and key~="faction" and key~="honorGained" and prev then value=math.max(value,prev) end
             if prev~=value then changed=true end
             m[key]=value
         end
     end
-    for k,v in pairs(player.stats or {}) do
+    for k,v in pairs(collect and player.stats or {}) do
         m.stats=m.stats or {}
-        v=math.max(v,m.stats[k] or 0)
         if m.stats[k]~=v then changed=true end
         m.stats[k]=v
     end
@@ -772,6 +802,10 @@ local function startAddon()
     if P.cfg.bgView==3 then P.cfg.bgView=2 end
     P.guid=read(UnitGUID,"player")
     P.key=UnitName("player").."-"..GetRealmName()
+    local repaired=P.analytics.repairHistory(P.db)
+    if repaired>0 then
+        print("PvP Arsenal • Corrected "..repaired.." saved matches from verified rosters. /pvpa undorepair restores all originals.")
+    end
     local chars=P.db.characters
     -- Retire only the old Field Log, including for offline characters.
     for _,character in pairs(chars) do

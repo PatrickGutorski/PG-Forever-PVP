@@ -1,4 +1,4 @@
-local _,P=...
+local addon,P=...
 local fmt,read=string.format,P.read
 local L=P.layout
 local I=P.interface
@@ -810,6 +810,14 @@ function G.rewardStanding(scene)
     if gear.standings[scene]==nil then gear.standings[scene]=standing(scene) or -1 end
     return gear.standings[scene]
 end
+-- The fifth result is the required character level, not the item's level.
+function G.requiredLevel(e)
+    if not e.rank or e.base or e.rank==0 then return e.level end
+    local _,_,_,_,level=read(C_Item and C_Item.GetItemInfo or GetItemInfo,e.id)
+    if type(level)=="number" and level>=0 then return level end
+    if not e.level then UI.requestItem(e.id) end
+    return e.level
+end
 local function requirement(e)
     local req=e.tier and tierNames[e.tier] or e.rank and e.rank>0 and ("Rank "..e.rank)
     if P.cfg.showShort~=false then
@@ -824,7 +832,9 @@ local function requirement(e)
             req="|cff"..red.."Missing "..req.."|r"
         end
     end
-    if e.level and e.level>0 then return (req and req.."   •   " or "").."Level "..e.level end
+    local level=G.requiredLevel(e)
+    if level and level>0 then return (req and req.."   •   " or "").."Level "..level end
+    if e.rank and not level then return req.."   •   Level unknown" end
     return req or "Honor gear"
 end
 local function favorite(id)
@@ -847,7 +857,10 @@ local slotFor={HEAD=2,SHOULDER=3,CHEST=4,ROBE=4,WRIST=5,HAND=6,WAIST=7,LEGS=8,FE
     RANGED=14,RANGEDRIGHT=14,THROWN=14,WEAPONOFFHAND=15,SHIELD=15,HOLDABLE=15}
 local function location(id)
     local _,_,_,loc=read(C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant,id)
-    return loc and (slotFor[loc:gsub("^INVTYPE_","")] or 16)
+    if loc then
+        local key=loc:gsub("^INVTYPE_","")
+        return slotFor[key] or 16,key
+    end
 end
 function G.slotLabel(id) return slots[location(id)] or "—" end
 G.specs={PRIEST={"Holy","Shadow"},PALADIN={"Holy","Retribution"},DRUID={"Balance","Feral","Restoration"},SHAMAN={"Elemental","Enhancement","Restoration"}}
@@ -880,7 +893,9 @@ function G.allowed(e,class)
 end
 -- Item level is a comparison, not a stat weight. Use the lower equipped ring
 -- or trinket, and never compare an offline character with the live player's gear.
-G.inventory={[2]={1},[3]={3},[4]={15},[5]={5},[6]={9},[7]={10},[8]={6},[9]={7},[10]={8},[11]={2},[12]={11,12},[13]={13,14},[14]={16},[15]={17}}
+local inventory={HEAD=1,NECK=2,SHOULDER=3,CHEST=5,ROBE=5,WAIST=6,LEGS=7,FEET=8,
+    WRIST=9,HAND=10,FINGER=11,TRINKET=13,CLOAK=15,WEAPON=16,WEAPONMAINHAND=16,
+    ["2HWEAPON"]=16,WEAPONOFFHAND=17,SHIELD=17,HOLDABLE=17,RANGED=18,RANGEDRIGHT=18,THROWN=18}
 function G.itemLevel(id)
     if not id then return end
     local level=read(C_Item and C_Item.GetDetailedItemLevelInfo or GetDetailedItemLevelInfo,id)
@@ -891,11 +906,12 @@ function G.itemLevel(id)
     if type(level)=="number" and level>0 then return level end
 end
 function G.gain(e)
-    local slot=location(e.id)
-    if not slot or not G.inventory[slot] or (e.class and e.class~=character().classToken) then return end
+    local _,key=location(e.id)
+    local slot=inventory[key]
+    if not slot or (e.class and e.class~=character().classToken) then return end
     local current=gear.equipped[slot]
     if current==nil then
-        for _,index in ipairs(G.inventory[slot]) do
+        for index=slot,(slot==11 or slot==13) and slot+1 or slot do
             local item
             if profile then item=profile.equipped and profile.equipped[index]
             else item=read(GetInventoryItemLink,"player",index) or read(GetInventoryItemID,"player",index) end
@@ -919,7 +935,9 @@ end
 function G.unlocked(e)
     if e.quest then return false end
     if e.rank and e.rank>0 and ((profile or P).rank or -1)<e.rank then return false end
-    if e.level and (gear.level or -1)<e.level then return false end
+    local level=G.requiredLevel(e)
+    if e.rank and not level then return false end
+    if level and level>0 and (gear.level or -1)<level then return false end
     if e.tier and e.tier>=5 and e.tier<=8 then
         return G.rewardStanding(e.scene)>=e.tier
     end
@@ -1010,9 +1028,22 @@ G.weeks={
     {"Kill 25 enemy players on Darkspear Islands",750,"DI kills"},
     {"Kill 25 players in the Gurubashi Arena battle ring",1000,"Arena kills"},
     {"Kill 200 players in Alterac Valley",1000,"AV kills"},
-    {"Gadgetzan",nil,"Gadgetzan"},
+    {"Gadgetzan • Objective unconfirmed",nil,"Gadgetzan"},
 }
 
+-- The last weekly task has no verified static reward. Use the client's
+-- actual currency amount whenever the quest data is available.
+local function questRP(id)
+    local currencies=read(C_QuestInfoSystem and C_QuestInfoSystem.GetQuestRewardCurrencies,id)
+        or read(C_QuestLog and C_QuestLog.GetQuestRewardCurrencies,id)
+    if currencies then
+        return read(function()
+            for _,reward in ipairs(currencies) do
+                if reward.currencyID==3468 then return reward.totalRewardAmount end
+            end
+        end)
+    end
+end
 function G.questStatus(id)
     if profile then return "Log in to check","dim" end
     local q=C_QuestLog or {}
@@ -1196,7 +1227,8 @@ function G.snapshot()
     local rows,active,completed,unknown=G.readQuests()
     for i,row in ipairs(rows) do
         row.week,row.title,row.short=i,row.description or G.weeks[i][1],G.weeks[i][3]
-        local points=G.weeks[i][2]
+        local points=not profile and questRP(row.id)
+        if type(points)~="number" or points<=0 then points=G.weeks[i][2] end
         row.reward=points and "+"..digits(points).." RP" or "—"
     end
     return {
@@ -1431,7 +1463,8 @@ function G.diagnostics()
         out[#out+1]="Unavailable game events"
         for _,name in ipairs(P.unavailable) do out[#out+1]=name end
     end
-    copyReport("PvP Arsenal 0.3.136  •  Performance per minute, newest first",out)
+    local version=read(C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata,addon,"Version")
+    copyReport("PvP Arsenal "..(version or "?").."  •  Performance per minute, newest first",out)
 end
 SLASH_FOREVERPVPCONTROL1="/pvpa"
 SlashCmdList.FOREVERPVPCONTROL=function(input)
@@ -1452,6 +1485,10 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     if cmd=="tutorial" then return P.tutorial.start() end
     if cmd=="" then toggle()
     elseif cmd=="live" then return dismissSummary()
+    elseif cmd=="undorepair" then
+        local count=A.undoRepair(P.db)
+        print("PvP Arsenal • Restored "..count.." matches across all characters.")
+        if P.window:IsShown() then P.refresh() end
     elseif cmd=="session" then P.startSession()
     elseif cmd=="hud" then P.cfg.hidden=not P.cfg.hidden
     elseif cmd=="minimap" then P.resetMinimap()
@@ -1471,6 +1508,6 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     elseif cmd=="settings" then show("settings")
     elseif cmd=="export" then export()
     elseif cmd=="gear" then show("gear")
-    else print(SLASH_FOREVERPVPCONTROL1.."  •  tutorial, hud, minimap, settings, debug, blocked, testalert, threats, edit, live, session, gear, export") end
+    else print(SLASH_FOREVERPVPCONTROL1.."  •  tutorial, hud, minimap, settings, debug, blocked, testalert, threats, edit, live, session, gear, export, undorepair") end
     P.render()
 end
