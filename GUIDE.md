@@ -326,7 +326,7 @@ In the debug report, summaries counts historical summary builds and pages counts
 
 Click the crossed swords in the battleground HUD or **Roster** on **Now** to compare Alliance on the left with Horde on the right. Player counts sit beside or below the faction names. The chevrons and faction-colored numbers in the center show average PvP rank. Hover over either the icon or the number to see how many players contributed to that average. A dash means information is unavailable.
 
-The center bars use the same scale for both teams. A blue or red outline marks the higher count for each class. Ties and rows with an unknown count have no outline. Select a class to filter both rosters. Select it again or click **All classes** to clear the filter. Counts and average ranks always describe the full teams.
+The center bars use the same scale for both teams. A blue dot to the left of a class name means Alliance has more players of that class. A red dot to the right means Horde has more. Ties and rows with an unknown count have no dot. Select a class to filter both rosters. Select it again or click **All classes** to clear the filter. Counts and average ranks always describe the full teams.
 
 The banner shows the current battleground. Ranks line up beside the center bars, with class-colored names on the outer edges. Your row is highlighted. Each side fits 15 rows per page, including headings. Browse each team independently with the arrows below the list.
 

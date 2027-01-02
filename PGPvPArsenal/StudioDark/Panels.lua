@@ -52,25 +52,24 @@ function U.teamClasses(c,v,x,y,w,step)
             c:rect(x,top,w,step-1,"active",-5)
             c:rect(x,top,3,step-1,"accent",-3)
         elseif i>1 then rule(c,x,top,w) end
-        local function bar(n,other,left,tint)
+        local function bar(n,left,tint)
             local countX=left and x+2 or x+w-34
-            -- A dash is an unknown count, not a zero. Keep the outline
-            -- above the selected row and clear of the longest bar.
-            if type(n)=="number" and type(other)=="number" and n>other then
-                local badgeY=top+floor((step-26)/2)
-                c:art("Tile",countX+2,badgeY,28,26,tint,-3,.36)
-                c:card(countX+3,badgeY+1,26,24,"bg",-2)
-                c:art("Tile",countX+3,badgeY+1,26,24,tint,-1,.07)
-            end
             mid(c,countX,top,32,step,n,size+1,n==0 and "dim" or tint)
             local length=floor(span*(tonumber(n) or 0)/v.peak+.5)
             if length>0 then
                 c:rect(left and center-54-length or center+54,top+floor((step-6)/2),length,6,tint,-3)
             end
         end
-        bar(k.left,k.right,true,"blue")
-        bar(k.right,k.left,false,"red")
-        fit(c,center-52,top,104,step,k.label,size,k.color,"CENTER")
+        bar(k.left,true,"blue")
+        bar(k.right,false,"red")
+        -- Keep names centered and reserve space for a dot on either side.
+        local label=fit(c,center-37,top,74,step,k.label,size,k.color,"CENTER")
+        if type(k.left)=="number" and type(k.right)=="number" and k.left~=k.right then
+            local left=k.left>k.right
+            local offset=math.ceil(label:GetStringWidth()/2)+5
+            local dotX=left and center-offset-7 or center+offset
+            c:art("Disc",dotX,top+floor((step-7)/2),7,7,left and "blue" or "red",-3,.72)
+        end
         local tip=k.selected and not v.compact and "Clear class filter" or "Show "..k.label.." players"
         c:hit(x,top,w,step,k.choose,tip)
     end

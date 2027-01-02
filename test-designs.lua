@@ -1217,14 +1217,18 @@ local function checkClassLeads()
         c:begin()
         P.studio.ui.teamClasses(c,v,0,0,w,step)
         c:finish()
-        local outlines={}
+        local dots={}
         for _,t in ipairs(c.pools.tex) do
-            if t.visible and t.width==28 and t.height==26 then outlines[#outlines+1]=t end
+            if t.visible and t.texturePath:match("Disc%.tga$") then dots[#dots+1]=t end
         end
-        assert(#outlines==2)
-        local left,right=unpack(outlines)
-        assert(left.x==4 and -left.y<step and left.tint==P.UI.palette.blue:lower())
-        assert(right.x==w-32 and -right.y>=step and -right.y<2*step and right.tint==P.UI.palette.red:lower())
+        assert(#dots==2)
+        local left,right=unpack(dots)
+        local center=w/2
+        local mage,priest=c.pools.text[3],c.pools.text[6]
+        assert(left.x>center-54 and left.x+left.width<center-mage:GetStringWidth()/2)
+        assert(right.x>center+priest:GetStringWidth()/2 and right.x+right.width<center+54)
+        assert(-left.y<step and left.tint==P.UI.palette.blue:lower())
+        assert(-right.y>=step and -right.y<2*step and right.tint==P.UI.palette.red:lower())
     end
 end
 local function checkTeamBanner(mapIndex)
