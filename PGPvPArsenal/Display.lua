@@ -234,13 +234,13 @@ local function rankProgress(c,x,y,width,r)
     local remaining=math.max(0,r.threshold-r.step)
     return digits(remaining).." rank points remaining",remaining
 end
-local function rankHeader(c,d)
+local function rankHeader(c,d,right)
     c:hudLabel(style.titleX,0,78,style.header,"Rank "..val(P.rank),style.title,"text","LEFT",nil,true)
     local first=108
-    local tip=rankProgress(c,first,7,c.panelWidth-first-style.inset,P)
+    local tip=rankProgress(c,first,7,right-first,P)
     local amount,left=weekly(P)
     if amount then tip=tip.."|n"..T.field("Weekly RP",amount,"rp").."|n"..digits(left).." remaining" end
-    c:hit(10,3,c.panelWidth-10-style.inset,24,nil,tip)
+    c:hit(10,3,right-10,24,nil,tip)
     c:art("Strip",0,30,c.panelWidth,28,"card",-5,.48)
     c:icon("Honor",style.inset,36,style.icon,statColors.honorGained)
     c:hudLabel(style.titleX,33,62,22,digits(d.honor),style.value,statColors.honorGained,"LEFT",nil,true)
@@ -568,7 +568,7 @@ function I.battleStats(m)
     end
     return stats,honor,rp,elapsed
 end
-local hud
+local hud,toggle
 function P.drawHUD(c,m,mode,cfg)
     local d=P.d or {}
     local duel=not c.readOnly and (P.duel or P.encounter)
@@ -618,10 +618,11 @@ function P.drawHUD(c,m,mode,cfg)
         c:art("Strip",0,0,c.panelWidth,headerHeight,"bg",-6,sky and .64 or .44)
     end
     c:icon(UI.panelIcons[1],style.inset,(style.header-style.icon)/2,style.icon,"mint")
-    local viewX=c.panelWidth-(live and 62 or 33)
-    if idle then rankHeader(c,d)
+    local actionX=c.panelWidth-33
+    local viewX=actionX-29
+    local titleEnd=(m and viewX or actionX)-style.inset
+    if idle then rankHeader(c,d,titleEnd)
     else
-        local titleEnd=m and viewX-style.inset or c.panelWidth-style.inset
         c:hudLabel(style.titleX,0,titleEnd-style.titleX,style.header,title,style.title,"text","LEFT",nil,true)
     end
     if not m then
@@ -637,7 +638,8 @@ function P.drawHUD(c,m,mode,cfg)
     end
     local tip=live and ("Show "..L.views[L.nextView(mode)]) or "Expand or collapse"
     if m then tool(viewX,(small or scoreOnly) and "Plus" or "Minus",switch,tip,"view") end
-    if live then tool(c.panelWidth-33,"Battle",openTeams,"Team composition","teams") end
+    if live then tool(actionX,"Battle",openTeams,"Team composition","teams")
+    else tool(actionX,"Overview",toggle,"Open dashboard") end
     local y=headerHeight+6
     local function row(a,b,color,icon)
         local x,split=style.inset,math.floor(c.panelWidth/2)+18
@@ -1295,7 +1297,7 @@ function P.place()
     L.place(P.hud,1,P.cfg)
     L.place(P.announcementPanel,2,P.cfg)
 end
-local function toggle()
+toggle=function()
     if P.window:IsShown() then P.window:Hide()
     else show() end
 end

@@ -859,7 +859,16 @@ do
     assert(shown("225 / 1,650"))
     local amount,pct=buttons["225 / 1,650"],buttons["13.6%"]
     assert(amount.height==16 and pct.height==16 and amount.y==-7 and pct.y==amount.y)
-    assert(amount.x+amount.width==pct.x and pct.x+pct.width==P.hud.ui.panelWidth-P.UI.hud.inset-8)
+    local dashboard
+    for _,hit in ipairs(P.hud.ui.pools.hits) do
+        if hit.visible and hit.tip=="Open dashboard" then dashboard=hit end
+    end
+    assert(dashboard and dashboard.x==P.hud.ui.panelWidth-33)
+    assert(amount.x+amount.width==pct.x and pct.x+pct.width==dashboard.x-P.UI.hud.inset-8)
+    dashboard.action()
+    assert(P.window:IsShown())
+    dashboard.action()
+    assert(not P.window:IsShown())
     local rank,step,threshold=P.rank,P.step,P.threshold
     P.rank,P.step,P.threshold=14,nil,nil
     P.render()

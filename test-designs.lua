@@ -2254,17 +2254,18 @@ local function checkStudioUI()
     P.summary=s.matches[1]
     P.view=3
     P.render()
-    local toggleFound=false
+    local expand,dashboard
     for _,hit in ipairs(P.hud.ui.pools.hits) do
         if hit.visible then
-            assert(hit.tip~="Open journal")
-            if hit.tip=="Expand or collapse" then
-                assert(hit.x==P.hud.ui.panelWidth-33)
-                toggleFound=true
-            end
+            if hit.tip=="Expand or collapse" then expand=hit end
+            if hit.tip=="Open dashboard" then dashboard=hit end
         end
     end
-    assert(toggleFound)
+    assert(expand and dashboard and expand.x+expand.width<dashboard.x)
+    assert(dashboard.x==P.hud.ui.panelWidth-33 and dashboard.action)
+    P.window:Hide()
+    dashboard.action()
+    assert(P.window:IsShown())
     checkHUD(P.summary,3)
     checkResultHUD()
     P.summary=nil

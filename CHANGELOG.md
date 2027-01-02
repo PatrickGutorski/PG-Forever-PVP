@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Restored the HUD grid button outside battlegrounds and on match results. Its tooltip now reads **Open dashboard**.
+
 ## 0.3.133
 
 - The Rewards rank filter now shows WoW’s own PvP badges for ranks 1–14. Select one rank to see its badge on the closed filter. All ranks and multiple selections keep the trophy.
