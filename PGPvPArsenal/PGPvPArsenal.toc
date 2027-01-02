@@ -2,7 +2,7 @@
 ## Title: PvP Arsenal
 ## X-Project-Name: PvP Arsenal
 ## Notes: Adaptive battleground HUD, session analytics and gear catalog
-## Version: 0.3.141
+## Version: 0.3.142
 ## SavedVariables: ForeverPvPDB
 Engine.lua
 BlockedActions.lua

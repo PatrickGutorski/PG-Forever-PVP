@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.142
+
+- Before the gates open, a movable row of gray-red icons shows only buffs confirmed missing on your character. Click a spell you know to buff yourself. Group spells take priority when available. Use the chat bubble to request missing buffs.
+- Reminders default to on for priests, druids, mages and paladins. Change this in **Settings → Battle Alerts**. Use `/pvpa buffpreview` outside combat to try the layout, even during an active match. Use `/pvpa buffs` to check what WoW let the addon read.
+- Fixed cases where the HUD counted up before the gates opened or skipped countdown and battle-start alerts. The live buff reminder closes when the match starts and stays hidden if you join a battle in progress.
+- All eight settings menus now highlight main switches, indent related options and explain how to re-enable grayed-out controls.
+- Team comparisons use a class-colored dot beside the class name to mark the side with more players of that class.
+- Hover over gear, components and marks for WoW tooltips. The sidebar now shows totals for Wishlist and Bookmarks and removes the Library counter.
+- Warsong Gulch and Alterac Valley score messages now end with `(Addon: PvP Arsenal)`.
+
 ## 0.3.141
 
 - The HUD and Settings now apply the last selected view together when combat ends. Reputation and Warsong Gulch score changes keep the objective rows aligned with their buttons.
