@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.136
 
 - Edit HUD now lets you choose a battleground and preview state directly from dropdowns.
 

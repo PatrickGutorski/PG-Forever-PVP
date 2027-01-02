@@ -1,4 +1,4 @@
-# PvP Arsenal 0.3.135
+# PvP Arsenal 0.3.136
 
 For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in game.
 
