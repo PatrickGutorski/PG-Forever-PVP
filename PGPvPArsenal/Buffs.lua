@@ -34,14 +34,16 @@ local ranks={
     Light={25890,19979,19978,19977},Salvation={25895,1038},
 }
 local function spellKeys()
-    local keys={}
+    local keys,forms={},{}
     for key,ids in pairs(ranks) do
         for _,id in ipairs(ids) do keys[id]=key end
     end
     local function add(key,id,name)
         keys[id],keys[name]=key,key
         local localized=read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id)
-        if localized and localized~="" then keys[localized]=key end
+        if localized and localized~="" then name=localized; keys[name]=key end
+        forms[key]=forms[key] or {}
+        table.insert(forms[key],name)
     end
     for _,s in ipairs(spells) do
         add(s[1],s[2],s[3])
@@ -51,7 +53,7 @@ local function spellKeys()
         add(s[1],s[2],"Blessing of "..s[1])
         add(s[1],s[3],"Greater Blessing of "..s[1])
     end
-    return keys
+    return keys,forms
 end
 
 local function secret(value)
@@ -72,12 +74,12 @@ local function scan(unit,keys,buffs)
         if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
             local aura=C_UnitAuras.GetAuraDataByIndex(unit,i,"HELPFUL")
             if secret(aura) then return false end
-            if not aura then return complete end
+            if not aura then return complete,i==1 end
             name,id,source=aura.name,aura.spellId,aura.sourceUnit
         elseif UnitBuff then
             local spell,_,_,_,_,_,owner,_,_,spellId=UnitBuff(unit,i)
             name,source,id=spell,owner,spellId
-            if not secret(name) and not name then return complete end
+            if not secret(name) and not name then return complete,i==1 end
         else return end
         if secret(name) then name=nil end
         if secret(id) then id=nil end
@@ -87,27 +89,86 @@ local function scan(unit,keys,buffs)
     end
 end
 
--- Only query ranks the client makes available. An error, a restricted
--- rank, or an inaccessible result is unknown, never proof of absence.
-local function lookup(unit,key,allowed)
-    local query=C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID
-    if not query then return end
-    local complete=true
-    for _,id in ipairs(ranks[key]) do
-        if allowed[id]==nil then
-            local restricted=C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
-            allowed[id]=not restricted or read(restricted,id)==false
+-- An unavailable query can return nil just like an absent buff. Check access
+-- before accepting a negative answer. Cache permissions only for this scan.
+local function readable(id,restricted)
+    if C_Secrets and C_Secrets.ShouldSpellAuraBeSecret then
+        return read(C_Secrets.ShouldSpellAuraBeSecret,id)==false
+    end
+    if C_Secrets and C_Secrets.GetSpellAuraSecrecy then
+        local level=read(C_Secrets.GetSpellAuraSecrecy,id)
+        local levels=Enum and Enum.SecrecyLevel
+        return level==(levels and levels.NeverSecret or 0)
+            or (not restricted and level==(levels and levels.ContextuallySecret or 2))
+    end
+    return not restricted
+end
+
+local function queryAura(query,...)
+    local ok,aura=pcall(query,...)
+    if not ok or secret(aura) then return end
+    if not aura then return false end
+    if type(aura)~="table" or (canaccesstable and not canaccesstable(aura)) then return end
+    return caster(aura.sourceUnit)
+end
+
+local function scanner(stats)
+    local keys,forms=spellKeys()
+    local allowed,all={},{}
+    local byName=C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
+    local byID=C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID
+    local playerID=C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+    local restricted=C_Secrets and C_Secrets.ShouldAurasBeSecret
+        and read(C_Secrets.ShouldAurasBeSecret)~=false
+    stats.restricted=not not restricted
+    local function lookup(unit,key,complete,empty)
+        if all[key]==nil then
+            all[key]=true
+            for _,id in ipairs(ranks[key]) do
+                allowed[id]=readable(id,restricted)
+                if not allowed[id] then all[key]=false end
+            end
         end
-        if not allowed[id] then
-            complete=false
-        else
-            local ok,aura=pcall(query,unit,id)
-            if not ok or secret(aura) or (aura and canaccesstable and not canaccesstable(aura)) then
-                complete=false
-            elseif aura then return caster(aura.sourceUnit) end
+        -- Each localized name covers all ranks of one form. Check both the
+        -- single and group spell, including auras applied by another caster.
+        local useIDs=byID or (unit=="player" and playerID)
+        if byName and all[key] then
+            local checked=true
+            for _,name in ipairs(forms[key]) do
+                local found=queryAura(byName,unit,name,"HELPFUL")
+                if found then stats.names=stats.names+1; return found end
+                if found==nil then checked=false end
+            end
+            if checked and (not useIDs or (complete and not empty)) then return false end
+        elseif complete and all[key] and (not useIDs or not empty) then
+            return false
+        end
+        local checked=all[key]
+        for _,id in ipairs(ranks[key]) do
+            if allowed[id] then
+                local found
+                if unit=="player" and playerID then found=queryAura(playerID,id) end
+                if found==nil and byID then found=queryAura(byID,unit,id) end
+                if found then stats.ids=stats.ids+1; return found end
+                if found==nil then checked=false end
+            end
+        end
+        if checked then return false end
+    end
+    return function(member)
+        local unit=member.unit
+        if read(UnitIsUnit,unit,"player") then unit="player" end
+        local buffs={}
+        member.buffs=buffs
+        local ok,complete,empty
+        if not restricted then ok,complete,empty=pcall(scan,unit,keys,buffs) end
+        if not ok or not complete then stats.partial=stats.partial+1 end
+        return function(key)
+            if buffs[key] then return buffs[key] end
+            buffs[key]=lookup(unit,key,ok and complete,empty)
+            return buffs[key]
         end
     end
-    if complete then return false end
 end
 
 local reminderPrefix="Please buff: "
@@ -154,7 +215,7 @@ local function supplementProviders(m,classes,unavailable,knownSize)
     end
 end
 
-local function roster(m)
+local function roster(m,stats)
     -- The home party may still be selected while the instance roster loads.
     local category=LE_PARTY_CATEGORY_INSTANCE or (Enum and Enum.PartyCategory and Enum.PartyCategory.Instance)
     local instanceRaid=category and read(IsInRaid,category)
@@ -165,12 +226,11 @@ local function roster(m)
     if ((not raid or loading) and read(UnitExists,"raid1")) or (loading and
         (read(UnitClass,"raid1") or (GetRaidRosterInfo and read(raidInfo,1)))) then
         raid,count=true,40
-    elseif loading then
-        return nil,"Waiting for battleground group"
+        loading=false
     end
     local members,classes,unavailable={},{},{}
     local incomplete=false
-    for i=raid and 1 or 0,math.min(count,raid and 40 or 4) do
+    for i=raid and 1 or 0,loading and -1 or math.min(count,raid and 40 or 4) do
         local unit=i==0 and "player" or (raid and "raid" or "party")..i
         local _,class=read(UnitClass,unit)
         local online,dead=read(UnitIsConnected,unit),read(UnitIsDeadOrGhost,unit)
@@ -180,6 +240,7 @@ local function roster(m)
             if online==nil then online=connected end
             if dead==nil then dead=ghost end
         end
+        if class or read(UnitExists,unit) then stats.roster=stats.roster+1 end
         -- Provider discovery must not depend on whether we can inspect their buffs.
         if not class or online==nil then
             incomplete=true
@@ -192,21 +253,33 @@ local function roster(m)
             members[#members+1]={unit=unit,class=class}
         end
     end
-    if not next(members) then return nil,"Waiting for visible teammates" end
-    supplementProviders(m,classes,unavailable,incomplete and 0 or (raid and count or count+1))
+    stats.visible=#members
+    supplementProviders(m,classes,unavailable,(loading or incomplete) and 0 or (raid and count or count+1))
+    if #members==0 then
+        -- Class information can arrive before any raid unit becomes visible.
+        -- Offer a manual check, without inventing recipients or missing counts.
+        local class=select(2,read(UnitClass,"player")) or P.d.classToken
+        if class and not classes[class] then classes[class]=1 end
+        return members,classes,loading and "Waiting for battleground group" or "Waiting for visible teammates"
+    end
     return members,classes
 end
 
-local function report(m)
-    local members,classes=roster(m)
-    if not members then return nil,classes end
+local function report(m,stats)
+    local members,classes,waiting=roster(m,stats)
     local required=math.min(2,classes.PALADIN or 0)
     if not (classes.PRIEST or classes.DRUID or classes.MAGE or required>0) then
-        return nil,"No buff providers found"
+        return nil,waiting or "No buff providers found"
     end
-    local keys,allowed=spellKeys(),{}
+    local inspect=scanner(stats)
     -- Keep roster order stable so the named recipient stays put between ticks.
     local missing={{},{},{},{}}
+    if waiting then
+        for i,s in ipairs(spells) do
+            if classes[s[6]] then missing[i].unknown=true end
+        end
+        if required>0 then missing[4].unknown=true end
+    end
     local function record(index,member,unknown)
         local list=missing[index]
         if unknown then
@@ -216,16 +289,8 @@ local function report(m)
         end
     end
     for _,member in ipairs(members) do
-        local unit,class=member.unit,member.class
-        local b={}
-        member.buffs=b
-        local ok,complete=pcall(scan,unit,keys,b)
-        local function has(key)
-            if b[key] then return b[key] end
-            if ok and complete then return false end
-            b[key]=lookup(unit,key,allowed)
-            return b[key]
-        end
+        local class=member.class
+        local has=inspect(member)
         for i,s in ipairs(spells) do
             local eligible=i~=3 or (class~="WARRIOR" and class~="ROGUE")
             if classes[s[6]] and eligible then
@@ -252,7 +317,7 @@ local function report(m)
         local prompt=checkPrefix..table.concat(checks,", ")
         text=text and (text..". "..prompt) or prompt
     end
-    if text then return text,nil,missing end
+    if text then return text,waiting,missing end
     return nil,"No buffs missing"
 end
 
@@ -276,9 +341,25 @@ function P.buffReport(m,refresh)
     if seconds>0 and (not m.startsAt or m.startsAt-now>seconds) then return end
     if not P.buffPreparation(m) then return end
     if refresh or scanned~=m or scannedAt~=now then
-        scanned,scannedAt,summary,status,missing=m,now,report(m)
+        local stats={at=now,roster=0,visible=0,partial=0,names=0,ids=0}
+        scanned,scannedAt,summary,status,missing=m,now,report(m,stats)
+        stats.result=summary or status
+        stats.waiting=status and summary and status or nil
+        P.d.lastBuffScan=stats
     end
     return summary,status,missing
+end
+
+function P.buffDiagnostics()
+    local s=P.d.lastBuffScan
+    if not s then return {"No pre-battle buff scan recorded for this character."} end
+    local mode=s.restricted and "WoW restricts aura lists" or "Aura list scan"
+    return {
+        date("%Y-%m-%d %H:%M:%S",s.at).."  "..mode,
+        ("Roster %d, visible %d, incomplete lists %d"):format(s.roster,s.visible,s.partial),
+        ("Buffs found by name %d, by spell ID %d"):format(s.names,s.ids),
+        s.result,s.waiting,
+    }
 end
 
 local function spellName(id,fallback)

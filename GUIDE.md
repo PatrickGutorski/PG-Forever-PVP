@@ -154,7 +154,7 @@ Priests can cast **Prayer of Fortitude**, druids **Gift of the Wild** and mages 
 
 **Buff reminder time** defaults to **On entry**. The dialog opens as soon as the addon detects that you’re waiting for the gates, even before a countdown arrives. Left-click or right-click the setting to cycle through **On entry** and timed options from 5 to 30 seconds in 5-second steps. Timed reminders require a countdown and appear immediately if you join during the selected window. The dialog closes when the countdown ends. It stays hidden in combat and when you join a battle already in progress.
 
-The dialog checks again each second while the group loads. **No buffs missing** means the players checked have the expected buffs. If WoW hides some buff data, **Buff check** lists unverified buffs separately from confirmed missing counts. **Post reminder** gives counts for confirmed gaps and asks the group to check any other unverified buffs without quoting a count. **Cast on self** targets your character for a manual cast, including the group version when available.
+The dialog checks again each second while the group loads. **No buffs missing** means the players checked have the expected buffs. If the roster is still loading or WoW hides buff details, **Buff check** lists the buffs you can check manually. The addon tries readable spell names and rank IDs when the aura list is incomplete. **Post reminder** gives counts for confirmed gaps and asks the group to check any other unverified buffs without quoting a count. **Cast on self** targets your character for a manual cast, including the group version when available.
 
 The dialog checks what the whole team can provide, including classes outside your view. While the group roster loads, it can also use the friendly side of the current battleground scoreboard to identify providers. Only visible, connected, living players with readable buff data count as missing or become cast targets.
 
@@ -257,6 +257,7 @@ The design draws on [Capping](https://www.curseforge.com/wow/addons/capping-bg-t
 | /pvpa threats | Show nameplate and row counts, then a breakdown of skipped units. No ID includes players shown as temporary rows. |
 | /pvpa testalert | Preview a local battle alert without sending chat |
 | /pvpa debug | Open Settings → Tools for diagnostics |
+| /pvpa buffs | View the last pre-battle buff scan for this character, including visibility, aura restrictions and the reminder. No player names are stored in this report. |
 | /pvpa blocked | Copy the latest blocked and forbidden action reports |
 
 In **Library**, choose a battleground and select a match to see its roster. Use the header arrows to select Session, Today, 7 days, 30 days or All time. Today uses the client clock. After a fresh login, **Session** stays empty until you enter a battleground or start a session manually. Reloading the UI preserves the current session.

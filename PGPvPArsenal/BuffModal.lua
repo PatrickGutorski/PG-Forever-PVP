@@ -136,7 +136,7 @@ local function drawRow(c,row,y)
     if row.blessings then count=row.count==1 and "1 needs a blessing" or row.count.." need a blessing" end
     if row.group then count="Group buff • "..row.count.." missing" end
     if row.unknown then
-        if row.count==0 then count=row.group and "Group buff • unverified" or "Coverage unknown"
+        if row.count==0 then count=row.group and "Group buff • manual check" or "Check manually"
         else count=row.count.." missing • "..row.unknown.." unknown" end
     end
     U.fit(c,72,y+27,188,20,count,13,row.unknown and "gold" or row.group and "mint" or "dim")
@@ -187,7 +187,8 @@ local function draw(text,status,missing)
     U.fit(c,300,12,116,34,clock,14,preview and "violet" or "gold","RIGHT")
     U.icon(c,width-41,13,"Close",close,preview and "Close preview" or "Dismiss for this battle")
     if unknown then
-        local hint=confirmed and "Some buffs are hidden. Only confirmed counts are shown."
+        local hint=status and "Roster loading. Check these buffs while we retry."
+            or confirmed and "Some buffs are hidden. Only confirmed counts are shown."
             or "WoW hides buff details. Post a general reminder to the group."
         U.fit(c,16,62,width-32,26,hint,13,"sub")
     end

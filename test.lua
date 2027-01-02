@@ -1394,6 +1394,47 @@ do
     buffs.party2={"Gift of the Wild"}
     check("Mark (1), Intellect (1)")
     do
+        local api,secrets,spell=C_UnitAuras,C_Secrets,C_Spell
+        local listed,queried=false,false
+        C_Spell={GetSpellName=function(id) if id==21850 or id==21849 then return "Don du fauve" end end}
+        C_Secrets={ShouldAurasBeSecret=const(true),ShouldSpellAuraBeSecret=const(false)}
+        C_UnitAuras={
+            GetAuraDataByIndex=function() listed=true end,
+            GetAuraDataBySpellName=function(unit,name,filter)
+                assert(filter=="HELPFUL")
+                if name=="Don du fauve" or (name=="Arcane Brilliance" and unit=="player") then
+                    return {sourceUnit="party1"}
+                end
+            end,
+        }
+        check("Intellect (1)")
+        assert(not listed and P.d.lastBuffScan.names==4)
+        -- Name lookups may come back empty even when an exact rank is available.
+        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
+            if unit=="party1" and id==10156 then return {spellId=id} end
+        end
+        check(nil)
+        assert(P.d.lastBuffScan.ids==1)
+        C_Secrets.ShouldSpellAuraBeSecret=nil
+        C_Secrets.GetSpellAuraSecrecy=function(id) return id==10156 and 0 or 2 end
+        C_UnitAuras.GetAuraDataBySpellName=function() queried=true end
+        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
+            if id~=10156 then queried=true end
+            if unit=="party1" then return {spellId=id} end
+        end
+        local prompt,_,missing=P.buffReport({waiting=true,startsAt=now+10})
+        assert(prompt=="Please check buffs: Mark, Intellect" and not queried and not listed)
+        assert(missing[2].unknown==3 and missing[3].unknown==1)
+        cmd("buffs")
+        assert(P.copy.edit.text:find("WoW restricts aura lists") and P.copy.edit.text:find("visible 3"))
+        assert(P.copy.edit.text:find("by spell ID 1") and not P.copy.edit.text:find("party1"))
+        P.copy:Hide()
+        -- An empty list cannot prove that a restricted buff is missing.
+        C_Secrets={ShouldAurasBeSecret=const(false),ShouldSpellAuraBeSecret=const(true)}
+        assert(P.buffReport({waiting=true,startsAt=now+10})==prompt and listed and not queried)
+        C_UnitAuras,C_Secrets,C_Spell=api,secrets,spell
+    end
+    do
         -- Unknown-only rows should survive alongside confirmed requests in chat.
         local exists=UnitExists
         UnitExists=function(unit) return unit=="party1" end
@@ -3003,6 +3044,18 @@ do
     end
     assert(label("Waiting for gates"))
     assert(b:IsShown() and b.enabled==false and label("Waiting for battleground group"))
+    do
+        local oldMatch,oldRows=P.teamMatch,P.teamRows
+        local side=game.faction or game.team or P.team
+        P.teamMatch,P.teamRows=game,{{side=side,class="MAGE"},{side=1-side,class="DRUID"}}
+        P.buffReport(game,true)
+        P.render()
+        assert(label("Arcane Intellect") and label("Check manually") and not cast:IsShown())
+        assert(b.macrotext1=="/i Please check buffs: Intellect" and #messages==0)
+        P.teamMatch,P.teamRows=oldMatch,oldRows
+        P.buffReport(game,true)
+        P.render()
+    end
     -- Simulate a conflicting activity flag while the native gate timer
     -- and HUD both show a confirmed countdown.
     C_PvP.HasMatchStarted=const(true)

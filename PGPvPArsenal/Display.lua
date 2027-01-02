@@ -1480,11 +1480,12 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
         if not text or not O.report(m,text,nil,nil,"test") then
             print("PvP Arsenal • No test alert is available for this map.")
         end
+    elseif cmd=="buffs" then copyReport("Last battleground buff scan",P.buffDiagnostics())
     elseif cmd=="blocked" then copyReport("Blocked actions  •  Newest first",P.actions.report())
     elseif cmd=="debug" then show("settings",8)
     elseif cmd=="settings" then show("settings")
     elseif cmd=="export" then export()
     elseif cmd=="gear" then show("gear")
-    else print(SLASH_FOREVERPVPCONTROL1.."  •  tutorial, hud, minimap, settings, debug, blocked, testalert, threats, edit, live, session, gear, export, undorepair") end
+    else print(SLASH_FOREVERPVPCONTROL1.."  •  tutorial, hud, minimap, settings, debug, buffs, blocked, testalert, threats, edit, live, session, gear, export, undorepair") end
     P.render()
 end
