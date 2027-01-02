@@ -60,6 +60,23 @@ function O.pointIndex(scene,text,id)
     if scene=="Isles" and islandPins[id] then return islandPins[id] end
     return text and identify(scene,text:lower())
 end
+-- Location follows the base, even while a flag is being carried elsewhere.
+local flagRooms={
+    ["silverwing hold"]=1,["silverwing flag room"]=1,["silberschwingenfeste"]=1,
+    ["warsong lumber mill"]=2,["warsong flag room"]=2,["sägewerk des kriegshymnenklans"]=2,
+}
+function O.zoneIndex(scene,zone)
+    if type(zone)~="string" or zone=="" then return end
+    local s=zone:lower():gsub("^the ","")
+    if scene=="Pines" then return flagRooms[s] end
+    if scene=="Isles" and (s=="center flag" or s=="darkspear flag") then return 5 end
+    -- The short German Farm alias "Hof" is also the end of "Friedhof".
+    if scene=="Basin" and s:find("friedhof",1,true) then return end
+    return identify(scene,s)
+end
+local function here(m,index)
+    return m==P.iconMatch and m==P.d.live and not m.ended and P.currentObjective==index
+end
 local function valleyHome(i)
     if i==12 then return nil end -- Snowfall starts neutral.
     return (i<=4 or i>=9 and i<12) and A or H
@@ -1764,6 +1781,7 @@ end
 local function nodeRow(c,m,n,y,icon,flagHome,centerFlag,index)
     local rowLeft,width=panelInset,c.panelWidth-2*panelInset
     c:hudRow(rowLeft,y,width,index)
+    if here(m,index) then c:objectiveHighlight(rowLeft,y,width,style.row) end
     local side=n.side or n.state
     local tint=colors[side] or "sub"
     local owner=ownerColor(n)
@@ -1816,6 +1834,7 @@ end
 -- Keep call targets stationary when a timer appears.
 local function avRow(c,m,index,rowLeft,y,w,stripe)
     c:hudRow(rowLeft,y,w,stripe)
+    if here(m,index) then c:objectiveHighlight(rowLeft,y,w,style.row) end
     local x=rowLeft+rowInset
     local n=m.nodes[index]
     local destroyed=n.state=="Destroyed"
@@ -2159,7 +2178,7 @@ function O.describe(c,m,h)
             elseif type(icon)=="string" and node.side==factionSides(m) then icon="CapturedFlag" end
         end
         h.nodes[i]={name=node.name,short=shortNames[node.name] or avNames[scene=="Frost" and i or 0] or node.name,
-            icon=icon,color=color,status=status,pct=pct,timer=not not timer,
+            icon=icon,color=color,status=status,pct=pct,timer=not not timer,here=here(m,i),
             state=state,faction=faction,attacker=state=="Contested" and node.side or nil,
             homeFaction=scene=="Frost" and valleyHome(i) or nil,
             bind=function(x,y,w,height)

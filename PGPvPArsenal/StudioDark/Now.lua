@@ -181,6 +181,7 @@ local function teamSummary(c,ctx)
 end
 
 local function flag(c,n,x,score,opponent)
+    if n.here then c:objectiveHighlight(x+12,570,309,40) end
     local status,tint=n.status,n.color
     if n.state=="Carried" then status="Taken by "..opponent.label
     elseif n.state=="Dropped" and n.timer then status,tint="Dropped   "..status,"gold" end
@@ -192,6 +193,7 @@ local function flag(c,n,x,score,opponent)
 end
 
 local function objective(c,n,x,y,w,h)
+    if n.here then c:objectiveHighlight(x-10,y+1,w+20,h-2) end
     local tint=n.color=="white" and "sub" or n.color
     local status=n.status
     if n.state==n.faction then status="Held"

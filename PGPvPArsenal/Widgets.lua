@@ -429,6 +429,10 @@ function UI:hudRow(x,y,w,index,selected)
     local tint=selected and "active" or index%2==1 and "card" or "nav"
     self:rect(x,y,w,style.row,tint,-5)
 end
+function UI:objectiveHighlight(x,y,w,h)
+    self:rect(x,y,w,h,"primary",-4,.21)
+    self:rect(x,y+3,3,h-6,"accent",-3)
+end
 -- Center the icon and the measured text together over the value's cell.
 function UI:compactStatTitle(x,y,w,key,title,tint,size,h)
     size=size or 11

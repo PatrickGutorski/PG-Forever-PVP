@@ -2623,6 +2623,88 @@ do
 end
 P.cfg.mapViews=nil
 P.cfg.bgView=saved
+-- Moving between objectives changes only the live row decoration.
+do
+    local oldZone,oldMini,oldMap,oldPoi=GetSubZoneText,GetMinimapZoneText,C_Map,C_AreaPoiInfo
+    local zone,mini,player,pins
+    GetSubZoneText=function() return zone end
+    GetMinimapZoneText=function() return mini end
+    C_Map={GetBestMapForUnit=const(123),GetPlayerMapPosition=function() return player end,
+        GetMapWorldSize=function() return 1000,600 end}
+    C_AreaPoiInfo={GetAreaPOIForMap=function() return pins and {1,2} end,
+        GetAreaPOIInfo=function(_,id) return pins[id] end}
+    local function locate(index)
+        event((pins or P.iconMatch~=P.d.live) and "AREA_POIS_UPDATED" or "MINIMAP_ZONE_CHANGED")
+        local h={mode="Objectives"}
+        O.describe(nil,P.d.live,h)
+        for i,node in ipairs(h.nodes) do assert(node.here==(index==i),node.name) end
+        local stripe
+        for _,t in ipairs(P.hud.ui.pools.tex) do
+            if t.visible and t.width==3 and t.height==P.UI.hud.row-6 and t.drawOrder==-3 then
+                assert(not stripe and t.tint=="acb4ff")
+                stripe=t
+            end
+        end
+        assert((stripe~=nil)==(index~=nil))
+        return stripe
+    end
+    locate(nil)
+    zone="The Lumber Mill"
+    local y=buttons["Lumber Mill"].y
+    assert(locate(3).y==y-3 and buttons["Lumber Mill"].y==y)
+    if not P.window:IsShown() then cmd("") end
+    P.model.go("home")
+    assert(P.model.context.nodes[3].here)
+    zone,mini="","Schmiede"
+    locate(2)
+    assert(P.model.context.nodes[2].here and not P.model.context.nodes[3].here)
+    P.window:Hide()
+    zone,mini="Arathi Basin",nil
+    locate(nil)
+    zone="Friedhof"
+    locate(nil)
+    pins={{name="Farm",position={x=.53,y=.5}},{name="Blacksmith",position={x=.5,y=.52}}}
+    player={GetXY=function() return .5,.5 end}
+    locate(2)
+    zone="Farm"
+    locate(5)
+    zone,player=nil,{x=.5,y=.6}
+    locate(nil)
+    player={x=secret,y=.5}
+    locate(nil)
+    player={x=0,y=0}
+    locate(nil)
+    player={x=.5,y=.5}
+    pins[2].position={GetXY=function() error("Unavailable") end}
+    locate(5)
+    fixture("av")
+    assert(P.currentObjective==5)
+    local model={mode="Objectives"}
+    O.describe(nil,P.d.live,model)
+    for _,node in ipairs(model.nodes) do assert(not node.here) end
+    pins,zone=nil,"East Frostwolf Tower"
+    locate(7)
+    zone="Snowfall Graveyard"
+    locate(12)
+    fixture("di")
+    zone="The Abandoned Tower"
+    locate(2)
+    zone,C_Map.GetMapWorldSize=nil,nil
+    pins={[8774]={position={x=.51,y=.5}}}
+    C_AreaPoiInfo.GetAreaPOIForMap=const({8774})
+    locate(5)
+    pins=nil
+    C_AreaPoiInfo.GetAreaPOIForMap=function() return pins and {1} end
+    fixture("wsg")
+    zone="Silverwing Hold"
+    locate(1)
+    zone="Warsong Lumber Mill"
+    locate(2)
+    zone="Midfield"
+    pins={{name="Alliance flag",position={x=.5,y=.5}}}
+    locate(nil)
+    GetSubZoneText,GetMinimapZoneText,C_Map,C_AreaPoiInfo=oldZone,oldMini,oldMap,oldPoi
+end
 P.d.live=nil
 cmd("live")
 -- Simulated time and chat. No live chat calls.

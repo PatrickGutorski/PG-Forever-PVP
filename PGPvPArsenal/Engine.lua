@@ -425,16 +425,45 @@ local function requestScores(m)
     m.requestOK=fn and pcall(fn) or false
 end
 
+local function zoneObjective(scene)
+    return P.objectives.zoneIndex(scene,read(GetSubZoneText))
+        or P.objectives.zoneIndex(scene,read(GetMinimapZoneText))
+end
+local function coordinates(point)
+    if point.GetXY then return point:GetXY() end
+    return point.x,point.y
+end
+local function mapXY(point)
+    if not point then return end
+    local x,y=read(coordinates,point)
+    if type(x)=="number" and type(y)=="number" and x>0 and x<=1 and y>0 and y<=1 then return x,y end
+end
 local function battlefield(m)
     metrics.scans=metrics.scans+1
     local poi=C_AreaPoiInfo
     local icons={}
-    P.iconMatch,P.mapIcons=m,icons
-    if not poi then return end
     local scene=P.objectives.scene(m.map)
+    P.iconMatch,P.mapIcons=m,icons
+    P.currentObjective=zoneObjective(scene)
+    if not poi or not C_Map then return end
     local map=read(C_Map.GetBestMapForUnit,"player")
     local ids=map and read(poi.GetAreaPOIForMap,map)
     if not ids then return end
+    -- In a broad subzone, compare the player with static pins from this same
+    -- scan. Keep coordinates out of saved matches and ignore moving flags.
+    local px,py,width,height,nearest
+    if not P.currentObjective and (scene=="Basin" or scene=="Isles" or scene=="Frost") then
+        px,py=mapXY(read(C_Map.GetPlayerMapPosition,map,"player"))
+        if px then
+            width,height=read(C_Map.GetMapWorldSize,map)
+            if type(width)=="number" and type(height)=="number" and width>0 and height>0 then
+                nearest=40^2
+            else
+                -- Conservative fraction of the map when yard scales are unavailable.
+                width,height,nearest=1,2/3,(scene=="Frost" and .012 or .03)^2
+            end
+        end
+    end
     local list={}
     local basin=scene=="Basin"
     local textures={}
@@ -446,6 +475,13 @@ local function battlefield(m)
         local name,atlas=field(info,"name"),field(info,"atlasName")
         local texture=field(info,"textureIndex")
         local index=assault and assault.index or P.objectives.pointIndex(scene,name,id)
+        if px and index then
+            local x,y=mapXY(field(info,"position"))
+            if x then
+                local distance=((x-px)*width)^2+((y-py)*height)^2
+                if distance<nearest then nearest,P.currentObjective=distance,index end
+            end
+        end
         if index and (assault or not icons[index]) then
             icons[index]=P.UI.mapIcon(atlas,texture,field(info,"isObjectIcon"),
                 field(info,"textureKit") or field(info,"uiTextureKit"))
@@ -724,7 +760,7 @@ local function finish(winner,elapsed,abandoned)
         P.completed,pendingReward=m,m
     end
     d.live=nil
-    P.iconMatch,P.mapIcons,displayScores=nil,nil,nil
+    P.iconMatch,P.mapIcons,P.currentObjective,displayScores=nil,nil,nil,nil
     bounded(d.matches,m,2000)
     local older=d.matches[#d.matches-100]
     if older then older.rows=nil end
@@ -794,7 +830,7 @@ for _,channel in ipairs({"INSTANCE_CHAT","INSTANCE_CHAT_LEADER","RAID","RAID_LEA
     elseif not channel:find("^BATTLEGROUND") then table.insert(P.unavailable,event) end
 end
 for _,event in ipairs({"PLAYER_CAMPING","PLAYER_QUITING","LOGOUT_CANCEL","ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","MERCHANT_SHOW","MERCHANT_UPDATE","PLAYER_STARTED_MOVING","PLAYER_STOPPED_MOVING","GLOBAL_MOUSE_DOWN","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_ENTERING_WORLD","ITEM_DATA_LOAD_RESULT","AREA_POIS_UPDATED","UPDATE_UI_WIDGET","START_TIMER","PVP_MATCH_COMPLETE","PVP_MATCH_ACTIVE",
-    "UPDATE_BATTLEFIELD_SCORE","PLAYER_DEAD","CURRENCY_DISPLAY_UPDATE","UPDATE_BATTLEFIELD_STATUS",
+    "UPDATE_BATTLEFIELD_SCORE","PLAYER_DEAD","CURRENCY_DISPLAY_UPDATE","UPDATE_BATTLEFIELD_STATUS","MINIMAP_ZONE_CHANGED",
     "CHAT_MSG_MONSTER_YELL","CHAT_MSG_RAID_BOSS_EMOTE","CHAT_MSG_BG_SYSTEM_ALLIANCE","CHAT_MSG_BG_SYSTEM_HORDE","CHAT_MSG_BG_SYSTEM_NEUTRAL",
     "DUEL_INBOUNDS","DUEL_FINISHED","CHAT_MSG_SYSTEM","PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED"}) do
     if not pcall(f.RegisterEvent,f,event) then table.insert(P.unavailable,event) end
@@ -998,6 +1034,14 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
     elseif event=="MERCHANT_SHOW" or event=="MERCHANT_UPDATE" then P.rewards.merchant()
     elseif event=="ITEM_DATA_LOAD_RESULT" then
         P.UI.itemLoaded(clean(a))
+    elseif event=="MINIMAP_ZONE_CHANGED" and m and m==P.iconMatch then
+        -- Named locations change immediately. The next one-second scan handles
+        -- proximity without re-reading scores or resetting timers on movement.
+        local index=zoneObjective(P.objectives.scene(m.map))
+        if index~=P.currentObjective then
+            P.currentObjective=index
+            P.render()
+        end
     elseif event=="AREA_POIS_UPDATED" and m then
         metrics.pois=metrics.pois+1
         schedule(m,"map")
