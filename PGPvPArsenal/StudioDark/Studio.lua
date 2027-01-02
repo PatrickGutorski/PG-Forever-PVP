@@ -418,14 +418,14 @@ local function sidebar(c,v)
     y=y+18
     section("GEAR",c.statColors.honorGained)
     item("Rewards","Gear",function() v.rewards("ranks") end,p=="gear" and v.scope~="favorites")
-    item("Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites")
+    item("Wishlist","Check",function() v.rewards("favorites") end,v.scope=="favorites",v.wishlistCount or 0)
 
     local library=p=="history" or p=="match"
     y=y+18
     section("MATCHES",c.statColors.games)
     item("Battlegrounds","Maps",function() v.map() end,p=="maps")
-    item("Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved,v.s.n)
-    item("Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved)
+    item("Library","Ledger",function() v.history(nil,{}) end,library and not v.view.saved)
+    item("Bookmarks","Bookmark",function() v.history(nil,{saved=true}) end,library and v.view.saved,v.bookmarkCount)
 
     rule(c,19,652,168)
     y,tint=662,"accent"

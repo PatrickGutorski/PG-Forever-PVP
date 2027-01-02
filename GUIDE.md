@@ -76,6 +76,8 @@ Header mark counts use your bags and exclude bank storage. Open **Settings** to 
 
 In **Battlegrounds**, switch between **Including queues** and **Battle time only** to compare hourly rewards. Queue-inclusive rates use completed matches where both the wait and the relevant reward are known.
 
+The sidebar shows the selected character’s full **Wishlist** count and the number of **Bookmarks** in the selected time range. Search and list filters leave these counts unchanged.
+
 Select a match in **Library** or **Bookmarks** to open its battle report. Choose **Timeline** to see saved announcements and **Equipment** to inspect gear recorded for that match.
 
 **Late joins** show both the full duration and the time you played in match details. Personal rates use the shorter of the full duration and the time from entry to the end of the match. Late joins without reliable timing are excluded from hourly rates.

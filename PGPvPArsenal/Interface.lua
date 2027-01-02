@@ -114,6 +114,9 @@ local function objectiveText(t)
     table.sort(list)
     return #list>0 and "Objectives|n"..table.concat(list,"|n") or "No objectives recorded"
 end
+-- The period summary changes with the character or time range. Bookmark
+-- toggles edit the existing reports, so invalidate the count separately.
+local bookmarkSummary,bookmarkCount
 local function maps(v)
     v.games,v.wins,v.losses,v.rate,v.lifetime=v.record(v.s,"All")
     local s=v.s
@@ -163,10 +166,18 @@ local function maps(v)
     v.results,v.result={"All","Wins","Losses"},screen.result or 1
     v.setResult=function(i) screen.result=i; redraw() end
     v.filterMap=function(entry) screen.scene=entry and entry.scene; redraw() end
+    if bookmarkSummary~=s then
+        bookmarkSummary,bookmarkCount=s,0
+        for _,m in ipairs(s.matches) do
+            if m.bookmarked then bookmarkCount=bookmarkCount+1 end
+        end
+    end
+    v.bookmarkCount=bookmarkCount
     -- Keep a bookmark on the saved report itself, so no second copy of the
     -- roster or separate index needs to be maintained across characters.
     v.toggleBookmark=function(m)
         m.bookmarked=not m.bookmarked or nil
+        bookmarkSummary=nil
         P.refresh()
     end
     v.matches=(v.focus and v.focus.summary or v.s).matches
@@ -528,6 +539,7 @@ local function wishlistItems(v,book)
             favorites[#favorites+1]=book.byID[id]
         end
     end
+    v.wishlistCount=#favorites
     v.wishlistTotals=P.rewards.favoriteTotals(v.d,favorites)
     return favorites,saved
 end

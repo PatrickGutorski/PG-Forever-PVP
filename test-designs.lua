@@ -178,6 +178,20 @@ local function navLabel(title)
     end
     error("Missing sidebar link "..title)
 end
+local function checkNavCount(title,n)
+    local link=navLabel(title)
+    local labels=P.window.ui.pools.text
+    for i=1,labels.used do
+        local count=labels[i]
+        if count.x==137 and count.y==link.y then
+            assert(n~=nil and count.text==model.digits(n),title.." counter: "..count.text)
+            local tint=title=="Wishlist" and P.UI.statColors.honorGained or P.UI.statColors.games
+            assert(count.font==14 and count.align=="RIGHT" and count.rgb==(n>0 and tint or P.UI.palette.dim:lower()))
+            return
+        end
+    end
+    assert(n==nil,"Missing counter for "..title)
+end
 local function checkSelectedLink(title,color)
     local label=navLabel(title)
     assert(label.rgb==P.UI.palette.text:lower())
@@ -927,8 +941,9 @@ local function checkStudio()
             bottom=-link.y+link.height
         end
     end
-    local count=labelFor(model.digits(model.s.n),137)
-    assert(count.x==137 and count.y==navLabel("Library").y and count.font==14 and count.rgb==colors.MATCHES)
+    checkNavCount("Library",nil)
+    checkNavCount("Bookmarks",0)
+    checkNavCount("Wishlist",0)
     assert(-navLabel("Settings").y>bottom)
     assert(not pcall(labelFor,"GOALS"))
     clickNav("Weekly quests")
@@ -949,6 +964,7 @@ local function checkStudio()
     home()
     click(1285,650)
     assert(character.matches[23].bookmarked)
+    checkNavCount("Bookmarks",1)
     clickNav("Bookmarks")
     assert(model.page=="history" and model.view.saved)
     checkMatchRow()
@@ -961,6 +977,7 @@ local function checkStudio()
     assert(model.m==character.matches[23] and #model.view.sequence==1)
     click(1260,121)
     assert(not character.matches[23].bookmarked)
+    checkNavCount("Bookmarks",0)
     model.back()
     assert(model.view.saved)
     clickNav("Library") -- All matches
@@ -1874,6 +1891,7 @@ local function checkHonorBar()
     verify("5,000 / 20,000","25.0%",.25,"15,000 honor still needed")
     click(620,43)
     assert(model.scope=="favorites" and #model.items==0)
+    checkNavCount("Wishlist",2)
     verify("5,000 / 20,000","25.0%",.25,"Wishlist honor")
     character.honor=21000
     P.refresh()
@@ -2300,6 +2318,7 @@ local function checkStudioUI()
     assert(hitAt(1270,209).tip=="Add to wishlist")
     click(1270,209)
     assert(model.items[1].saved)
+    checkNavCount("Wishlist",1)
     model.rewards("favorites")
     assert(#model.items==1 and model.items[1].id==item.id)
     assert(labelFor(item.name).font==15)
@@ -2307,9 +2326,11 @@ local function checkStudioUI()
     click(300,42-labelFor("Slot",208).y)
     selectFilter(item.slot=="Head" and "Shoulders" or "Head","All slots")
     assert(#model.items==0 and labelFor("No items in this view") and not hitAt(890,425))
+    checkNavCount("Wishlist",1)
     model.resetFilters()
     click(1270,209)
     assert(#model.items==0 and labelFor("Your wishlist is empty"))
+    checkNavCount("Wishlist",0)
     local link=hitAt(890,425)
     assert(link.action and not rawget(link,"tip"))
     click(link.x+20,425)
