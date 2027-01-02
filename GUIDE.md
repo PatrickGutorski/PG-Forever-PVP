@@ -148,7 +148,7 @@ Priests can cast **Prayer of Fortitude**, druids **Gift of the Wild** and mages 
 - **×** dismisses the reminder for this match. The dialog also closes when you or a teammate posts a reminder or the battle starts.
 - Check **Do not show again** to turn off future reminders when the dialog closes. Turn **Missing buff reminder** back on in Battle Alerts to restore them.
 
-**Buff reminder time** defaults to 10 seconds before the gates open. Left-click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. If you join during the reminder window, the dialog opens immediately. The timer follows the estimated countdown until the server corrects it. The live dialog stays hidden in combat or when there is no countdown.
+**Buff reminder time** defaults to **On entry**. The dialog opens as soon as the addon detects that you’re waiting for the gates, even before a countdown arrives. Left-click or right-click the setting to cycle through **On entry** and timed options from 5 to 30 seconds in 5-second steps. Timed reminders require a countdown and appear immediately if you join during the selected window. The dialog closes when the countdown ends. It stays hidden in combat and when you join a battle already in progress.
 
 The dialog checks again each second. It displays **No buffs missing** when everyone has coverage or a waiting message if group or buff data is unavailable. Posting is disabled until there is a request to send.
 

@@ -357,7 +357,8 @@ local function options(v)
         end
     elseif i==2 then
         switch("buffReminder","Missing buff reminder","Prefer group buffs when available. Click to cast or post in chat.")
-        add("Buff reminder time","Seconds before the gates open. Left adds 5, right subtracts 5.",P.buffSeconds().."s",function(button)
+        local seconds=P.buffSeconds()
+        add("Buff reminder time","Choose On entry or 5–30 seconds before the gates open.",seconds==0 and "On entry" or seconds.."s",function(button)
             cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
         end)
         add("Preview buff reminder","Drag the title to save its position. No spells or chat.","Preview",P.previewBuffReminder)

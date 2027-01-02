@@ -171,7 +171,10 @@ local function draw(text,status,missing)
     c:card(0,0,width,height,"bg",-7)
     c:icon("BattleAlerts",18,16,20,"gold")
     c:label(48,9,198,32,"Missing buffs",18,"text")
-    local clock=preview and "Preview" or (match.estimatedStart and "Est. " or "Gates in ")..math.ceil(match.startsAt-time()).."s"
+    local clock=preview and "Preview" or "Waiting for gates"
+    if not preview and match.startsAt then
+        clock=(match.estimatedStart and "Est. " or "Gates in ")..math.ceil(match.startsAt-time()).."s"
+    end
     c:label(252,10,160,30,clock,13,"gold","RIGHT")
     c:icon("Close",432,17,16,"sub")
     c:hit(422,7,36,36,close,preview and "Close preview" or "Dismiss for this battle")

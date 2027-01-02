@@ -206,7 +206,16 @@ end
 local pendingStart
 local timerType=Enum and Enum.StartTimerType and Enum.StartTimerType.PvPBeginTimer or 0
 local states=Enum and Enum.PvPMatchState or {}
+-- A zero elapsed time alone can also mean the active match is still loading.
+-- Require a preparation signal before showing a reminder without a timer.
+function P.buffPreparation(m)
+    local state=read(api.GetActiveMatchState)
+    local active=read(api.HasMatchStarted)
+    if active==true or (state and state==states.Engaged) then return false end
+    return m.startsAt~=nil or active==false or (state and (state==states.StartUp or state==states.Waiting))
+end
 local function countdown(m,deadline,estimated)
+    if m.engaged or (m.startsAt and time()>=m.startsAt) then m.buffChecked=true end
     m.startsAt=deadline
     m.estimatedStart=estimated
     m.waiting,m.opening,m.duration=true,true,0
@@ -335,7 +344,9 @@ local function begin(map,id)
         m.gear[i]=read(GetInventoryItemID,"player",i)
         m.links[i]=read(GetInventoryItemLink,"player",i)
     end
-    if pendingStart and pendingStart>time() then countdown(m,pendingStart) end
+    if pendingStart then
+        if pendingStart>time() then countdown(m,pendingStart) else m.buffChecked=true end
+    end
     pendingStart=nil
     d.live=m
     P.summary=nil

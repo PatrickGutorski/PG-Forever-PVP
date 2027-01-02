@@ -294,17 +294,15 @@ do
     P.setting("Alert duration")
     assert(not P.cfg.buffReminder)
     P.setting("Missing buff reminder")
-    assert(P.cfg.buffReminder and P.buffSeconds()==10)
-    P.setting("Buff reminder time")
-    assert(P.buffSeconds()==15)
-    P.setting("Buff reminder time","RightButton")
-    P.setting("Buff reminder time","RightButton")
-    assert(P.buffSeconds()==5)
+    assert(P.cfg.buffReminder and P.buffSeconds()==0)
+    for _,seconds in ipairs({5,10,15,20,25,30,0}) do
+        P.setting("Buff reminder time")
+        assert(P.buffSeconds()==seconds)
+    end
     P.setting("Buff reminder time","RightButton")
     assert(P.buffSeconds()==30)
     P.setting("Buff reminder time")
-    P.setting("Buff reminder time")
-    assert(P.buffSeconds()==10)
+    assert(P.buffSeconds()==0)
     P.setting("Missing buff reminder")
     assert(not P.cfg.buffReminder)
     P.setting("Mouse-only wheel")
@@ -1159,7 +1157,12 @@ assert(shown("00:52"))
 bg=false; P.tick()
 elapsed=7; bg=true; P.tick()
 assert(shown("00:07"))
+-- A late timer must not open the entry dialog after joining active play.
+P.cfg.buffReminder=true
+assert(not select(2,P.buffReport(P.d.live)))
 event("START_TIMER",0,45)
+assert(P.d.live.buffChecked and not select(2,P.buffReport(P.d.live)))
+P.cfg.buffReminder=false
 now=now+2; P.tick()
 assert(shown("00:43"))
 -- A timer-only match can cross a warning between ticks without any chat.
@@ -1201,7 +1204,7 @@ do
         local name=buffs[u] and buffs[u][i]
         if name then return {name=name} end
     end}
-    P.cfg.buffReminder=true
+    P.cfg.buffReminder,P.cfg.buffSeconds=true,10
     local match=P.d.live
     event("START_TIMER",0,30)
     now=now+9; P.tick()
@@ -1240,6 +1243,19 @@ do
     check(nil,{estimatedStart=true,startsAt=now})
     assert(not P.buffReport({waiting=true}))
     check(nil,{engaged=true})
+    P.cfg.buffSeconds=0
+    local function suppressed(m)
+        local text,status=P.buffReport(m)
+        assert(not text and not status)
+    end
+    suppressed({waiting=true})
+    suppressed({waiting=true,startsAt=now})
+    suppressed({waiting=true,startsAt=now+20,joinedLate=true})
+    suppressed({waiting=true,engaged=true})
+    C_PvP.HasMatchStarted=const(false)
+    suppressed({waiting=true,estimateExpired=true})
+    C_PvP.HasMatchStarted=nil
+    P.cfg.buffSeconds=10
     check(nil,{startsAt=now})
     check(nil,{ended=now})
     check(nil,{buffChecked=true})
@@ -2866,11 +2882,14 @@ do
         if i==1 and covered[unit] then return {name="Prayer of Fortitude"} end
     end}
     local joined=game.at
-    game.waiting,game.startsAt,game.estimatedStart=true,time()+11,true
+    game.waiting,game.startsAt,game.estimatedStart=true,nil,nil
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=true,true,false
-    P.render()
+    P.cfg.buffSeconds=nil
     UnitClass=const(nil)
-    game.startsAt,game.at=time()+8,time()
+    C_PvP.HasMatchStarted=const(true)
+    P.render()
+    assert(not modal or not modal:IsShown())
+    C_PvP.HasMatchStarted=const(false)
     P.render()
     assert(modal:IsShown() and #messages==0 and modal.strata=="FULLSCREEN_DIALOG")
     -- Only the title moves the modal. Re-layout during the drag must not
@@ -2894,7 +2913,20 @@ do
             if l.visible and l.text==text then return true end
         end
     end
+    assert(label("Waiting for gates"))
     assert(b:IsShown() and b.enabled==false and label("Waiting for battleground group"))
+    event("START_TIMER",0,90)
+    assert(modal:IsShown() and label("Gates in 90s"))
+    C_PvP.HasMatchStarted=const(true)
+    P.render()
+    assert(not modal:IsShown())
+    C_PvP.HasMatchStarted=nil
+    P.cfg.buffSeconds=10
+    P.render()
+    assert(not modal:IsShown())
+    game.startsAt,game.at,game.estimatedStart=time()+8,time(),true
+    P.render()
+    assert(modal:IsShown() and label("Est. 8s"))
     assert(label("Do not show again") and label("Post reminder") and not cast:IsShown())
     assert(not b:GetAttribute("macrotext1"))
     local oldSpells,oldBook=C_Spell,C_SpellBook

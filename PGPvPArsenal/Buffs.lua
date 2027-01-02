@@ -133,21 +133,22 @@ end
 
 function P.buffSeconds(step)
     local seconds=P.cfg.buffSeconds
-    if type(seconds)~="number" or seconds<5 or seconds>30 or seconds%5~=0 then seconds=10 end
-    return 5+(seconds-5+(step or 0)*5)%30
+    -- Zero means the whole preparation phase, including before the first timer.
+    if type(seconds)~="number" or seconds<0 or seconds>30 or seconds%5~=0 then seconds=0 end
+    return (seconds+(step or 0)*5)%35
 end
 
 -- The HUD redraws on each countdown tick and often between ticks. Scan
 -- once per second for the prompt, then read the live auras again on click.
 local scanned,scannedAt,summary,status,missing
 function P.buffReport(m,refresh)
-    if not P.cfg.buffReminder or not m or not m.waiting or not m.startsAt
-        or m.engaged or m.ended or m.result or m.buffChecked then return end
+    if not P.cfg.buffReminder or not m or not m.waiting
+        or m.engaged or m.joinedLate or m.estimateExpired or m.ended or m.result or m.buffChecked then return end
     local now=time()
-    -- Use the current deadline on every draw and click. Loading or a timer
-    -- correction can put us inside the window without ever seeing its start.
-    local remaining=m.startsAt-now
-    if remaining<=0 or remaining>P.buffSeconds() then return end
+    local seconds=P.buffSeconds()
+    if m.startsAt and now>=m.startsAt then return end
+    if seconds>0 and (not m.startsAt or m.startsAt-now>seconds) then return end
+    if not P.buffPreparation(m) then return end
     if refresh or scanned~=m or scannedAt~=now then
         scanned,scannedAt,summary,status,missing=m,now,report()
     end
