@@ -91,15 +91,20 @@ local function roster(c,v,i,x,w)
     if prev or more then U.pager(c,x+w-183,532,#side.rows,a,b,prev,more) end
 end
 
-function D.teams(c,v)
+function U.battleHeader(c,v,title)
     local w=v.w
-    c:rect(0,0,w,v.h,"bg",-8)
     U.cover(c,v,0,0,w,58,nil,nil,-7)
     c:rect(0,0,w,58,"shade",-6,.34)
     c:art("MapFade",0,0,math.min(w,410),58,"nav",-5,.97):SetTexCoord(1,0,0,1)
     c:art("MapFade",w-112,0,112,58,"nav",-5,.82)
     fit(c,16,3,math.min(440,w-190),20,v.map,13,"violet")
-    U.heading(c,16,23,math.min(440,w-190),30,"Team composition",18)
+    U.heading(c,16,23,math.min(440,w-190),30,title,18)
+end
+
+function D.teams(c,v)
+    local w=v.w
+    c:rect(0,0,w,v.h,"bg",-8)
+    U.battleHeader(c,v,"Team composition")
     if v.toggle then button(c,w-157,12,108,v.compact and "Full roster" or "Summary",v.toggle,true) end
     icon(c,w-41,13,"Close",v.close,"Close")
     U.teamHeader(c,v,0,58,w,v.compact)

@@ -142,7 +142,7 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 ### Missing buff reminders
 
-Turn on **Settings → Battle Alerts → Missing buff reminder**. Choose **Preview buff reminder** to see a sample dialog without casting spells or sending chat. Drag the **Missing buffs** title with the left mouse button in the preview or the live dialog. Releasing it saves the position for both across matches and logins. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden.
+**Settings → Battle Alerts → Missing buff reminder** defaults to on for priests, druids, mages and paladins and off for other classes. An explicit choice overrides the class default across your account. Choose **Preview buff reminder** to see a sample dialog without casting spells or sending chat. Drag the title with the left mouse button to save the position for both the preview and live dialog. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden.
 
 The dialog lists each missing buff with its icon, name and player count. **Cast on** shows the next eligible teammate for a spell your class knows. When you know the **Group buff**, the dialog shows only that version. It falls back to the single-target spell if you have not learned the group version or WoW reports it as unusable. Click to cast on the named teammate without switching your target. If the recipient changes before you click, the dialog refreshes so you can check the new name first.
 
@@ -154,7 +154,7 @@ Priests can cast **Prayer of Fortitude**, druids **Gift of the Wild** and mages 
 
 **Buff reminder time** defaults to **On entry**. The dialog opens as soon as the addon detects that you’re waiting for the gates, even before a countdown arrives. Left-click or right-click the setting to cycle through **On entry** and timed options from 5 to 30 seconds in 5-second steps. Timed reminders require a countdown and appear immediately if you join during the selected window. The dialog closes when the countdown ends. It stays hidden in combat and when you join a battle already in progress.
 
-The dialog checks again each second. It displays **No buffs missing** when everyone has coverage or a waiting message if group or buff data is unavailable. Posting is disabled until there is a request to send.
+The dialog checks again each second while the group loads. **No buffs missing** means the scan found full coverage. If WoW hides some buff data, **Buff check** lists unverified buffs separately from confirmed missing counts. When no missing buffs can be confirmed, **Post reminder** asks the group to check those buffs without quoting player counts. **Cast on self** targets your character for a manual cast, including the group version when available.
 
 The check covers visible, connected, living players with readable buffs. It checks Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One Paladin means one blessing per player. With two or more Paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
 

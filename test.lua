@@ -284,6 +284,24 @@ do
         error("Missing Studio option "..label)
     end
     P.pressEditor=assert(loadfile("test-layout.lua"))(P,cmd)
+    do
+        local class=P.d.classToken
+        assert(P.cfg.buffReminder==nil)
+        for _,token in ipairs({"PRIEST","DRUID","MAGE","PALADIN","ROGUE","WARRIOR","HUNTER","WARLOCK","SHAMAN"}) do
+            P.d.classToken=token
+            local default=token=="PRIEST" or token=="DRUID" or token=="MAGE" or token=="PALADIN"
+            P.model.settings(2)
+            for _,r in ipairs(P.model.options) do
+                if r.label=="Missing buff reminder" then assert(r.on==default) end
+                if r.label=="Buff reminder time" then assert((r.change~=nil)==default) end
+            end
+            assert(P.buffReminderEnabled()==default and P.cfg.buffReminder==nil)
+            P.setting("Missing buff reminder")
+            assert(P.buffReminderEnabled()~=default and P.cfg.buffReminder==not default)
+            P.cfg.buffReminder=nil
+        end
+        P.d.classToken=class
+    end
     P.model.settings(2)
     assert(P.objectives.alertRows()==5 and P.objectives.alertDuration()==10)
     P.setting("Visible alerts","RightButton")
@@ -1328,9 +1346,43 @@ do
     roster.raid3="PALADIN"
     check(nil)
     buffs.raid3={secret}
-    check(nil)
-    local text,status=P.buffReport({waiting=true,startsAt=now+10})
-    assert(not text and status=="Waiting for buff data")
+    local text,status,unverified=P.buffReport({waiting=true,startsAt=now+10})
+    assert(text=="Please check buffs: Fortitude, Blessings" and not status and P.isBuffReminder(text))
+    assert(#unverified[1]==0 and unverified[1].unknown==1)
+    do
+        local index,secrets=C_UnitAuras.GetAuraDataByIndex,C_Secrets
+        -- A restricted field does not invalidate a readable rank or name.
+        C_UnitAuras.GetAuraDataByIndex=function(unit,i)
+            if i==1 then return {name=secret,spellId=10938} end
+            if i==2 then return {name="Blessing of Kings",spellId=secret} end
+            if i==3 then return {name=secret,spellId=25916} end
+        end
+        local _,covered=P.buffReport(match,true)
+        assert(covered=="No buffs missing")
+        -- An unrelated unreadable aura can precede a readable group spell.
+        C_UnitAuras.GetAuraDataByIndex=function(unit,i)
+            if i==1 then return {name=secret,spellId=secret} end
+            if i==2 then return {spellId=25898} end
+            if i==3 then return {spellId=25918} end
+            if unit=="raid4" and i==4 then return {spellId=21564} end
+        end
+        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
+            if id==21564 and unit=="raid1" then return {spellId=id} end
+            if id==2791 and unit=="raid2" then return {spellId=id} end
+        end
+        check("Fortitude (1)")
+        local queried=false
+        C_Secrets={ShouldSpellAuraBeSecret=function(id) return id==21564 end}
+        C_UnitAuras.GetUnitAuraBySpellID=function(unit,id)
+            if id==21564 then queried=true end
+            if id==1243 then error("Unavailable") end
+        end
+        local prompt,_,unknown=P.buffReport(match,true)
+        assert(not queried and prompt=="Please check buffs: Fortitude")
+        assert(#unknown[1]==0 and unknown[1].unknown==3)
+        C_UnitAuras.GetAuraDataByIndex=index
+        C_UnitAuras.GetUnitAuraBySpellID,C_Secrets=nil,secrets
+    end
     IsInRaid=const(false)
     GetNumSubgroupMembers=const(2)
     roster.player,roster.party1,roster.party2="MAGE","DRUID","ROGUE"
@@ -2956,6 +3008,9 @@ do
     P.render()
     assert(modal:IsShown() and label("Est. 8s"))
     assert(label("Do not show again") and label("Post reminder") and not cast:IsShown())
+    local caption=buttons["Post reminder"]
+    assert(caption.align=="CENTER" and caption.x==modal.width-16-b.width and caption.width==b.width)
+    assert(caption.height==b.height and -caption.y==modal.height-14-b.height and label(game.map))
     assert(not b:GetAttribute("macrotext1"))
     local oldSpells,oldBook=C_Spell,C_SpellBook
     C_Spell={GetSpellTexture=function(id) return id+10 end}
@@ -2981,6 +3036,24 @@ do
     assert(cast.spell=="Prayer of Fortitude" and label(cast.spell) and modal.ui.pools.item[1].texture==21572)
     assert(not label("Power Word: Fortitude") and label("Group buff • 2 missing"))
     assert(b.macrotext1=="/i Please buff: Fortitude (2)" and #messages==0)
+    do
+        local index=C_UnitAuras.GetAuraDataByIndex
+        C_UnitAuras.GetAuraDataByIndex=function(unit,i)
+            if i==1 then return {name=secret,spellId=secret} end
+        end
+        P.buffReport(game,true)
+        P.render()
+        assert(label("Buff check") and label("Prayer of Fortitude") and label("Cast on self"))
+        assert(b.macrotext1=="/i Please check buffs: Fortitude" and #messages==0)
+        assert(cast.unit=="player" and cast.type1=="spell" and not label("Power Word: Fortitude"))
+        cast.scripts.PreClick(cast,"LeftButton")
+        assert(cast.type1=="spell")
+        C_UnitAuras.GetAuraDataByIndex=index
+        cast.scripts.PreClick(cast,"LeftButton")
+        assert(not cast:GetAttribute("type1"))
+        P.render()
+        assert(label("Missing buffs") and cast.unit=="raid2")
+    end
     cast.scripts.PreClick(cast,"LeftButton")
     assert(cast.type1=="spell" and cast.unit=="raid2")
     -- Losing usability between draw and click must not cast a different spell.
