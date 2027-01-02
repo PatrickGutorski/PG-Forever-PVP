@@ -129,31 +129,80 @@ function P.buffRequest(stam,mark,int,bless)
     if #missing>0 then return reminderPrefix..table.concat(missing,", ") end
 end
 
-local function report()
+-- Return just the roster fields we need through the same guarded read as UnitClass.
+local function raidInfo(index)
+    local _,_,_,_,_,class,_,online,dead=GetRaidRosterInfo(index)
+    return class,online,dead
+end
+
+-- While raid slots load, use this match's friendly scoreboard for provider
+-- totals only. It cannot establish a missing aura or supply a cast target.
+local function supplementProviders(m,classes,unavailable,knownSize)
+    if P.teamMatch~=m or not P.teamRows then return end
+    local side=m.faction or m.team or P.team
+    local totals,size={},0
+    for _,row in ipairs(P.teamRows) do
+        if row.side==side then
+            size=size+1
+            if row.class then totals[row.class]=(totals[row.class] or 0)+1 end
+        end
+    end
+    if size<=knownSize then return end
+    for class,n in pairs(totals) do
+        local available=n-(unavailable[class] or 0)
+        if available>(classes[class] or 0) then classes[class]=available end
+    end
+end
+
+local function roster(m)
     -- The home party may still be selected while the instance roster loads.
     local category=LE_PARTY_CATEGORY_INSTANCE or (Enum and Enum.PartyCategory and Enum.PartyCategory.Instance)
     local instanceRaid=category and read(IsInRaid,category)
     local raid=instanceRaid or read(IsInRaid)
     local count=read(raid and GetNumGroupMembers or GetNumSubgroupMembers) or 0
     if instanceRaid then count=read(GetNumGroupMembers,category) or count end
-    if count<(raid and 2 or 1) and read(UnitClass,"raid1") then
+    local loading=count<(raid and 2 or 1)
+    if ((not raid or loading) and read(UnitExists,"raid1")) or (loading and
+        (read(UnitClass,"raid1") or (GetRaidRosterInfo and read(raidInfo,1)))) then
         raid,count=true,40
+    elseif loading then
+        return nil,"Waiting for battleground group"
     end
-    if count<(raid and 2 or 1) then return nil,"Waiting for battleground group" end
-    local members,classes={},{}
+    local members,classes,unavailable={},{},{}
+    local incomplete=false
     for i=raid and 1 or 0,math.min(count,raid and 40 or 4) do
         local unit=i==0 and "player" or (raid and "raid" or "party")..i
         local _,class=read(UnitClass,unit)
-        if class and read(UnitIsConnected,unit) and read(UnitIsVisible,unit)
-            and not read(UnitIsDeadOrGhost,unit) then
-            members[#members+1]={unit=unit,class=class}
+        local online,dead=read(UnitIsConnected,unit),read(UnitIsDeadOrGhost,unit)
+        if raid and GetRaidRosterInfo and (not class or online==nil) then
+            local token,connected,ghost=read(raidInfo,i)
+            class=class or token
+            if online==nil then online=connected end
+            if dead==nil then dead=ghost end
+        end
+        -- Provider discovery must not depend on whether we can inspect their buffs.
+        if not class or online==nil then
+            incomplete=true
+        elseif not online or dead then
+            unavailable[class]=(unavailable[class] or 0)+1
+        else
             classes[class]=(classes[class] or 0)+1
+        end
+        if online and not dead and read(UnitIsVisible,unit) and (class or read(UnitExists,unit)) then
+            members[#members+1]={unit=unit,class=class}
         end
     end
     if not next(members) then return nil,"Waiting for visible teammates" end
+    supplementProviders(m,classes,unavailable,incomplete and 0 or (raid and count or count+1))
+    return members,classes
+end
+
+local function report(m)
+    local members,classes=roster(m)
+    if not members then return nil,classes end
     local required=math.min(2,classes.PALADIN or 0)
     if not (classes.PRIEST or classes.DRUID or classes.MAGE or required>0) then
-        return nil,"No buff providers in sight"
+        return nil,"No buff providers found"
     end
     local keys,allowed=spellKeys(),{}
     -- Keep roster order stable so the named recipient stays put between ticks.
@@ -181,7 +230,7 @@ local function report()
             local eligible=i~=3 or (class~="WARRIOR" and class~="ROGUE")
             if classes[s[6]] and eligible then
                 local present=has(s[1])
-                if not present then record(i,member,present==nil) end
+                if not present then record(i,member,present==nil or (i==3 and not class)) end
             end
         end
         if required>0 then
@@ -195,12 +244,15 @@ local function report()
         end
     end
     local text=P.buffRequest(#missing[1],#missing[2],#missing[3],#missing[4])
-    if text then return text,nil,missing end
     local checks={}
     for i,list in ipairs(missing) do
-        if list.unknown then checks[#checks+1]=spells[i] and spells[i][1] or "Blessings" end
+        if list.unknown and #list==0 then checks[#checks+1]=spells[i] and spells[i][1] or "Blessings" end
     end
-    if #checks>0 then return checkPrefix..table.concat(checks,", "),nil,missing end
+    if #checks>0 then
+        local prompt=checkPrefix..table.concat(checks,", ")
+        text=text and (text..". "..prompt) or prompt
+    end
+    if text then return text,nil,missing end
     return nil,"No buffs missing"
 end
 
@@ -224,7 +276,7 @@ function P.buffReport(m,refresh)
     if seconds>0 and (not m.startsAt or m.startsAt-now>seconds) then return end
     if not P.buffPreparation(m) then return end
     if refresh or scanned~=m or scannedAt~=now then
-        scanned,scannedAt,summary,status,missing=m,now,report()
+        scanned,scannedAt,summary,status,missing=m,now,report(m)
     end
     return summary,status,missing
 end

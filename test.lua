@@ -1319,6 +1319,10 @@ do
     roster.raid3,roster.raid4="WARRIOR",nil
     roster.raid5,roster.raid6="MAGE","DRUID"
     buffs.raid3[2]="Power Word: Fortitude"
+    -- The druid can provide Mark even though we cannot inspect or target them.
+    -- The disconnected mage is not a provider.
+    check("Mark (3)")
+    roster.raid6=nil
     check(nil)
     roster.raid4="PALADIN"
     buffs.raid4={"Prayer of Fortitude","Blessing of Kings","Greater Blessing of Kings"}
@@ -1389,6 +1393,18 @@ do
     buffs.player={"Arcane Brilliance","Mark of the Wild"}
     buffs.party2={"Gift of the Wild"}
     check("Mark (1), Intellect (1)")
+    do
+        -- Unknown-only rows should survive alongside confirmed requests in chat.
+        local exists=UnitExists
+        UnitExists=function(unit) return unit=="party1" end
+        roster.party1=secret
+        roster.party2="DRUID"
+        buffs.party2[2]="Arcane Intellect"
+        local prompt,_,missing=P.buffReport({waiting=true,startsAt=now+10},true)
+        assert(prompt=="Please buff: Mark (1). Please check buffs: Intellect",tostring(prompt))
+        assert(missing[2][1].unit=="party1" and missing[3].unknown==1 and #missing[3]==0)
+        UnitExists=exists
+    end
     P.cfg.buffReminder=false
     GetNumGroupMembers,C_ChatInfo,C_UnitAuras=oldCount,oldChat,oldAuras
     IsInRaid,GetNumSubgroupMembers,UnitClass,UnitIsConnected,UnitIsVisible=nil,nil,nil,nil,nil
@@ -3026,6 +3042,40 @@ do
     assert(label("Power Word: Fortitude") and label("2 players missing"))
     assert(modal.ui.pools.item[1].texture==1253)
     assert(cast:IsShown() and cast.type1=="spell" and cast.spell=="Power Word: Fortitude" and cast.unit=="raid1")
+    do
+        -- Raid metadata can arrive before unit classes, visibility and aura data.
+        local info,oldCount,oldVisible,oldConnected=GetRaidRosterInfo,GetNumGroupMembers,UnitIsVisible,UnitIsConnected
+        local oldMatch,oldRows=P.teamMatch,P.teamRows
+        GetNumGroupMembers=const(5)
+        GetRaidRosterInfo=function(i)
+            local class=({[3]="MAGE",[4]="PALADIN",[5]=secret})[i]
+            return "Ally"..i,0,1,60,nil,class,"",true,false
+        end
+        UnitIsVisible=function(u) return u~="raid4" and u~="raid5" end
+        UnitIsConnected=function(u) if u~="raid3" then return true end end
+        local side=game.faction or game.team or P.team
+        P.teamMatch,P.teamRows=game,{{side=1-side,class="DRUID"},{side=side,class="PALADIN"}}
+        P.buffReport(game,true)
+        P.render()
+        assert(label("Arcane Intellect") and label("Paladin blessings") and not label("Mark of the Wild"))
+        assert(b.macrotext1=="/i Please buff: Fortitude (3), Intellect (2), Blessings (3)")
+        P.teamRows[3]={side=side,class="DRUID"}
+        P.buffReport(game,true)
+        P.render()
+        assert(label("Mark of the Wild") and cast.spell=="Power Word: Fortitude")
+        assert(b.macrotext1=="/i Please buff: Fortitude (3), Mark (3), Intellect (2), Blessings (3)")
+        -- A previous match cannot provide missing classes. A disconnected
+        -- paladin on the current scoreboard must not add another blessing.
+        P.teamMatch={}
+        assert(P.buffReport(game,true)=="Please buff: Fortitude (3), Intellect (2), Blessings (3)")
+        P.teamMatch=game
+        UnitIsConnected=function(u) return u~="raid4" end
+        assert(P.buffReport(game,true)=="Please buff: Fortitude (3), Mark (3), Intellect (2)")
+        P.teamMatch,P.teamRows=oldMatch,oldRows
+        GetRaidRosterInfo,GetNumGroupMembers,UnitIsVisible,UnitIsConnected=info,oldCount,oldVisible,oldConnected
+        P.buffReport(game,true)
+        P.render()
+    end
     -- A higher learned rank enables the group action with its own range check.
     C_SpellBook.IsSpellKnown=function(id) return id==1243 or id==21564 end
     C_Spell.GetSpellName=function(id) if id==21562 then return "Prayer of Fortitude" end end

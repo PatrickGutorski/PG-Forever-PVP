@@ -154,9 +154,11 @@ Priests can cast **Prayer of Fortitude**, druids **Gift of the Wild** and mages 
 
 **Buff reminder time** defaults to **On entry**. The dialog opens as soon as the addon detects that you’re waiting for the gates, even before a countdown arrives. Left-click or right-click the setting to cycle through **On entry** and timed options from 5 to 30 seconds in 5-second steps. Timed reminders require a countdown and appear immediately if you join during the selected window. The dialog closes when the countdown ends. It stays hidden in combat and when you join a battle already in progress.
 
-The dialog checks again each second while the group loads. **No buffs missing** means the scan found full coverage. If WoW hides some buff data, **Buff check** lists unverified buffs separately from confirmed missing counts. When no missing buffs can be confirmed, **Post reminder** asks the group to check those buffs without quoting player counts. **Cast on self** targets your character for a manual cast, including the group version when available.
+The dialog checks again each second while the group loads. **No buffs missing** means the players checked have the expected buffs. If WoW hides some buff data, **Buff check** lists unverified buffs separately from confirmed missing counts. **Post reminder** gives counts for confirmed gaps and asks the group to check any other unverified buffs without quoting a count. **Cast on self** targets your character for a manual cast, including the group version when available.
 
-The check covers visible, connected, living players with readable buffs. It checks Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One Paladin means one blessing per player. With two or more Paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
+The dialog checks what the whole team can provide, including classes outside your view. While the group roster loads, it can also use the friendly side of the current battleground scoreboard to identify providers. Only visible, connected, living players with readable buff data count as missing or become cast targets.
+
+The check covers Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One paladin means one blessing per player. With two or more paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
 
 ### Edit HUD
 
