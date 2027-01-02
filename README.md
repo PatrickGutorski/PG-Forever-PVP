@@ -1,28 +1,33 @@
 # PvP Arsenal
 
-PvP companion for **World of Warcraft Forever 1.60.1**.
+PvP Arsenal is a battleground and world PvP addon for **World of Warcraft Forever 1.60.1**. Track objectives, call for help, and see who’s targeting you from your HUD. Between battles, open the dashboard with `/pvpa` to review your results and plan your next gear upgrade.
 
-- Battleground HUD, objectives, and team callouts
-- Honor, rank progress, and match history
-- PvP gear catalog and rewards
-- World PvP encounters, nearby enemies, and Kill on Sight list
+**[Download PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip)** · [Install](#install) · [Full guide](GUIDE.md) · [Changelog](CHANGELOG.md)
+
+![PvP Arsenal showing the Battle HUD, callout wheel, Battle Alerts, Threat Tracker, and the Now dashboard with a session recap](previews/PvP-Arsenal-Overview.png)
+
+## In battle
+
+- **Battle HUD** shows the score, objective timers, honor, and reputation gains. Switch between a compact view and a detailed objective list.
+- **Callout wheel** lets you click an objective and report how many enemies are approaching or give the all clear.
+- **Battle Alerts** keeps team calls and objective updates in one feed. Mute the pings without hiding the messages.
+- **Threat Tracker** shows nearby enemies and flags anyone targeting you. Mark familiar opponents as rivals to follow your world PvP encounters.
+
+## Dashboard
+
+Type `/pvpa` or click the helmet on the minimap. During a match, **Now** shows live stats, objectives, and team composition. Between battles, review your session highlights and recent matches.
+
+Compare win rates, honor per hour, and reputation across battlegrounds. Open **Library** for match reports or browse **Rewards** to add gear to your **Wishlist**.
 
 ## Install
 
 **Upgrading from `PGForeverPVP` or `ForeverPvP`?** [Copy your saved settings and history](INSTALL.md#updating-and-saved-data) before launching WoW.
 
-- Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip).
-- Extract it and copy the entire **PGPvPArsenal** folder, including **StudioDark**, into your client’s **Interface/AddOns** folder.
-- Restart WoW and enable **PvP Arsenal** at character selection.
-- On first login, complete the [HUD tutorial](GUIDE.md#first-login) to unlock the addon. Existing users can replay it with `/pvpa tutorial`.
-- Click the helmet minimap icon to open the journal. Missing icon? Use `/pvpa minimap`.
+1. Download [PvPArsenal.zip](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest/download/PvPArsenal.zip) and extract it.
+2. Copy the entire `PGPvPArsenal` folder, including `Media` and `StudioDark`, into your client’s `Interface/AddOns` folder.
+3. Restart WoW and enable **PvP Arsenal** at character selection.
+4. On first login, complete the [HUD tutorial](GUIDE.md#first-login) to unlock the addon.
 
-## Studio
-
-Studio Dark is the only interface. Use the helmet icon or `/pvpa` to open **Now**, **Library** for match reports, and **Settings** to configure your panels. Use `/pvpa edit` to adjust the HUD outside combat.
-
-[Now](previews/Design-StudioDark.png) · [Live battle](previews/Design-StudioDark-live.png) · [Library](previews/Design-StudioDark-history.png) · [Battle HUD](previews/Design-StudioDark-HUD.png)
-
-These previews use sample data rendered by the addon with approximate fonts and icons.
+Use `/pvpa edit` outside combat to arrange your HUDs, `/pvpa tutorial` to replay the tutorial, or `/pvpa minimap` to restore the helmet icon.
 
 [Installation help](INSTALL.md) · [Full guide](GUIDE.md) · [Changelog](CHANGELOG.md)
