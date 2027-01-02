@@ -96,10 +96,10 @@ local function toggle(key,default)
 end
 function W.settings(tab)
     local rows={}
-    local section="Tracking"
+    local section,group="Tracking"
     local function option(title,desc,value,action,sample)
         if tab and section~=tab then return end
-        rows[#rows+1]={"Battle",title,desc,value,action,sample}
+        rows[#rows+1]={"Battle",title,desc,value,action,sample,group=group}
     end
     local function switch(key,title,desc,sample)
         local on=toggle(key,not sample and key~="infer")
@@ -117,6 +117,7 @@ function W.settings(tab)
         end
     end
     switch("worldLog","Track encounters","Keep the last 500 fights per character, even with the tracker hidden.")
+    group="Targeting and detection"
     switch("worldClick","Click to target","Left-click a row to target. Assignments lock in combat.")
     if W.nameplatesOff() then
         local locked=P.read(InCombatLockdown)
@@ -127,13 +128,15 @@ function W.settings(tab)
                 end
             end or nil)
     end
-    section="Enemy alerts"
+    section,group="Enemy alerts",nil
     switch("stealth","Stealth warnings","Show detected stealth abilities for 15 seconds.")
+    group="Stealth detection"
     switch("infer","Possible stealth","Flag rogues or druids who disappear nearby.")
     switch("prominent","Prominent warning","Show an extra warning for three seconds.")
+    switch("sound_stealth","Stealth sound","Override other sounds when stealth is detected.","stealth")
+    group="Other enemy sounds"
     switch("sound_enemy","Nearby enemy sound","Play at most once every 15 seconds.","enemy")
     switch("sound_kos","Kill on Sight sound","Play at most once per player per minute.","kos")
-    switch("sound_stealth","Stealth sound","Override other sounds when stealth is detected.","stealth")
     return rows
 end
 

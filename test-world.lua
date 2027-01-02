@@ -197,7 +197,7 @@ do
     for _,option in ipairs(P.model.options) do
         if option.play then
             samples=samples+1
-            if samples==1 then option.play() end
+            if option.label=="Nearby enemy sound" then option.play() end
         end
     end
     assert(samples==3 and played[#played]==3175 and P.cfg.sound_enemy==enabled)

@@ -1974,6 +1974,54 @@ local function checkDashboardScale()
     home()
 end
 
+local function checkSettingsLayout(i)
+    local master=model.master
+    assert((master~=nil)==(i<=6))
+    if master then
+        local title=labelFor(master.label,488,150)
+        assert(title.font==20 and hitAt(1260,186).action==master.change)
+    end
+    -- All options are reachable at once, including map views and the
+    -- independent reminder controls at the bottom of the old paged list.
+    for _,r in ipairs(model.options) do
+        local title=labelFor(r.label,488,150)
+        assert(title.height-title.y<=700,r.label)
+        local hit=hitAt(title.x+2,-title.y+title.height/2)
+        assert(hit and hit.action==r.change,r.label)
+    end
+    for _,s in ipairs(model.sections) do
+        local heading=labelFor(s.title or s.control.label,488,150)
+        for _,r in ipairs(s.rows) do
+            local label=labelFor(r.label,488,150)
+            assert(label.x>heading.x and label.y<heading.y and label.font<heading.font,r.label)
+        end
+    end
+    if i==1 then
+        local area=labelFor("Battlegrounds",488)
+        local areaY=-area.y+area.height/2
+        local saved=P.layout.enabled(1,"pvp")
+        local enabled=master.on
+        click(1260,186)
+        assert(model.master.on~=enabled)
+        assert(P.layout.enabled(1,"pvp")==saved and hitAt(area.x,areaY).action)
+        click(1260,186)
+        assert(model.master.on==enabled and P.layout.enabled(1,"pvp")==saved)
+        local row=labelFor("Alterac Valley",488,500)
+        local y=-row.y+row.height/2
+        local mode=P.layout.viewFor("Alterac Valley")
+        click(864,y)
+        assert(P.layout.viewFor("Alterac Valley")==P.layout.nextView(mode))
+        click(754,y)
+        assert(P.layout.viewFor("Alterac Valley")==mode)
+    elseif i==2 then
+        local on=model.master.on
+        click(1260,186)
+        local preview=labelFor("Preview buff reminder",901)
+        assert(model.master.on~=on and hitAt(preview.x,-preview.y+10).action)
+        click(1260,186)
+    end
+end
+
 local function checkStudioUI()
     home()
     assert(P.window.width==P.studio.width and P.window.height==P.studio.height)
@@ -1998,6 +2046,7 @@ local function checkStudioUI()
     for i=1,8 do
         model.settings(i)
         assert(model.group==i and #model.options>0)
+        checkSettingsLayout(i)
         local replay=labelFor("Replay tutorial")
         assert(replay.x+replay.width<labelFor("Edit HUD").x)
         if i==2 then

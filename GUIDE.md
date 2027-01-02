@@ -116,6 +116,8 @@ Gold shows honor gained and mint shows rank points gained. Each hourly rate uses
 
 Click the helmet on the minimap to open or close the journal. Right-click to hide or restore the addon panels without changing saved settings. The minimap icon stays visible. Panels with active secure buttons may stay visible until combat ends. Use `/pvpa settings` or choose a group under **Settings** in the main sidebar. **Tools** puts match export, session reset and diagnostics on one page. Drag the icon around the rim to save its position. Use `/pvpa minimap` to show it and restore its default position at the lower left.
 
+Each settings category fits on one screen. A highlighted switch at the top controls the main feature where available. Related options are indented under their headings. Hover over compact rows for details. Use the arrows beside a value to step through choices, or click the value to advance and right-click to go back.
+
 ### Dashboard scale
 
 Open **Settings** and drag the **Dashboard scale** slider below the category list. The percentage changes as you drag. Release to resize the entire dashboard across all pages and characters. The range starts at 50% and goes up to 200% when there is room on screen. **Reset to 100%** restores the original size, which fits the window to your display. Gameplay panels keep their own scales in **Edit HUD**.
@@ -132,7 +134,7 @@ Under **Settings**, choose **Battle HUD**, **Battle Alerts** or **Threat Tracker
 | Dungeons | Off | Off | Off |
 | Raids | Off | Off | Off |
 
-Battle Alerts lists battleground controls first. A confirmed timer supplies 60-second, 30-second and battle-start alerts even when battleground chat is silent. Outside matches, its four other area switches show the empty header and mute button. **Hide when empty** disables these switches and keeps their saved choices. Disabling the feed leaves ping sounds, callout wheels and buff reminders under their own settings. The minimap shortcut temporarily hides the panels.
+In **Battle Alerts**, choose **Battlegrounds** under **Alert feed** to show reports during matches. A confirmed timer supplies 60-second, 30-second and battle-start alerts even when battleground chat is silent. The four area switches under **Hide when empty** control where the empty header and mute button appear. Turning on **Hide when empty** disables these switches and keeps their saved choices. Disabling the feed leaves ping sounds, callout wheels and buff reminders under their own settings. The minimap shortcut temporarily hides the panels.
 
 Threat Tracker stays visible in enabled areas and shows a header count only when it detects matching enemies. Turn on **Settings → Threat Tracker → Hide when empty** to show it only when there are matching enemies. Instance contacts stay out of World PvP encounter history. When the HUD is hidden, attached panels use their separate positions. In combat, secure buttons may delay hiding a panel until combat ends. Edit HUD still displays samples.
 

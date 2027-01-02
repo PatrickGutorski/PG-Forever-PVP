@@ -310,9 +310,106 @@ function pages.world(c,v)
         c:hit(960,644,320,34,function() pick.mark(nil) end)
     end
 end
+local function settingSwitch(c,r,edge,center,large)
+    local height=large and 26 or 20
+    local x,y=edge-2*height,center-height/2
+    local tint=not r.change and "inactive" or r.on and "mint" or "dim"
+    right(c,x-50,center-12,40,24,r.value,large and 16 or 14,tint)
+    c:art("Card",x,y,2*height,height,r.change and r.on and "primary" or "track",-2)
+    c:art("Disc",x+3+(r.on and height or 0),y+3,height-6,height-6,r.change and "white" or "dim",0)
+end
+
+local function settingMaster(c,r,asset)
+    frame(c,488,150,812,72,r.on and "active" or "raised",r.on and "soft" or "track")
+    c:rect(488,164,4,44,r.on and "accent" or "inactive",-4)
+    c:icon(asset,507,173,26,r.on and "violet" or "dim")
+    local title=fit(c,550,157,586,31,r.label,20,"text")
+    local detail=fit(c,550,188,586,24,r.detail,14,"sub")
+    settingSwitch(c,r,1280,186,true)
+    local tip=(title:IsTruncated() or detail:IsTruncated()) and r.label.."|n"..r.detail or nil
+    c:hit(488,150,812,72,r.change,tip)
+end
+
+local function settingRow(c,r,x,y,w,h,compact)
+    local center=y+floor(h/2)
+    local edge=x+w-(r.play and 46 or 0)
+    local labelEnd=edge-100
+    local valueLeft
+    local tint=r.change and "sky" or "dim"
+    if r.on~=nil then
+        settingSwitch(c,r,edge,center)
+    else
+        local width=r.cycle and 138 or 110
+        valueLeft=edge-width
+        labelEnd=valueLeft-12
+        c:card(valueLeft,center-15,width,30,r.cycle and "raised" or "active",-3)
+        if r.cycle then
+            c:icon("Left",valueLeft+8,center-6,12,"accent")
+            c:icon("Right",edge-20,center-6,12,"accent")
+            fit(c,valueLeft+22,center-14,width-44,28,r.value,14,"violet","CENTER")
+        else
+            fit(c,valueLeft+6,center-14,width-12,28,r.value,14,r.change and "violet" or "dim","CENTER")
+        end
+    end
+    if r.here then
+        c:art("Disc",x-16,center-3,6,6,"mint")
+        right(c,labelEnd-73,center-10,73,20,"Current",13,"mint")
+        labelEnd=labelEnd-78
+    end
+    local title=fit(c,x,compact and y or center-23,labelEnd-x,compact and h or 24,r.label,compact and 15 or 16,tint)
+    local detail
+    if not compact then detail=fit(c,x,center+1,labelEnd-x,22,r.detail,14,"dim") end
+    local tip
+    if compact or title:IsTruncated() or detail:IsTruncated() then
+        tip=r.label.."|n"..r.detail
+        if r.cycle then tip=tip.."|nLeft-click for next. Right-click for previous." end
+    end
+    if r.cycle then
+        c:hit(x-8,y,valueLeft-x+8,h,r.change,tip)
+        c:hit(valueLeft,y,28,h,function() r.change("RightButton") end,"Previous value")
+        c:hit(valueLeft+28,y,edge-valueLeft-28,h,r.change,tip)
+    else
+        c:hit(x-8,y,edge-x+8,h,r.change,tip)
+    end
+    if r.play then icon(c,x+w-31,center-15,"Play",r.play,"Play sample") end
+end
+
+local function settingSection(c,s,x,y,w)
+    local compact=s.column~=nil
+    local grid=s.column=="grid"
+    local header=s.hint and 56 or 42
+    local step=compact and 48 or 54
+    local count=grid and math.ceil(#s.rows/2) or #s.rows
+    local h=header+step*count+4
+    local control=s.control
+    c:card(x,y,w,h,"card",-6)
+    c:icon(s.icon,x+16,y+13,16,"accent")
+    fit(c,x+42,y+(s.hint and 7 or 2),w-(control and 150 or 58),s.hint and 26 or 38,control and control.label or s.title,17,"violet")
+    if s.hint then fit(c,x+42,y+33,w-56,20,s.hint,13,"dim") end
+    if control then
+        settingSwitch(c,control,x+w-16,y+21)
+        c:hit(x,y,w,header,control.change,control.label.."|n"..control.detail)
+    end
+    rule(c,x+16,y+header,w-32)
+    -- Keep children inset under the heading even when a parent is off.
+    local top=y+header
+    if control then c:rect(x+23,top+10,2,step*count-20,s.rows[1].change and "soft" or "track",-3) end
+    for i,r in ipairs(s.rows) do
+        local col=grid and (i-1)%2 or 0
+        local line=grid and floor((i-1)/2) or i-1
+        local left=x+58+col*w/2
+        local width=(grid and w/2 or w)-74
+        if line>0 then rule(c,left,top+line*step,width) end
+        settingRow(c,r,left,top+line*step,width,step,compact)
+    end
+    return y+h+14
+end
+
 function pages.settings(c,v)
     U.toolbar(c)
-    c:label(236,84,652,34,"Choose a setting to change it. Right-click to cycle back.",15,"dim")
+    local page=v.groups[v.group]
+    c:icon("Settings",236,91,20,"accent")
+    fit(c,268,84,616,34,"Settings",21,"text")
     button(c,904,84,192,"Replay tutorial",function() v.run("tutorial") end,false)
     button(c,1108,84,192,"Edit HUD",function() v.edit(v.group==2 and 2 or v.group==4 and 3 or 1) end,true)
     c:rect(468,150,1,548,"line")
@@ -334,26 +431,25 @@ function pages.settings(c,v)
     right(c,352,604,96,20,v.dashboardLimit.."%",13,"dim")
     button(c,236,644,212,"Reset to 100%",function() v.setDashboardScale(100) end,false,
         "Restore the default dashboard size. HUD panels keep their own scale.")
-    local a,b=U.slice(c,v,"settings",v.options,9)
-    for i=a,b do
-        local r,y=v.options[i],150+(i-a)*61
-        local title=fit(c,488,y+6,490,26,r.label,16,r.change and "sky" or "dim")
-        local detail=fit(c,488,y+32,490,22,r.detail,14,"dim")
-        local edge=r.play and 1248 or 1300
-        if r.on~=nil then
-            c:art("Card",edge-43,y+20,42,21,r.change and r.on and "primary" or "track",-2)
-            c:art("Disc",edge-(r.on and 19 or 40),y+23,15,15,r.change and "white" or "dim")
+    if v.master then settingMaster(c,v.master,page.icon) end
+    local left=v.master and 236 or 150
+    local other=left
+    for _,s in ipairs(v.sections) do
+        if s.column=="left" then left=settingSection(c,s,488,left,399)
+        elseif s.column=="right" then other=settingSection(c,s,901,other,399)
+        else
+            left=settingSection(c,s,488,math.max(left,other),812)
+            other=left
         end
-        local tint=not r.change and "dim" or r.on and "mint" or r.on==false and "dim" or "violet"
-        local value=fit(c,994,y,edge-994-(r.on~=nil and 57 or 4),60,r.value,15,tint,"RIGHT")
-        local tip
-        if title:IsTruncated() or detail:IsTruncated() or value:IsTruncated() then
-            tip=r.label.."|n"..r.detail.."|n"..T.field("Current",r.value,tint)
-        end
-        if r.change or tip then c:hit(488,y,edge-488,60,r.change,tip) end
-        if r.play then icon(c,1265,y+15,"Play",r.play,"Play sample") end
-        rule(c,488,y+60,812)
     end
+    rule(c,208,710,1120)
+    local help=v.group==8 and "Reports open in a window where you can copy the text."
+        or v.group==6 and "Use the play buttons to preview sounds without changing your settings."
+        or "Changes are saved automatically."
+    for _,r in ipairs(v.options) do
+        if r.cycle then help="Click a value to cycle forward. Right-click to cycle back." break end
+    end
+    fit(c,488,726,812,31,help,14,"dim")
 end
 
 function pages.characters(c,v)
