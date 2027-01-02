@@ -33,21 +33,32 @@ release checks, publishing, asset uploads and download verification. This is the
 user's preferred release tool. Skip connector capability checks and routine
 tool-selection notices. Report actual failures and any action the user needs to take.
 
-When the addon version changes, keep `CHANGELOG.md` up to date. When the user asks
-for a release, rebuild `PvPArsenal.zip` from the completed addon files and verify
-that it matches the version and includes all required addon assets. After pushing
-the changes to `main`, create a GitHub release tagged `v<version>` at that commit
-and attach the latest `PvPArsenal.zip`. Include concise release notes and verify
-that the release is published and the ZIP is available to download. An explicit
-release request authorizes this workflow without an additional confirmation.
+When the addon version changes, keep `CHANGELOG.md` up to date.
+
+## Stable releases on GitHub and CurseForge
+
+An explicit stable release request covers both GitHub publication and submission
+to the existing PG PvP Arsenal CurseForge project (ID 1929959) without another
+confirmation. If the user requests GitHub only, use a prerelease or draft with
+their agreement because publishing a stable release automatically submits it.
+
+1. Rebuild `PvPArsenal.zip` from the completed addon files. Verify the manifest
+   version and required assets. When the Forever client changes, update the
+   interface and game version together in `.github/workflows/curseforge.yml`.
+2. Push to `main` and tag the verified commit as `v<version>`. Use
+   `gh release create` with `PvPArsenal.zip` and concise release notes, or
+   attach the ZIP to a draft before publishing. Verify the published release
+   and compare the downloaded asset with the verified ZIP.
+3. Follow the CurseForge workflow triggered by that publication. Use
+   `gh run list --workflow curseforge.yml --event release --commit <sha>`
+   to identify the matching tag and commit, then `gh run watch <run-id> --exit-status`.
+   Confirm the version and CurseForge file ID in `gh run view <run-id> --log`.
+4. Report the GitHub release URL, Actions run URL and CurseForge file ID.
+   Distinguish submission from moderation approval and public availability.
+   If the run is missing, fails or lacks a file ID, report the CurseForge
+   update as unverified. Check for an existing upload before any retry.
+   If no file was accepted, fix the cause and rerun the original release job
+   when appropriate. Manual dispatch only validates the latest stable release.
 
 Keep unrelated or unfinished changes out of the commit. If verification, committing,
 or pushing is blocked, report the blocker and the local and remote state accurately.
-
-Published stable GitHub releases trigger .github/workflows/curseforge.yml for
-PG PvP Arsenal (CurseForge project 1929959). Attach PvPArsenal.zip before
-publication using gh release create with the asset, or publish a prepared draft.
-Check the CurseForge Actions run and report its file ID separately from moderation
-status. Check for an existing upload before retrying a failed submission.
-Manual workflow dispatch only validates the latest stable release. When the
-Forever client changes, update the workflow's interface and game version together.
