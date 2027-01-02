@@ -15,9 +15,24 @@ PvP Arsenal is a battleground and world PvP addon for **World of Warcraft Foreve
 
 ## Dashboard
 
-Type `/pvpa` or click the helmet on the minimap. During a match, **Now** shows live stats, objectives, and team composition. Between battles, review your session highlights and recent matches.
+Type `/pvpa` or click the helmet on the minimap to open the dashboard. Follow live match stats and compare win rates across battlegrounds. Track your rank, check weekly quests and plan your next gear upgrade.
 
-Compare win rates, honor per hour, and reputation across battlegrounds. Open **Library** for match reports or browse **Rewards** to add gear to your **Wishlist**.
+## Gear overview
+
+Open **Rewards** to browse rank gear, honor rewards, epic sets and faction rewards. Filter by class, specialization or equipment slot to find upgrades. Red numbers show how much honor and how many marks you still need.
+
+![Epic sets in PvP Arsenal showing owned pieces, item level upgrades, honor costs and missing battleground marks](previews/PvP-Arsenal-Epic-Sets.png)
+
+Click **+** beside an item to add it to your **Wishlist**. The wishlist adds up known costs and flags any rank, level or reputation requirements you haven’t met.
+
+<details>
+<summary>Show the Rank rewards screenshot and filter tips</summary>
+
+On the **Rank** tab, select one or more ranks to compare rewards. Use **Affordable** to see what your current balances cover and **Unlocked** to check rank, level and reputation requirements.
+
+![Rank rewards in PvP Arsenal showing rank and slot filters, item costs and wishlist buttons](previews/PvP-Arsenal-Rank-Rewards.png)
+
+</details>
 
 ## Install
 
