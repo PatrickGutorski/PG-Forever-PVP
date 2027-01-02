@@ -58,9 +58,9 @@ function U.teamClasses(c,v,x,y,w,step)
             -- above the selected row and clear of the longest bar.
             if type(n)=="number" and type(other)=="number" and n>other then
                 local badgeY=top+floor((step-26)/2)
-                c:card(countX+2,badgeY,28,26,tint,-3)
+                c:art("Tile",countX+2,badgeY,28,26,tint,-3,.36)
                 c:card(countX+3,badgeY+1,26,24,"bg",-2)
-                c:art("Tile",countX+3,badgeY+1,26,24,tint,-1,.16)
+                c:art("Tile",countX+3,badgeY+1,26,24,tint,-1,.07)
             end
             mid(c,countX,top,32,step,n,size+1,n==0 and "dim" or tint)
             local length=floor(span*(tonumber(n) or 0)/v.peak+.5)
