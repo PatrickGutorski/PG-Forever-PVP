@@ -1385,7 +1385,7 @@ local function secureCall(m,node,x,y,w,h,rowLeft)
     s.toggle:Show()
 end
 local function deliver(m,pending)
-    if m~=P.d.live or m.ended then return end
+    if m~=P.d.live or m.ended or (InCombatLockdown and InCombatLockdown()) then return end
     local open=(ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
     P.actions.note("Manual callout draft")
     if open and pcall(open,"/i "..pending.message) then return end
@@ -1479,6 +1479,10 @@ local function callButton(c,m,node,x,y,w,rowLeft)
     if c.readOnly then return end
     secureCall(m,node,x,y,w,h,rowLeft)
     x,w=rowLeft,x+w-rowLeft
+    if InCombatLockdown and InCombatLockdown() then
+        c:hit(x,y,w,h,nil,"Callout wheel unavailable during combat.")
+        return
+    end
     if O.scene(m.map)=="Pines" then
         local enemy=enemyHeld(m,node)
         c:hit(x,y,w,h,function(btn) deliver(m,{message=routeCall(enemy,btn~="RightButton",1)}) end,
@@ -1620,17 +1624,50 @@ function O.updateBuffReminder()
     O.setBuffStatus(b,text)
     b:Show()
 end
+-- Combat hides the secure macros. Only a fresh click with an explicit
+-- unrestricted chat status may send a live value through the chat API.
+local deniedReports=setmetatable({},{__mode="k"})
+function O.blockCombatReports()
+    local m=P.d and P.d.live
+    if m then deniedReports[m]=true end
+end
+local function canReportInCombat(m)
+    return not deniedReports[m] and C_ChatInfo and type(C_ChatInfo.SendChatMessage)=="function"
+        and read(C_ChatInfo.InChatMessagingLockdown)==false
+end
+local function combatReport(m,current,key)
+    return function(button)
+        if button~="LeftButton" or not InCombatLockdown() or not canReportInCombat(m) then return end
+        local text=current()
+        if not text then return end
+        P.actions.note("Combat battleground report")
+        P.metrics.chatAttempts=P.metrics.chatAttempts+1
+        local ok,result=pcall(C_ChatInfo.SendChatMessage,text,"INSTANCE_CHAT")
+        if not ok or deniedReports[m] or (issecretvalue and issecretvalue(result)) or result==false then
+            deniedReports[m]=true
+            P.metrics.chatFailures=P.metrics.chatFailures+1
+            return
+        end
+        if key then reportFeedback[key]={message=text,at=GetTime()} end
+        P.previewCall(m,text)
+    end
+end
 local function reportHit(c,m,x,y,w,h,build,tip,reportKey)
     if c.readOnly then return end
     if not build then return c:hit(x,y,w,h,nil,tip) end
     local function current()
         if m==P.d.live and not m.ended and not m.result then return build(m) end
     end
-    -- A normal HUD click must never open or submit a tainted chat draft.
-    if not RegisterStateDriver or m~=P.d.live then return end
+    if m~=P.d.live or not RegisterStateDriver then return end
     if InCombatLockdown() then
-        c:hit(x,y,w,h,nil,"Live reports unavailable during combat.|nUse the callout wheel for announcements.")
-        return true -- Keep the timer icon and spacing while the secure action is hidden.
+        local action
+        if canReportInCombat(m) then
+            action=combatReport(m,current,reportKey)
+        else
+            tip="Live reports unavailable during combat.|nInstance chat is restricted or unavailable."
+        end
+        c:hit(x,y,w,h,action,tip,true)
+        return true
     end
     local hud=P.hud
     local left,top=hud:GetLeft(),hud:GetTop()

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.140
+
+- Share timers, scores and estimates with one click during combat when WoW allows addon chat. Restricted or unknown chat access leaves the controls inactive.
+- Combat clicks never open a chat draft or queue a message for later.
+
 ## 0.3.139
 
 - **Show quest giver** now marks Wizzik Dustfizz on a Tanaris map inside the dashboard. PvP Arsenal no longer opens, changes or hooks Blizzard’s world map.

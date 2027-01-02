@@ -251,8 +251,14 @@ local function hotspot(f)
     end)
     return b
 end
-function UI:hit(x,y,w,h,fn,tip)
-    local b=nextRegion(self,"hits",hotspot)
+-- Keep timer clicks above the full-row wheel launcher, even when disabled.
+local function reportHotspot(f)
+    local b=hotspot(f)
+    UI.hudLayer(b,4)
+    return b
+end
+function UI:hit(x,y,w,h,fn,tip,overRow)
+    local b=nextRegion(self,overRow and "reportHits" or "hits",overRow and reportHotspot or hotspot)
     b.action,b.tip=fn,tip
     place(b,x,y,w,h)
     if GameTooltip:IsOwned(b) then

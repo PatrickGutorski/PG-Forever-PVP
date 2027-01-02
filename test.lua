@@ -2696,18 +2696,80 @@ do
     locked=true
     P.render()
     reportClick(h,"LeftButton")
-    local combatTip=false
-    for _,hit in ipairs(P.hud.ui.pools.hits) do
-        if hit.visible and type(hit.tip)=="string" and hit.tip:find("^Live reports unavailable") then
-            assert(not rawget(hit,"action"))
-            combatTip=true
+    local function combatTimer()
+        for _,hit in ipairs(P.hud.ui.pools.reportHits or {}) do
+            if hit.visible and hit.width==19 then
+                assert(hit:GetFrameLevel()>launchers[3].defense.row:GetFrameLevel())
+                return hit
+            end
+        end
+        error("Missing combat timer")
+    end
+    local oldChat,drafts=ChatFrameUtil,0
+    ChatFrameUtil={OpenChat=function() drafts=drafts+1 end}
+    local function restricted()
+        P.render()
+        local hit=combatTimer()
+        assert(hit.tip:find("^Live reports unavailable") and not rawget(hit,"action"))
+        hit.scripts.OnClick(hit,"LeftButton")
+        assert(#messages==0 and drafts==0)
+    end
+    restricted() -- Older client without a chat permission check.
+    local fallback=false
+    for _,row in ipairs(P.hud.ui.pools.hits) do
+        if row.visible and row.tip=="Callout wheel unavailable during combat." then
+            fallback=true
+            assert(not rawget(row,"action"))
+            row.scripts.OnClick(row,"LeftButton")
         end
     end
-    assert(combatTip and #messages==0)
+    assert(fallback and drafts==0)
+    for _,check in ipairs({const(true),const(nil),const(secret),function() error("unavailable") end}) do
+        C_ChatInfo.InChatMessagingLockdown=check
+        restricted()
+    end
+    local send=C_ChatInfo.SendChatMessage
+    C_ChatInfo.InChatMessagingLockdown=const(false)
+    C_ChatInfo.SendChatMessage=nil
+    restricted()
+    C_ChatInfo.SendChatMessage=send
+    P.render()
+    local hit=combatTimer()
+    assert(hit.tip==h.tip and rawget(hit,"action"))
+    local function click() hit.scripts.OnClick(hit,"LeftButton") end
+    C_ChatInfo.InChatMessagingLockdown=const(true)
+    click()
+    C_ChatInfo.InChatMessagingLockdown=const(false)
+    node.ends=time()
+    click()
+    node.ends=time()+13
+    local live=P.d.live
+    P.d.live={}
+    click()
+    P.d.live=live
+    live.ended=true
+    click()
+    live.ended=nil
+    locked=false
+    click()
+    locked=true
+    assert(#messages==0 and drafts==0)
+    click()
+    assert(#messages==1 and table.remove(messages)=="Lumber Mill contested by Horde - 00:13 remaining")
+    assert(h.macrotext1=="/i "..msg and timerIcon("Chat"))
+    local attempts=0
+    C_ChatInfo.SendChatMessage=function() attempts=attempts+1; error("blocked") end
+    click()
+    click()
+    assert(attempts==1)
+    restricted()
+    C_ChatInfo.SendChatMessage,C_ChatInfo.InChatMessagingLockdown=send,nil
+    ChatFrameUtil=oldChat
     locked=false
     node.ends=time()+12
     event("PLAYER_REGEN_ENABLED")
     h=assert(timerHit())
+    assert(not hit.visible and #messages==0 and drafts==0)
     assert(h.macrotext1=="/i Lumber Mill contested by Horde - 00:12 remaining")
     node.ends=time()
     reportClick(h,"LeftButton")
@@ -3262,7 +3324,23 @@ do
                 assert(#messages==0)
                 reportClick(h,"LeftButton")
                 assert(#messages==1)
-                return table.remove(messages)
+                local expected,description=table.remove(messages),h.tip
+                locked=true
+                C_ChatInfo.InChatMessagingLockdown=const(false)
+                P.render()
+                local combat
+                for _,hit in ipairs(P.hud.ui.pools.reportHits or {}) do
+                    if hit.visible and hit.tip==description then combat=hit; break end
+                end
+                assert(combat,"Missing combat report "..description)
+                combat.scripts.OnClick(combat,"RightButton")
+                assert(#messages==0)
+                combat.scripts.OnClick(combat,"LeftButton")
+                assert(#messages==1 and table.remove(messages)==expected,description)
+                locked=false
+                C_ChatInfo.InChatMessagingLockdown=nil
+                P.render()
+                return expected
             end
         end
         error("Missing "..tip)
@@ -3442,6 +3520,40 @@ do
     end
     P.render()
     for _,name in ipairs(names) do assert(shown(name),name) end
+end
+-- Some clients report a protected call by event without raising a Lua error.
+do
+    local send,blocked=C_ChatInfo.SendChatMessage,P.actions.blocked
+    local attempts,events=0,0
+    P.actions.blocked=function() events=events+1 end
+    for _,denial in ipairs({"ADDON_ACTION_BLOCKED","ADDON_ACTION_FORBIDDEN","false"}) do
+        simulateMatch("ab")
+        C_ChatInfo.InChatMessagingLockdown=const(false)
+        locked=true
+        P.render()
+        local hit=assert(P.hud.ui.pools.reportHits[1])
+        assert(hit.visible and rawget(hit,"action"))
+        event("ADDON_ACTION_BLOCKED","Other","C_ChatInfo.SendChatMessage()")
+        C_ChatInfo.SendChatMessage=function()
+            attempts=attempts+1
+            if denial=="false" then return false end
+            event(denial,addon,"C_ChatInfo.SendChatMessage()")
+        end
+        local before=attempts
+        hit.scripts.OnClick(hit,"LeftButton")
+        hit.scripts.OnClick(hit,"LeftButton")
+        assert(attempts==before+1)
+        P.render()
+        for _,button in ipairs(P.hud.ui.pools.reportHits) do
+            assert(not button.visible or not rawget(button,"action"))
+        end
+        locked=false
+        P.render()
+        assert(#messages==0 and announcementCount()==0)
+    end
+    assert(events==2)
+    C_ChatInfo.SendChatMessage,C_ChatInfo.InChatMessagingLockdown=send,nil
+    P.actions.blocked=blocked
 end
 -- Replay an event storm using the deferred timer mock.
 simulateMatch("ab")

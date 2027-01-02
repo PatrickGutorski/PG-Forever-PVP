@@ -898,7 +898,13 @@ function P.previewCall(m,text)
 end
 f:SetScript("OnEvent",function(_,event,a,b,...)
     if event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
-        if clean(a)==addon then P.actions.blocked(event,clean(b)) end
+        if clean(a)==addon then
+            local action=clean(b)
+            if type(action)=="string" and action:find("SendChatMessage",1,true) then
+                P.objectives.blockCombatReports()
+            end
+            P.actions.blocked(event,action)
+        end
         return
     end
     if event=="PLAYER_LOGIN" then login(); return end
