@@ -101,8 +101,8 @@ local function explore()
     end
     home()
 end
-local function hitAt(x,y)
-    local hits=P.window.ui.pools.hits
+local function hitAt(x,y,window)
+    local hits=(window or P.window).ui.pools.hits
     local target
     for i=1,hits.used do
         local h=hits[i]
@@ -118,8 +118,8 @@ local function click(x,y,button)
     assert(target and target.action,"No action at "..x..","..y)
     target.scripts.OnClick(target,button or "LeftButton")
 end
-local function selectFilter(name,current)
-    local menu=P.window.filterMenu
+local function selectFilter(name,current,window)
+    local menu=(window or P.window).filterMenu
     assert(menu:IsShown())
     local labels,hits=menu.ui.pools.text,menu.ui.pools.hits
     assert(labels.used==hits.used)
@@ -2126,16 +2126,42 @@ local function checkStudioUI()
         assert(editor.selected==i and editor.w==P.layout.window.width)
         assert(P.layout.frames[2]:IsShown())
         if i==2 then assert(editor.fields[1].value=="Separate") end
-        local before=editor.map
-        editor.nextMap("LeftButton")
-        assert(editor.map~=before)
-        editor.nextState("RightButton")
+        local window=P.layout.window
+        local function openMenu(x)
+            local target=assert(hitAt(x,120,window))
+            target.scripts.OnClick(target,"LeftButton")
+            return window.filterMenu
+        end
+        local function preview(map,state)
+            local menu=openMenu(map and 40 or 220)
+            assert(menu~=P.window.filterMenu and menu:GetFrameLevel()>P.layout.input:GetFrameLevel())
+            if map then
+                assert(menu.ui.pools.hits.used==4)
+                selectFilter(map,editor.maps[editor.map],window)
+                assert(editor.maps[editor.map]==map)
+            else
+                local flags=editor.map==3 or editor.map==4
+                assert(menu.ui.pools.hits.used==(flags and 16 or 15))
+                assert(menu.ui.pools.text[4].text==(flags and "Flag carried" or "Battle Alerts"))
+                selectFilter(state,editor.states[editor.state],window)
+                assert(P.layout.state==state)
+            end
+        end
+        preview("Warsong Gulch")
+        preview(nil,"Flag carried")
+        preview("Arathi Basin")
+        assert(P.layout.state=="Objectives")
         editor.toggleGrid()
         if i==1 then
-            for map=1,4 do
-                for state=1,16 do editor.nextState("LeftButton") end
-                editor.nextMap("LeftButton")
+            for _,map in ipairs(editor.maps) do
+                preview(map)
+                for _,state in ipairs(editor.states) do preview(nil,state) end
             end
+            assert(openMenu(40):IsShown())
+            assert(not openMenu(40):IsShown())
+            local menu=openMenu(220)
+            menu.scripts.OnEvent(menu,"GLOBAL_MOUSE_DOWN")
+            assert(not menu:IsShown())
         end
         if i==1 then
             local width=editor.fields[#editor.fields]
@@ -2149,8 +2175,10 @@ local function checkStudioUI()
             for n=1,3 do editor.fields[1].change("LeftButton") end
         end
         editor.reset()
+        local menu=openMenu(220)
+        assert(menu:IsShown())
         editor.cancel()
-        assert(not P.layout.draft)
+        assert(not P.layout.draft and not menu:IsShown())
     end
     for i,name in ipairs(maps) do
         P.cfg.hudWidth=i%2==0 and 320 or 600

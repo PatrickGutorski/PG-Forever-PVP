@@ -146,7 +146,7 @@ The check covers visible, connected, living players with readable buffs. It chec
 
 Outside combat, hold **Alt** and drag any visible HUD panel with the **left mouse button**. Release to save its position immediately. The Battle HUD carries its attached panels with it. Drag Battle Alerts or Threat Tracker along an edge to slide it, or pull it away to detach it. If combat starts during a drag, the previous position is restored.
 
-Choose **Settings → Edit HUD** or type `/pvpa edit` outside combat. Drag the title to move the editor. Choose a preview map and state, then select the panel to adjust. Left-click to cycle forward and right-click to go back.
+Choose **Settings → Edit HUD** or type `/pvpa edit` outside combat. Drag the title to move the editor. Choose a map and preview state from the two dropdowns, then select the panel to adjust. **Flag carried** is available for Warsong Gulch and Darkspear Islands.
 
 At **100%**, the HUD follows WoW’s UI scale. Drag the **Scale** slider to preview sizes from 50% to 200%, click the percentage to type an exact value, or drag the sample’s bottom-right corner. Choose **Reset to 100%** beside the slider to restore the selected panel’s scale. Attached panels resize with their parent. Dashboard scale stays independent.
 
@@ -174,7 +174,7 @@ Outside battlegrounds and on the match results HUD, click the grid button in the
 - **Score** adds faction scores, progress bars and score icons. In Arathi Basin and Darkspear Islands, the forecast and base target appear below the faction scores.
 - **Objectives** adds objective rows and timers below the score section.
 
-Cycle through the map and state buttons in **Edit HUD** to preview all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. Previewing a state leaves your battleground view unchanged.
+Use the map and state dropdowns in **Edit HUD** to preview all four maps, countdowns, warnings, results and the outside-battle layout. The Battle Alerts sample loops even when announcements are off. Previewing a state leaves your battleground view unchanged.
 
 After a match, the scoreboard shows the result and duration below the rewards. Expand it to see two rows of single-line cards for 35 seconds. The first row shows **KB** (killing blows), **HK** (honor kills, including shared credit) and deaths. The second shows damage and healing. The match and history update for delayed rank points during that window, even after leaving the instance or dismissing the summary with `/pvpa live`. Starting another match closes the previous reward window. Without an explicit payout, rank points are estimated from changes since entry.
 

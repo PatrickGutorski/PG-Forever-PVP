@@ -230,12 +230,13 @@ function U.dropdown(c,v,x,y,w,options,selected,choose,branches)
     c:icon("Right",x+w-24,y+11,12,"accent"):SetTexCoord(0,1,1,1,0,0,1,0)
     local trigger
     trigger=c:hit(x,y,w,34,function()
-        -- Keep long lists inside the dashboard.
+        -- Keep long lists inside the window, including the narrower HUD editor.
         local columns=#options>10 and 2 or 1
         local rows=math.ceil(#options/columns)
         local step,gap=branches and classStep or 32,branches and 8 or 0
         local width,height=w*columns,8+rows*step+gap
-        local menu=v.filterMenu(trigger,width,height)
+        local offset=min(0,(v.w or D.width)-17-x-width)
+        local menu=c:filterMenu(trigger,width,height,offset)
         if not menu then return end
         local ui=menu.ui
         local function drawMenu()

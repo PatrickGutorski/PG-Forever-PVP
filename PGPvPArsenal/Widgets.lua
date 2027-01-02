@@ -260,6 +260,56 @@ function UI:hit(x,y,w,h,fn,tip)
     end
     return b
 end
+-- Keep the menu separate from the page canvas so an automatic
+-- refresh cannot replace a row under the cursor.
+local function newFilterMenu(f)
+    local menu=CreateFrame("Frame",nil,f)
+    menu:Hide()
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetFrameLevel(f:GetFrameLevel()+10)
+    menu:EnableMouse(true)
+    menu.ui=UI.canvas(menu)
+    local sub=CreateFrame("Frame",nil,menu)
+    menu.submenu=sub
+    sub:Hide()
+    sub:EnableMouse(true)
+    sub.ui=UI.canvas(sub)
+    sub:SetScript("OnHide",function(self)
+        if self.ownerRow then self.ownerRow:UnlockHighlight() end
+        self.ownerRow,self.pending=nil,nil
+    end)
+    sub:SetScript("OnUpdate",function(self)
+        if not menu:IsMouseOver() and not self:IsMouseOver() then self:Hide() end
+    end)
+    menu:SetScript("OnEvent",function(self)
+        if sub:IsShown() and sub:IsMouseOver() then return end
+        if not self:IsMouseOver() and not f.filterButton:IsMouseOver() then self:Hide() end
+    end)
+    menu:SetScript("OnShow",function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
+    menu:SetScript("OnHide",function(self)
+        sub:Hide()
+        self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+    end)
+    return menu
+end
+-- Each window shares one menu across dropdowns, anchored to the active button.
+function UI:filterMenu(trigger,width,height,offset)
+    local f=self.frame
+    local menu=f.filterMenu
+    if not menu then
+        menu=newFilterMenu(f)
+        f.filterMenu=menu
+    elseif menu:IsShown() then
+        menu:Hide()
+        if f.filterButton==trigger then return end
+    end
+    f.filterButton=trigger
+    menu:SetSize(width,height)
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT",trigger,"BOTTOMLEFT",offset,-4)
+    return menu
+end
+
 local function paintPercent(s,value)
     s.readout:SetText(value.."%")
     s.fill:SetWidth(math.max(1,s.travel*(value-s.low)/(s.high-s.low)))

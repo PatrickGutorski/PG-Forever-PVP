@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Edit HUD now lets you choose a battleground and preview state directly from dropdowns.
+
 ## 0.3.135
 
 - Centered the Battle HUD’s objective icons in their rows and score display.

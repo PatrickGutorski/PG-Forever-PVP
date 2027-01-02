@@ -76,11 +76,11 @@ local function press(label)
         return
     end
     if label=="Scale" then return field("Scale").edit(255,189,203,33) end
-    for i=1,16 do
-        if editor.state==label or editor.map==label then return end
-        if label=="Arathi Basin" or label=="Warsong Gulch" or label=="Alterac Valley" or label=="Darkspear Islands" then
-            editor.nextMap()
-        else editor.nextState() end
+    for i,map in ipairs(editor.maps) do
+        if map==label then return editor.selectMap(i) end
+    end
+    for i,state in ipairs(editor.states) do
+        if state==label then return editor.selectState(i) end
     end
     error(label)
 end

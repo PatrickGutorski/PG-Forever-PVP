@@ -1126,54 +1126,6 @@ function G.openQuestMap()
     print("PvP Arsenal • Wizzik Dustfizz — Gadgetzan, Tanaris (51.8, 27.2)")
 end
 
--- Keep the menu separate from the page canvas so an automatic dashboard
--- refresh cannot replace a row under the cursor.
-local function newFilterMenu(f)
-    local menu=CreateFrame("Frame",nil,f)
-    menu:Hide()
-    menu:SetFrameStrata("FULLSCREEN_DIALOG")
-    menu:EnableMouse(true)
-    menu.ui=UI.canvas(menu)
-    local sub=CreateFrame("Frame",nil,menu)
-    menu.submenu=sub
-    sub:Hide()
-    sub:EnableMouse(true)
-    sub.ui=UI.canvas(sub)
-    sub:SetScript("OnHide",function(self)
-        if self.ownerRow then self.ownerRow:UnlockHighlight() end
-        self.ownerRow,self.pending=nil,nil
-    end)
-    sub:SetScript("OnUpdate",function(self)
-        if not menu:IsMouseOver() and not self:IsMouseOver() then self:Hide() end
-    end)
-    menu:SetScript("OnEvent",function(self)
-        if sub:IsShown() and sub:IsMouseOver() then return end
-        if not self:IsMouseOver() and not f.filterButton:IsMouseOver() then self:Hide() end
-    end)
-    menu:SetScript("OnShow",function(self) self:RegisterEvent("GLOBAL_MOUSE_DOWN") end)
-    menu:SetScript("OnHide",function(self)
-        sub:Hide()
-        self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
-    end)
-    return menu
-end
--- Studio shares one menu across filter controls, anchored to the active button.
-function G.filterMenu(trigger,width,height)
-    local f=P.window
-    local menu=f.filterMenu
-    if not menu then
-        menu=newFilterMenu(f)
-        f.filterMenu=menu
-    elseif menu:IsShown() then
-        menu:Hide()
-        if f.filterButton==trigger then return end
-    end
-    f.filterButton=trigger
-    menu:SetSize(width,height)
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT",trigger,"BOTTOMLEFT",0,-4)
-    return menu
-end
 G.filterKeys={"classIndex","spec","slot","afford","unlocked","ranks"}
 function G.book(state,filterKey)
     local d=character()
@@ -1251,7 +1203,6 @@ function G.snapshot()
         name=displayName(d,profileKey or P.key),characters=characters,selectedCharacter=selectedCharacter,d=d,offline=not not profile,
         session=not profile and A.summary(1) or nil,sessionStarted=elapsed~=nil,
         sessionHonorHour=hourly(P.earned,elapsed),sessionRPHour=hourly(P.earnedRP,elapsed),
-        filterMenu=G.filterMenu,
         period=period,periods=periods,setPeriod=function(i) period=i; I.periodChanged() end,
         rank=r.rank,step=r.step,threshold=r.threshold,honor=d.honor,honorCap=P.honorCap or 25000,rp=d.rp,weekly=amount,
         rankTip=G.rankTip(tip,remaining,amount,left),

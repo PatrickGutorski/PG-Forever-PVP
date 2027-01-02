@@ -70,6 +70,8 @@ local maps={
     {"wsg","Warsong Gulch","Flag returned","2 / 1"},
     {"di","Darkspear Islands","Battle has begun"},
 }
+local mapNames={}
+for i,map in ipairs(maps) do mapNames[i]=map[2] end
 local states={"Small","Score","Objectives","Battle Alerts","Waiting","Estimated",
     "Countdown","Starting","AFK","Inactive","Win","Loss","Partial","Unknown","Outside battle"}
 local flagStates={unpack(states)}
@@ -403,20 +405,15 @@ local function editorControls(ui,change)
     local D,cfg,i=P.studio,L.draft,L.selected
     local p=panels[i]
     local v={w=D.editorWidth,h=D.editorHeight,selected=i,grid=cfg.snapGrid,fields={},
-        map=maps[L.map][2],state=L.state,scene=O.scene(maps[L.map][2])}
+        maps=mapNames,map=L.map,states=hasFlag(maps[L.map]) and flagStates or states}
+    for n,state in ipairs(v.states) do
+        if state==L.state then v.state=n; break end
+    end
     L.window:SetSize(v.w,v.h)
     local function step(button) return button=="RightButton" and -1 or 1 end
-    local function nextValue(values,current,button)
-        for k,value in ipairs(values) do
-            if value==current then return values[1+(k-1+step(button))%#values] end
-        end
-        return values[1]
-    end
     v.select=change(function(n) L.selected=n end)
-    v.nextMap=change(function(button) selectMap(1+(L.map-1+step(button))%#maps) end)
-    v.nextState=change(function(button)
-        L.state=nextValue(hasFlag(maps[L.map]) and flagStates or states,L.state,button)
-    end)
+    v.selectMap=change(selectMap)
+    v.selectState=change(function(n) L.state=v.states[n] end)
     v.toggleGrid=change(function() cfg.snapGrid=not cfg.snapGrid; updateGrid(cfg) end)
     v.reset=change(resetDraft)
     v.save=function() L.close(true) end
@@ -430,10 +427,9 @@ local function editorControls(ui,change)
     end
     local anchored=attached(i,cfg)
     if i>1 then
-        local modes={"Attached","Separate"}
         local mode=anchored and "Attached" or "Separate"
-        field("Placement",mode,"Cycle placement. Drag an attached panel away to detach it.",function(button)
-            placement(i,nextValue(modes,mode,button))
+        field("Placement",mode,"Cycle placement. Drag an attached panel away to detach it.",function()
+            placement(i,anchored and "Separate" or "Attached")
         end)
     end
     local function delta(button) return step(button)*(P.read(IsShiftKeyDown) and 10 or 1) end
@@ -835,6 +831,7 @@ function L.setup(panel,drawHUD,drawCalls,openTeams)
     L.drawHUD,L.drawCalls,L.openTeams=drawHUD,drawCalls,openTeams
     local f=panel("ForeverPvPLayout",P.studio.editorWidth,P.studio.editorHeight)
     L.window=f
+    f.filterMenu=false
     -- Keep the tabs stationary when linked panels shorten the editor.
     f:SetScript("OnDragStop",function(self)
         self:StopMovingOrSizing()
@@ -942,6 +939,7 @@ function L.close(save,stayClosed)
     end
     L.draft,L.match,L.live,L.alertSample=nil,nil,nil,nil
     if P.copy then P.copy:Hide() end
+    if L.window.filterMenu then L.window.filterMenu:Hide() end
     L.window:Hide()
     L.grid:Hide()
     for _,f in ipairs(L.frames) do f:Hide() end
