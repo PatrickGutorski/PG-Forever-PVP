@@ -7,16 +7,16 @@ UI.tooltip=T
 -- items still go through SetHyperlink / SetInventoryItem without modification.
 function T.title(tip,text,tint)
     local r,g,b=UI.rgb(tint or "sky")
-    tip:SetText(text,r,g,b,1,true)
+    tip:SetText(P.L(text),r,g,b,1,true)
 end
 function T.line(tip,text,tint)
     local r,g,b=UI.rgb(tint or "sub")
-    tip:AddLine(text,r,g,b,true)
+    tip:AddLine(P.L(text),r,g,b,true)
 end
 function T.pair(tip,label,value,tint)
     local r,g,b=UI.rgb("sub")
     local vr,vg,vb=UI.rgb(tint or "sky")
-    tip:AddDoubleLine(label,value,r,g,b,vr,vg,vb)
+    tip:AddDoubleLine(P.L(label),P.L(value),r,g,b,vr,vg,vb)
 end
 function T.color(text,tint)
     return "|cff"..(UI.palette[tint] or UI.statColors[tint] or tint)..text.."|r"

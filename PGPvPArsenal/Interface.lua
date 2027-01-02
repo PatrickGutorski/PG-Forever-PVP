@@ -90,7 +90,7 @@ local function search(x,y,w,h,hint)
             if box:GetText()=="" then prompt:Show() end
         end)
     end
-    prompt:SetText(hint or "Search by player")
+    prompt:SetText(P.L(hint or "Search by player"))
     if box:GetText()=="" and not box:HasFocus() then prompt:Show() else prompt:Hide() end
     box:Show()
 end
@@ -470,8 +470,8 @@ local function options(v)
     else
         local owner=P.d.displayName or P.key
         section("Match data","Ledger")
-        add("Match export","Copy all matches for "..owner.." as CSV.","Export",function() v.run("export") end)
-        add("New session","Reset counters for "..owner.." and keep match history.","Start",P.startSession)
+        add("Match export",P.phrase("Copy all matches for {1} as CSV.",owner),"Export",function() v.run("export") end)
+        add("New session",P.phrase("Reset counters for {1} and keep match history.",owner),"Start",P.startSession)
         section("Troubleshooting","Settings")
         add("Diagnostics",#P.unavailable.." unavailable events. Copy recent performance data.","Report",v.diagnostics)
         add("Blocked actions","Copy recent WoW action warnings and activity.","Report",function() v.run("blocked") end)

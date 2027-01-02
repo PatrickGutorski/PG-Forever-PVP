@@ -35,7 +35,7 @@ function U.teamHeader(c,v,x,y,w,narrow)
         local iconX=left and rankX-size-2 or rankX+rankW+2
         fit(c,rankX,y,rankW,h,side.average,numberSize,side.tint,"CENTER")
         c:icon("AverageRank",iconX,y+floor((h-size)/2),size,side.tint)
-        local tip=side.label.." average PvP rank|n"..T.field("Average rank",side.average,side.tint)
+        local tip=P.phrase("{1} average PvP rank",P.L(side.label)).."|n"..T.field("Average rank",side.average,side.tint)
             .."|n"..T.field("Ranks reported",side.rankCount.." of "..side.total.." players")
         c:hit(left and center-rankArea or center,y,rankArea,h,nil,tip)
     end
@@ -68,7 +68,7 @@ function U.teamClasses(c,v,x,y,w,step)
             local dotX=k.left>k.right and center-45 or center+38
             c:art("Disc",dotX,top+floor((step-7)/2),7,7,k.color,-3,.72)
         end
-        local tip=k.selected and not v.compact and "Clear class filter" or "Show "..k.label.." players"
+        local tip=k.selected and not v.compact and "Clear class filter" or P.phrase("Show {1} players",P.L(k.label))
         c:hit(x,top,w,step,k.choose,tip)
     end
 end
@@ -85,7 +85,7 @@ local function roster(c,v,i,x,w)
         local y,r=128+(j-a)*26,side.rows[j]
         if r.heading or r.own then c:rect(x,y,w,25,r.own and "active" or "raised",-5) end
         c:rect(markerX,y+5,3,16,r.color,-3)
-        fit(c,nameX,y,w-80,26,r.name,14,r.color,left and "LEFT" or "RIGHT")
+        fit(c,nameX,y,w-80,26,r.name,14,r.color,left and "LEFT" or "RIGHT",not r.heading)
         local rank=r.rank and "R"..r.rank or "—"
         c:label(rankX,y,50,26,r.heading and (r.folded and "+" or "–") or rank,14,
             r.heading and "violet" or r.rank and "sub" or "dim",left and "RIGHT" or "LEFT")

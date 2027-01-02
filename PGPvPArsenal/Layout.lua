@@ -910,7 +910,7 @@ function L.setup(panel,drawHUD,drawCalls,openTeams)
 end
 
 function L.open(i)
-    if P.read(InCombatLockdown) then print("PvP Arsenal • Edit the HUD after combat."); return end
+    if P.read(InCombatLockdown) then print("PvP Arsenal • "..P.L("Edit the HUD after combat.")); return end
     if L.draft then return end
     endDrag(false)
     L.returnToWindow=P.window:IsShown()

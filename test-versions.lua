@@ -33,7 +33,7 @@ local function client(version,db)
         end,
     }
     env.print=function(text) table.insert(c.notices,text) end
-    for _,file in ipairs({"Engine","VersionCheck"}) do
+    for _,file in ipairs({"Engine","Locale","VersionCheck"}) do
         setfenv(assert(loadfile(prefix.."/"..file..".lua")),env)(prefix,P)
     end
     P.startVersionCheck()

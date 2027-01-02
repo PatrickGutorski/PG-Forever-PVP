@@ -33,7 +33,7 @@ local function panel(name,w,h)
 end
 local function button(f,x,y,w,title,fn)
     local b=CreateFrame("Button",nil,f,"UIPanelButtonTemplate")
-    b:SetSize(w,23); b:SetPoint("TOPLEFT",x,y); b:SetText(title); b:SetScript("OnClick",fn)
+    b:SetSize(w,23); b:SetPoint("TOPLEFT",x,y); b:SetText(P.L(title)); b:SetScript("OnClick",fn)
     return b
 end
 local A=P.analytics
@@ -1099,7 +1099,7 @@ function G.linkQuest(q,button)
     if not q or button~="LeftButton" or not read(IsShiftKeyDown) then return false end
     local link=read(GetQuestLink,q.id)
     if not link or link=="" then
-        print("PvP Arsenal • No quest link available. Check that the quest is in your log.")
+        print("PvP Arsenal • "..P.L("No quest link available. Check that the quest is in your log."))
         return true
     end
     local chat=ChatFrameUtil or {}
@@ -1109,7 +1109,7 @@ function G.linkQuest(q,button)
     if open and not read(chat.GetActiveWindow or ChatEdit_GetActiveWindow) then
         open(link)
     else
-        print("PvP Arsenal • Open chat and make room for the quest link.")
+        print("PvP Arsenal • "..P.L("Open chat and make room for the quest link."))
     end
     return true
 end
@@ -1404,7 +1404,7 @@ local function copyReport(title,out)
     end
     P.copy.heading:SetTextColor(UI.rgb("sky"))
     P.copy.edit:SetTextColor(UI.rgb("sub"))
-    P.copy.heading:SetText(title)
+    P.copy.heading:SetText(P.L(title))
     P.copy:Show(); P.copy.edit:SetText(table.concat(out,"\n")); P.copy.edit:SetFocus(); P.copy.edit:HighlightText()
 end
 local function export()
@@ -1453,7 +1453,7 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     end
     if L.draft and cmd~="minimap" then
         if cmd=="live" then return L.close(false,true) end
-        print("PvP Arsenal • Save or cancel your HUD changes first.")
+        print("PvP Arsenal • "..P.L("Save or cancel your HUD changes first."))
         return
     end
     if P.uiHidden and (cmd=="export" or cmd=="blocked") then P.uiHidden=nil end
@@ -1462,7 +1462,7 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     elseif cmd=="live" then return dismissSummary()
     elseif cmd=="undorepair" then
         local count=A.undoRepair(P.db)
-        print("PvP Arsenal • Restored "..count.." matches across all characters.")
+        print("PvP Arsenal • "..P.phrase("Restored {1} matches across all characters.",count))
         if P.window:IsShown() then P.refresh() end
     elseif cmd=="session" then P.startSession()
     elseif cmd=="hud" then
@@ -1472,13 +1472,13 @@ SlashCmdList.FOREVERPVPCONTROL=function(input)
     elseif cmd=="testalert" then
         local m=P.d.live or alertSample
         if P.uiHidden or (P.d.live and not L.visible(2)) or P.cfg.showAnnouncements==false or m.result or m.ended then
-            print("PvP Arsenal • Battle Alerts is hidden here. Check Settings → Battle Alerts.")
+            print("PvP Arsenal • "..P.L("Battle Alerts is hidden here. Check Settings → Battle Alerts."))
             return
         end
         local samples={Basin="Farm 3 incoming",Pines="EFC mid",Isles="Ship 3 incoming",Frost="TP 3 incoming"}
         local text=samples[O.scene(m.map)]
         if not text or not O.report(m,text,nil,nil,"test") then
-            print("PvP Arsenal • No test alert is available for this map.")
+            print("PvP Arsenal • "..P.L("No test alert is available for this map."))
         end
     elseif cmd=="buffpreview" then return P.previewBuffReminder("command")
     elseif cmd=="buffs" then copyReport("Last battleground buff scan",P.buffDiagnostics())

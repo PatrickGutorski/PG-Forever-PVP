@@ -3,6 +3,7 @@ if ...~="design-tests" then
     assert(loadfile("test-session.lua"))()
     assert(loadfile("test-blocked.lua"))()
     assert(loadfile("test-versions.lua"))()
+    assert(loadfile("test-locales.lua"))()
 end
 local P={}
 local noop=function() end
@@ -2932,11 +2933,14 @@ do
     local node=P.d.live.nodes[3]
     local ends=node.ends
     node.ends=time()+17
+    P.useLanguage("deDE")
+    P.render()
     reportClick(h,"RightButton")
     assert(#messages==0)
     reportClick(h,"LeftButton")
     assert(table.remove(messages)=="Lumber Mill contested by Horde - 00:17 remaining")
     assert(h.macrotext1=="/i Lumber Mill contested by Horde - 00:17 remaining")
+    P.useLanguage()
     local msg=h.macrotext1:sub(4)
     O.echo(P.d.live,msg,"Other")
     O.echo(P.d.live,"unrelated",P.guid)
@@ -3121,9 +3125,11 @@ do
     local playerClass="PRIEST"
     UnitClass=function(unit) return unit,playerClass end
     covered=false
+    P.useLanguage("koKR")
     P.buffReport(game,true)
     P.render()
     assert(b:IsShown() and b.macrotext1=="/i "..request)
+    P.useLanguage()
     assert(cast.tip:find("Power Word: Fortitude") and cast.width==40 and cast.height==40)
     assert(modal.ui.pools.item[1].texture==1253)
     assert(cast:IsShown() and cast.type1=="spell" and cast.spell=="Power Word: Fortitude" and cast.unit=="player")

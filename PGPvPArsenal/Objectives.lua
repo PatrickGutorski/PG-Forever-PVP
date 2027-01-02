@@ -38,7 +38,7 @@ local aliases={
         {"snowfall","schneefall"},{"iceblood gy","eisblutfriedhof"},{"frostwolf gy","friedhof der frostwölfe"},{"relief hut","heilerhütte"}}
 }
 function O.scene(map)
-    local s=map:lower()
+    local s=P.mapKey(map):lower()
     if s:find("alterac") then return "Frost" end
     if s:find("warsong") or s:find("kriegshymnen") then return "Pines" end
     if s:find("arathi") then return "Basin" end
@@ -51,7 +51,8 @@ end
 local function identify(scene,text)
     if scene=="Basin" and text:find("%f[%a]mine%f[%A]") then return 4 end
     for i,name in ipairs(maps[scene] or {}) do
-        if text:find(name:lower(),1,true) or contains(text,(aliases[scene] or {})[i]) then return i end
+        if text:find(name:lower(),1,true) or contains(text,(aliases[scene] or {})[i])
+            or P.gameLocale~="enUS" and text:find(P.clientLabel(name):lower(),1,true) then return i end
     end
 end
 -- Map pins may include the center flag. Never treat its widget as a capturable base.
@@ -135,8 +136,8 @@ local function set(node,state,side,seconds)
     node.changed=time()
 end
 local function faction(s)
-    if s:find("alliance") or s:find("allianz") then return A end
-    if s:find("horde") then return H end
+    if s:find("alliance") or s:find("allianz") or s:find(P.clientLabel(A):lower(),1,true) then return A end
+    if s:find("horde") or s:find(P.clientLabel(H):lower(),1,true) then return H end
 end
 local function currentScores(m)
     if not m.bars then return end
@@ -824,6 +825,11 @@ local function background(f,r,g,b)
 end
 -- Practice shares the live wheel's artwork and hit boxes. Only live
 -- buttons receive secure templates, macros and temporary key bindings.
+local function captionText(label,key,size)
+    local value=P.L(key)
+    label:SetFont(P.font(value),size,"")
+    label:SetText(value)
+end
 local function wheelArt(menu,attack,prefix)
     menu:SetSize(182,182)
     -- Keep the cursor anchor unless the outer disc would cross a screen edge.
@@ -870,7 +876,7 @@ local function wheelArt(menu,attack,prefix)
             local key=text(b,10,-10)
             b.caption,b.shortcut=label,key
             key:SetText(i==6 and "C" or "")
-            label:SetText(attack and i==6 and "Attack" or caption)
+            captionText(label,attack and i==6 and "Attack" or caption,i==6 and 12 or 19)
             local function reset()
                 if key then key:SetTextColor(P.UI.rgb("sub")) end
                 if i==6 then
@@ -880,21 +886,21 @@ local function wheelArt(menu,attack,prefix)
                     wedge:SetVertexColor(.11,.18,.28)
                     label:SetTextColor(P.UI.rgb("sky"))
                 end
-                detail:SetText(slot.direction or "")
+                captionText(detail,slot.direction or "",11)
             end
             reset()
             b:SetScript("OnEnter",function()
                 wedge:SetVertexColor(1,.82,.5)
                 label:SetTextColor(.04,.07,.13)
                 if key then key:SetTextColor(.04,.07,.13) end
-                detail:SetText(slot.direction or attack and (i==6 and "Attack" or caption.." def") or (i==6 and "Clear" or caption.." inc"))
+                captionText(detail,slot.direction or attack and (i==6 and "Attack" or caption.." def") or (i==6 and "Clear" or caption.." inc"),11)
             end)
             b:SetScript("OnLeave",reset)
         else
             -- Keep Cancel visible alongside route directions and call previews.
             local cancel=text(b,12,-16)
             b.caption=cancel
-            cancel:SetText(caption)
+            captionText(cancel,caption,12)
             local function normal() cancel:SetTextColor(P.UI.rgb("red")) end
             normal()
             b:SetScript("OnEnter",function() cancel:SetTextColor(1,1,1) end)
@@ -1365,7 +1371,8 @@ local function secureCall(m,node,x,y,w,h,rowLeft)
         s.defense.menu:Hide()
     end
     local scale=hud:GetEffectiveScale()/UIParent:GetEffectiveScale()
-    if not changed and s.active and s.name==node.name and s.rowLeft==rowLeft and s.rowWidth==x-rowLeft and s.x==left+x and s.y==top-y and s.scale==scale and s.match==m then return end
+    if not changed and s.locale==P.locale and s.active and s.name==node.name and s.rowLeft==rowLeft and s.rowWidth==x-rowLeft and s.x==left+x and s.y==top-y and s.scale==scale and s.match==m then return end
+    s.locale=P.locale
     s.active,s.name,s.x,s.y,s.scale,s.match=true,node.name,left+x,top-y,scale,m
     s.toggle:SetScale(scale)
     s.toggle:ClearAllPoints()
@@ -1387,18 +1394,18 @@ local function secureCall(m,node,x,y,w,h,rowLeft)
         local name=shortNames[node.name] or node.name
         local outbound=attack==enemy
         wheel.direction=wsg and (outbound and "Going out" or "Going in") or nil
-        wheel.detail:SetText(wheel.direction or "")
+        captionText(wheel.detail,wheel.direction or "",11)
+        captionText(wheel.choices[7].caption,"Cancel",12)
         if wsg then name=enemy and "EFC" or "FC" end
-        wheel.title:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",#name>6 and 10 or #name>3 and 13 or 18,"")
-        wheel.title:SetText(name)
+        captionText(wheel.title,name,#name>6 and 10 or #name>3 and 13 or 18)
         for i=1,6 do
             local text=wsg and routeCall(enemy,outbound,i) or wheelCall(node,i,attack)
             local choice=wheel.choices[i]
             local label=choice.caption
-            label:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",wsg and 11 or i==6 and 12 or 19,"")
             label:ClearAllPoints()
             label:SetPoint("CENTER",0,(wsg or i==6) and 5 or 0)
-            label:SetText(wsg and routeNames[i] or i==6 and (attack and "Attack" or "Clear") or i==5 and "5+" or i)
+            local caption=wsg and routeNames[i] or i==6 and (attack and "Attack" or "Clear") or i==5 and "5+" or i
+            captionText(label,caption,wsg and 11 or i==6 and 12 or 19)
             choice.shortcut:SetText(mouseOnly and "" or i==6 and "C" or wsg and tostring(i) or "")
             choice:SetScript("PostClick",function(_,button,down)
                 if down or button~="LeftButton" then return end
@@ -1907,7 +1914,7 @@ end
 local function announcementText(c,x,y,width,r)
     local short=r.incoming and r.tag:gsub("Incoming","Inc")
     local label=c:hudLabel(x,y,width,style.row,r.tag,style.value,r.tint,"LEFT",short)
-    return label:IsTruncated() or label:GetText()~=r.tag
+    return label:IsTruncated() or label:GetText()~=P.L(r.tag)
 end
 function O.drawAnnouncements(c,m)
     if not announcementsEnabled(m) then return 0 end
@@ -1950,7 +1957,7 @@ function O.drawAnnouncements(c,m)
             local name=#r.name>12 and shortNames[r.name] or r.name
             local label=c:hudLabel(textX,y,messageX-textX-rowInset,style.row,name,style.body,"text","LEFT",shortNames[r.name])
             abbreviated=announcementText(c,messageX,y,messageEnd-messageX-4,r)
-                or label:IsTruncated() or label:GetText()~=r.name
+                or label:IsTruncated() or label:GetText()~=P.L(r.name)
         end
         c:label(messageEnd,y,width-panelInset-messageEnd,style.row,math.ceil(remaining).."s",style.detail,"sub","RIGHT")
         if abbreviated then

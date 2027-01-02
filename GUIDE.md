@@ -12,6 +12,14 @@ For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in ga
 
 Keep all files inside the addon folder, including `Media` and `StudioDark`. For later updates, replace `PGPvPArsenal` with the latest folder and keep your client's **WTF** folder. See [installation help](INSTALL.md) and the [changelog](CHANGELOG.md).
 
+### Interface language
+
+PvP Arsenal follows your WoW client language by default. Open **Settings → Language** at the top of any Settings page to switch immediately. The choice applies to all characters on the account. Choose **Game language** to follow the client again.
+
+The interface supports English, German, Spanish (shared by both Spanish regions), French, Italian, Brazilian Portuguese, Russian, Korean, Simplified Chinese and Traditional Chinese. Unknown languages and missing translations fall back to English.
+
+The setting affects addon menus, tooltips and alerts. Team callouts, score announcements, buff requests and their chat drafts stay in English. WoW supplies its own item and spell tooltips in the client language.
+
 ### Update notices
 
 When you log in or join a party, raid, battleground or guild, PvP Arsenal exchanges version numbers through WoW’s hidden addon messages. If two different characters report the same newer version during one session, you get a private chat notice. The addon remembers the highest version announced across characters and reloads. It saves no player names for this check.

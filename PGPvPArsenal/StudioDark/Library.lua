@@ -155,7 +155,7 @@ local function roster(c,v)
     U.pager(c,791,268,#v.roster,a,b,prev,more)
     local function row(y,r)
         local h,size=r and 40 or 34,r and 15 or 13
-        fit(c,248,y,182,h,r and r.name or "Player",size,r and (r.faction==1 and "blue" or "red") or "dim")
+        fit(c,248,y,182,h,r and r.name or "Player",size,r and (r.faction==1 and "blue" or "red") or "dim",nil,r~=nil)
         local x=442
         for _,col in ipairs(columns) do
             local key=col[1]

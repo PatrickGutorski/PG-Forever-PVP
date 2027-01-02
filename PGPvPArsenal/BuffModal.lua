@@ -233,12 +233,12 @@ end
 
 function P.previewBuffReminder(mode)
     if InCombatLockdown() then
-        print("PvP Arsenal • Preview the buff reminder after combat.")
+        print("PvP Arsenal • "..P.L("Preview the buff reminder after combat."))
         return
     end
     if mode=="command" and preview then return close() end
     if P.uiHidden then
-        print("PvP Arsenal • Show the panels using the minimap button to preview buffs.")
+        print("PvP Arsenal • "..P.L("Show the panels using the minimap button to preview buffs."))
         return
     end
     if match then return end

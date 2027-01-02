@@ -133,7 +133,7 @@ local function choose(i,key)
     if not T.active or not step or not step.choice or not T.wheel.menu:IsShown() then return end
     if i==step.choice and step.requiredKey and keyboardEnabled() and key~=step.requiredKey then
         -- Keep the wheel open so a mouse click can be corrected immediately.
-        T.wheel.detail:SetText("Press "..step.requiredKey)
+        T.wheel.detail:SetText(P.L("Press").." "..step.requiredKey)
         return
     end
     T.wheel.menu:Hide()
@@ -400,7 +400,25 @@ local function scene(step)
     hud:finish()
     T.hud:Show()
 end
+-- The original line breaks are for English. Translate the whole instruction
+-- first and find a word boundary near the middle of the translated text.
+local function instructionText(text)
+    if P.locale=="enUS" then return text end
+    local whole=text:gsub("\n"," ")
+    local translated=P.L(whole)
+    if translated==whole then return text end
+    if not text:find("\n") and #translated<=38 then return translated end
+    local split,delta=nil,#translated
+    local pattern=(P.locale=="zhCN" or P.locale=="zhTW") and "()[^\128-\191]" or "()%s"
+    for pos in translated:gmatch(pattern) do
+        local diff=math.abs(#translated/2-pos)
+        if diff<delta then split,delta=pos,diff end
+    end
+    if not split or split==1 then return translated end
+    return translated:sub(1,split-1).."\n"..translated:sub(split):gsub("^%s+","")
+end
 local function lines(c,y,text,size,tint)
+    text=instructionText(text)
     for line in text:gmatch("[^\n]+") do
         U.fit(c,26,y,304,21,line,size,tint)
         y=y+21
@@ -409,6 +427,7 @@ end
 -- Keep the card aligned with the progress bar and center the entire
 -- prompt, including the accent, whether it takes one or two lines.
 local function instruction(c,text)
+    text=instructionText(text)
     local x,y,w,h=24,190,302,64
     local lineHeight=20
     local _,breaks=text:gsub("\n","")
@@ -484,7 +503,7 @@ draw=function(retry)
     if index==1 then hint="Follow the red border to get started."
     elseif step==complete then hint="All steps complete." end
     lines(c,height-66,hint.."\nPractice calls never go to chat.",13,"dim")
-    T.heading=c:label(374,18,282,26,(step.panel or "Battle HUD").." practice",16,"text")
+    T.heading=c:label(374,18,282,26,P.phrase("{1} practice",P.L(step.panel or "Battle HUD")),16,"text")
     if not unlock then
         U.icon(c,718,16,"Close",close,"Close practice")
     end
@@ -499,7 +518,7 @@ function T.focus()
     f:SetScale(math.min(1,(UIParent:GetWidth()-20)/width,(UIParent:GetHeight()-20)/height))
     if P.read(InCombatLockdown) then
         f:Hide()
-        print("PvP Arsenal • HUD practice will resume after combat.")
+        print("PvP Arsenal • "..P.L("HUD practice will resume after combat."))
     else
         f:Show()
         f:Raise()

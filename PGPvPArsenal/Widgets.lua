@@ -165,13 +165,12 @@ function UI:flagSweep(x,y,width)
     f:Show()
 end
 local function text(f) return f:CreateFontString(nil,"OVERLAY","GameFontHighlight") end
-function UI:label(x,y,w,h,value,size,color,align,shadow)
+function UI:label(x,y,w,h,value,size,color,align,shadow,verbatim)
     local l=nextRegion(self,"text",text)
     place(l,x,y,w,h)
-    -- Use Arial Narrow for the tilde and Cyrillic glyphs on Latin clients.
-    local fallback=type(value)=="string" and (value:find("~",1,true) or value:find("[\208-\211][\128-\191]"))
-    local font=fallback and "Fonts\\ARIALN.TTF" or STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
-    l:SetFont(font,size or 13,"")
+    if not verbatim then value=P.L(value) end
+    local font=P.font(value)
+    if l:SetFont(font,size or 13,"")==false then l:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size or 13,"") end
     l:SetJustifyV("MIDDLE"); l:SetWordWrap(false)
     l:SetJustifyH(align or "LEFT")
     if shadow then
@@ -190,7 +189,7 @@ end
 function UI.fitHudText(label,size,short)
     if not label:IsTruncated() then return end
     if short then
-        label:SetText(short)
+        label:SetText(P.L(short))
         if not label:IsTruncated() then return end
     end
     local font,_,flags=label:GetFont()

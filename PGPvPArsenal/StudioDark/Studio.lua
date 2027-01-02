@@ -113,8 +113,8 @@ local function button(c,x,y,w,t,fn,primary,tip,h)
     return c:hit(x,y,w,h,fn,tip)
 end
 -- Use the client font at the regular size unless a dynamic value needs fitting.
-local function fit(c,x,y,w,h,t,size,color,align)
-    local label=c:label(x,y,w,h,t,size,color,align)
+local function fit(c,x,y,w,h,t,size,color,align,verbatim)
+    local label=c:label(x,y,w,h,t,size,color,align,nil,verbatim)
     c.fitHudText(label,size)
     return label
 end
@@ -284,7 +284,12 @@ local function tabs(c,x,y,w,values,sel,onSelect)
     end
 end
 local function pager(c,x,y,n,a,b,back,more)
-    fit(c,x-26,y,142,31,n>0 and a.." – "..b.."  of  "..n or "0 results",14,n>0 and "sub" or "dim","RIGHT")
+    local label="0 results"
+    if n>0 then
+        local range=a.." – "..b
+        label=P.locale=="enUS" and range.."  of  "..n or P.phrase("{1} of {2}",range,n)
+    end
+    fit(c,x-26,y,142,31,label,14,n>0 and "sub" or "dim","RIGHT")
     icon(c,x+121,y,"Left",back,"Previous page")
     icon(c,x+152,y,"Right",more,"Next page")
 end
@@ -346,7 +351,7 @@ function U.itemRow(c,x,y,w,textWidth,key,title,detail,detailWidth)
     local name,_,_,click=c:item(x,y+5,34,key)
     local savedName=type(key)=="string" and key:match("%[([^%]]+)%]")
     local label=title or savedName or name or "Item #"..(c.itemID(key) or key)
-    fit(c,x+44,y+2,textWidth,21,label,15,"sky")
+    fit(c,x+44,y+2,textWidth,21,label,15,"sky",nil,true)
     fit(c,x+44,y+23,detailWidth or textWidth,18,detail,13,"dim")
     return click
 end
@@ -432,7 +437,7 @@ local function sidebar(c,v)
     item("Settings","Settings",function() v.settings(1) end,p=="settings")
     rule(c,19,706,168)
     U.portrait(c,14,722,40,v.selectedCharacter,"nav")
-    fit(c,66,722,106,21,v.name,16,v.selectedCharacter and v.selectedCharacter.classColor or "sky")
+    fit(c,66,722,106,21,v.name,16,v.selectedCharacter and v.selectedCharacter.classColor or "sky",nil,true)
     fit(c,66,743,106,19,(v.offline and "Saved • " or "").."Rank "..(v.rank or "—"),13,v.rank and c.statColors.rp or "dim")
     c:icon("Right",178,736,12,"accent")
     c:hit(11,707,186,66,function() v.go("characters") end)

@@ -884,7 +884,7 @@ local function startAddon()
     P.key=UnitName("player").."-"..GetRealmName()
     local repaired=P.analytics.repairHistory(P.db)
     if repaired>0 then
-        print("PvP Arsenal • Corrected "..repaired.." saved matches from verified rosters. /pvpa undorepair restores all originals.")
+        print("PvP Arsenal • "..P.phrase("Corrected {1} saved matches from verified rosters. /pvpa undorepair restores all originals.",repaired))
     end
     local chars=P.db.characters
     -- Retire only the old Field Log, including for offline characters.
@@ -919,9 +919,10 @@ local function login()
     -- settings and can replay the lesson with /pvpa tutorial.
     ForeverPvPDB=ForeverPvPDB or {version=1,characters={},settings={},tutorialStep=1}
     P.db=ForeverPvPDB
+    P.cfg=P.db.settings
+    P.useLanguage(P.cfg.language)
     P.actions.start()
     P.startVersionCheck()
-    P.cfg=P.db.settings
     if P.db.tutorialStep then return P.tutorial.start(startAddon) end
     startAddon()
 end

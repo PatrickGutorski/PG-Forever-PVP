@@ -44,7 +44,7 @@ function P.startVersionCheck()
         elseif first[v]~=sender then
             notified=n
             P.db.lastUpdateNotice=v
-            print("PvP Arsenal • Version "..v.." is available. You have "..version..". Update through CurseForge or GitHub.")
+            print("PvP Arsenal • "..P.phrase("Version {1} is available. You have {2}. Update through CurseForge or GitHub.",v,version))
         end
     end
 

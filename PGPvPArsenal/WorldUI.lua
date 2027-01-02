@@ -10,6 +10,7 @@ local function classLabel(e)
     local token=e.class
     if not token or token=="" then return "" end
     local name=P.UI.classNames[P.UI.classIndex[token]] or token:sub(1,1):upper()..token:sub(2):lower()
+    name=P.L(name)
     local tint=color(e)
     return tint=="text" and name or "|cff"..tint..name.."|r"
 end
@@ -67,7 +68,7 @@ local function menu(e)
         end)
         y=y+itemHeight
     end
-    ui.fitHudText(ui:label(14,y,menuWidth-48,24,e.name,16,color(e)),16)
+    ui.fitHudText(ui:label(14,y,menuWidth-48,24,e.name,16,color(e),nil,nil,true),16)
     ui:icon("Close",menuWidth-27,y+5,14,"sub")
     ui:hit(menuWidth-34,y,30,26,function() f:Hide() end,"Close")
     ui:label(14,y+24,menuWidth-28,22,saved and "Change Kill on Sight reason" or "Add to Kill on Sight",13,"sky")
@@ -345,7 +346,7 @@ local function row(ui,e,y,w,preview,active,assignedName)
     local width=(not active or targeting) and w-198 or w-(warning and 130 or 82)
     local kit=preview and e.samplePing or pingKit(e)
     if kit then width=width-24 end
-    local name=ui:label(40,y,width,h,assignedName or e.name,style.body,color(e))
+    local name=ui:label(40,y,width,h,assignedName or e.name,style.body,color(e),nil,nil,true)
     if not e.plate then P.UI.fitHudText(name,style.body) end
     if kit then
         local x=44+math.min(width,math.ceil(name:GetStringWidth()))

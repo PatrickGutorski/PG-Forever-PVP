@@ -569,12 +569,12 @@ function W.rows()
 end
 function W.diagnose()
     local s=W.plateStats
-    if not tracking() then print("Threat Tracker • Scanning disabled in this area"); return end
-    if not s then print("Threat Tracker • Waiting for first scan"); return end
-    print(("Threat Tracker • %s • Plates %d • Units %d • No ID %d • Enemy plates %d • Rows %d • Temporary %d"):format(
-        P.layout.area(),s.frames,s.units,s.noID,s.enemies,#W.rows(),s.temporary))
-    print(("Skipped • Hidden %d • No name %d • Player unknown %d • Team unknown %d • Friendly %d • NPC %d • Dead %d • Other %d"):format(
-        s.hidden,s.noName,s.unknownPlayer,s.unknownTeam,s.friendly,s.npc,s.dead,s.other))
+    if not tracking() then print(P.L("Threat Tracker • Scanning disabled in this area")); return end
+    if not s then print(P.L("Threat Tracker • Waiting for first scan")); return end
+    print(P.L(("Threat Tracker • %s • Plates %d • Units %d • No ID %d • Enemy plates %d • Rows %d • Temporary %d"):format(
+        P.layout.area(),s.frames,s.units,s.noID,s.enemies,#W.rows(),s.temporary)))
+    print(P.L(("Skipped • Hidden %d • No name %d • Player unknown %d • Team unknown %d • Friendly %d • NPC %d • Dead %d • Other %d"):format(
+        s.hidden,s.noName,s.unknownPlayer,s.unknownTeam,s.friendly,s.npc,s.dead,s.other)))
 end
 function W.start()
     P.d.realm=GetRealmName()
