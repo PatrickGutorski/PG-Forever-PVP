@@ -140,7 +140,9 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 Turn on **Settings → Battle Alerts → Missing buff reminder**. Choose **Preview buff reminder** to see a sample dialog without casting spells, changing preferences or sending chat. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden.
 
-The dialog lists each missing buff with its icon, name and player count. **Cast on** shows the next eligible teammate for a spell your class knows. Click once per player. Each click casts the single-target version without switching your target. Paladins can use the arrow to cycle through learned blessings. The count shows how many players still need a blessing. If the recipient changes before you click, the dialog refreshes so you can check the new name first.
+The dialog lists each missing buff with its icon, name and player count. **Cast on** shows the next eligible teammate for a spell your class knows. When you know the **Group buff**, the dialog shows only that version. It falls back to the single-target spell if you have not learned the group version or WoW reports it as unusable. Click to cast on the named teammate without switching your target. If the recipient changes before you click, the dialog refreshes so you can check the new name first.
+
+Priests can cast **Prayer of Fortitude**, druids **Gift of the Wild** and mages **Arcane Brilliance**. Paladins can use the arrow to cycle through blessings. The matching **Greater Blessing** appears when learned. Group spells may consume reagents. Each click casts once, and the next scan updates the count for players who still need the buff.
 
 - **Post reminder** checks the counts again and posts the remaining requests to instance chat. Nothing posts automatically.
 - **×** dismisses the reminder for this match. The dialog also closes when you or a teammate posts a reminder or the battle starts.

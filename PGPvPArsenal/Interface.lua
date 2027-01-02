@@ -356,7 +356,7 @@ local function options(v)
                 L.views[mode],function() L.selectView(entry.name,L.nextView(L.viewFor(entry.name))) end)
         end
     elseif i==2 then
-        switch("buffReminder","Missing buff reminder","Open a dialog to cast your buffs or post to instance chat.")
+        switch("buffReminder","Missing buff reminder","Prefer group buffs when available. Click to cast or post in chat.")
         add("Buff reminder time","Seconds before the gates open. Left adds 5, right subtracts 5.",P.buffSeconds().."s",function(button)
             cfg.buffSeconds=P.buffSeconds(button=="RightButton" and -1 or 1)
         end)

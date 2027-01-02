@@ -1257,6 +1257,9 @@ do
             roster.player=class
             local rows=P.buffRows(missing)
             assert(#rows==4)
+            local group=rows[i]
+            assert(group.group and group.own)
+            assert(group.name==({"Prayer of Fortitude","Gift of the Wild","Arcane Brilliance","Greater Blessing of Might"})[i])
             for k,row in ipairs(rows) do
                 if k==i then
                     assert(row.own and row.unit==({"raid3","raid2","raid2","raid4"})[i])
@@ -1277,7 +1280,7 @@ do
     check("Blessings (4)")
     do
         local book,scan=C_SpellBook,C_UnitAuras.GetAuraDataByIndex
-        C_SpellBook={IsSpellKnown=function(id) return id==19740 or id==19742 end}
+        C_SpellBook={IsSpellKnown=function(id) return id==19740 or id==19742 or id==25894 end}
         roster.player="PALADIN"
         C_UnitAuras.GetAuraDataByIndex=function(unit,i,filter)
             local aura=scan(unit,i,filter)
@@ -1285,9 +1288,11 @@ do
             return aura
         end
         local _,_,missing=P.buffReport(match,true)
-        local might,wisdom=P.buffRows(missing,0)[1],P.buffRows(missing,1)[1]
+        local normal,greater=P.buffRows(missing,0),P.buffRows(missing,1)
+        assert(#normal==1 and #greater==1)
+        local might,wisdom=normal[1],greater[1]
         assert(might.cycle and might.name=="Blessing of Might" and might.unit=="raid3")
-        assert(wisdom.name=="Blessing of Wisdom" and wisdom.unit=="raid2")
+        assert(wisdom.group and wisdom.name=="Greater Blessing of Wisdom" and wisdom.unit=="raid2")
         roster.player=nil
         C_SpellBook,C_UnitAuras.GetAuraDataByIndex=book,scan
     end
@@ -2891,13 +2896,35 @@ do
     assert(label("Power Word: Fortitude") and label("2 players missing"))
     assert(modal.ui.pools.item[1].texture==1253)
     assert(cast:IsShown() and cast.type1=="spell" and cast.spell=="Power Word: Fortitude" and cast.unit=="raid1")
+    -- A higher learned rank enables the group action with its own range check.
+    C_SpellBook.IsSpellKnown=function(id) return id==1243 or id==21564 end
+    C_Spell.GetSpellName=function(id) if id==21562 then return "Prayer of Fortitude" end end
+    C_Spell.GetSpellInfo=function(name) if name=="Prayer of Fortitude" then return {spellID=21564} end end
+    C_Spell.IsSpellInRange=function(name,unit) return name~="Prayer of Fortitude" or unit~="raid1" end
+    P.render()
+    assert(cast:IsShown() and cast.type1=="spell" and cast.unit=="raid2")
+    assert(cast.spell=="Prayer of Fortitude" and label(cast.spell) and modal.ui.pools.item[1].texture==21572)
+    assert(not label("Power Word: Fortitude") and label("Group buff • 2 missing"))
+    assert(b.macrotext1=="/i Please buff: Fortitude (2)" and #messages==0)
+    cast.scripts.PreClick(cast,"LeftButton")
+    assert(cast.type1=="spell" and cast.unit=="raid2")
+    -- Losing usability between draw and click must not cast a different spell.
+    C_Spell.IsSpellInRange=nil
+    C_Spell.IsSpellUsable=const(false)
+    cast.scripts.PreClick(cast,"LeftButton")
+    assert(not cast:GetAttribute("type1"))
+    cast.scripts.PostClick(cast,"LeftButton",false)
+    assert(cast.spell=="Power Word: Fortitude" and not label("Prayer of Fortitude"))
+    C_Spell.IsSpellUsable=const(true)
+    P.render()
+    assert(cast.spell=="Prayer of Fortitude" and cast.unit=="raid1")
     cast.scripts.PreClick(cast,"LeftButton")
     assert(cast.type1=="spell" and cast.unit=="raid1")
     covered.raid1=true
     cast.scripts.PreClick(cast,"LeftButton")
     assert(not cast:GetAttribute("type1"))
     cast.scripts.PostClick(cast,"LeftButton",false)
-    assert(cast.unit=="raid2" and label("1 player missing"))
+    assert(cast.unit=="raid2" and label("Group buff • 1 missing") and not label("Power Word: Fortitude"))
     playerClass="MAGE"
     P.render()
     assert(not cast:IsShown() and not cast:GetAttribute("unit"))
@@ -2955,6 +2982,7 @@ do
     P.model.settings(2)
     P.setting("Preview buff reminder")
     assert(modal:IsShown() and label("Preview") and modal.ui.pools.item.used==4)
+    assert(label("Prayer of Fortitude") and not label("Power Word: Fortitude"))
     assert(not cast:IsShown() and not b:GetAttribute("macrotext1") and not b.enabled)
     modal.ui.pools.hits[1].action()
     assert(not modal:IsShown() and not P.cfg.buffReminder)

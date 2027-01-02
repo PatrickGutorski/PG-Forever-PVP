@@ -90,7 +90,8 @@ local function drawRow(c,row,y)
     UI.fitHudText(label,14)
     local count=row.count==1 and "1 player missing" or row.count.." players missing"
     if row.blessings then count=row.count==1 and "1 needs a blessing" or row.count.." need a blessing" end
-    c:label(70,y+25,188,18,count,12,"dim")
+    if row.group then count="Group buff • "..row.count.." missing" end
+    c:hudLabel(70,y+25,188,18,count,12,row.group and "gold" or "dim")
     if row.cycle then
         c:icon("Right",426,y+16,16,"gold")
         c:hit(416,y+6,36,36,cycle,"Choose the next blessing")
@@ -105,6 +106,7 @@ local function drawRow(c,row,y)
         local b=frame.cast
         b.row=row
         b.tip="Cast "..row.name.." on "..row.target
+        if row.group then b.tip=b.tip.."|nGroup casts may consume a reagent." end
         b:SetAttribute("spell",row.name)
         b:SetAttribute("unit",row.unit)
         b:SetAttribute("type1","spell")

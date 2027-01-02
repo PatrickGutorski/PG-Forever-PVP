@@ -154,9 +154,18 @@ function P.buffReport(m,refresh)
     return summary,status,missing
 end
 
+local function spellName(id,fallback)
+    return read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id) or fallback
+end
+
 local function known(id)
     local check=C_SpellBook and C_SpellBook.IsSpellKnown or IsPlayerSpell or IsSpellKnown
-    return read(check,id)
+    if not check or not id then return false end
+    if read(check,id) then return true end
+    -- Some spellbooks expose only the learned rank, not the base ID.
+    local name=spellName(id)
+    local rank=name and read(C_Spell and C_Spell.GetSpellInfo,name)
+    return rank and rank.spellID and rank.spellID~=id and read(check,rank.spellID)
 end
 
 -- Use the localized, unranked spell name so the client picks the rank.
@@ -183,27 +192,40 @@ function P.buffRows(missing,choice,preview)
         if preview or (list and #list>0) then
             local s=spells[i]
             local row={count=preview and 2*i or #list}
-            local id,name,blessing
+            local id,name,blessing,groupID,groupName
             if s then
                 id,name=s[2],s[3]
-                row.own=class==s[6] and known(id)
+                if class==s[6] then
+                    row.own=known(id)
+                    groupID,groupName=s[4],s[5]
+                end
             else
                 row.blessings=true
                 id,name=blessings[1][2],"Paladin blessings"
                 if class=="PALADIN" then
                     local options={}
                     for _,option in ipairs(blessings) do
-                        if known(option[2]) then table.insert(options,option) end
+                        if known(option[2]) or known(option[3]) then table.insert(options,option) end
                     end
                     if #options>0 then
                         local option=options[1+(choice or 0)%#options]
                         blessing,id=option[1],option[2]
-                        row.own,row.cycle=true,#options>1
+                        row.own,row.cycle=known(id),#options>1
                         name="Blessing of "..blessing
+                        groupID,groupName=option[3],"Greater "..name
                     end
                 end
             end
-            row.name=(s or blessing) and read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id) or name
+            -- Offer one cast per buff. Check usability by the same unranked
+            -- name the secure button casts, including on the pre-click scan.
+            if known(groupID) then
+                local groupSpell=spellName(groupID,groupName)
+                if read(C_Spell and C_Spell.IsSpellUsable or IsUsableSpell,groupSpell)~=false then
+                    id,row.name=groupID,groupSpell
+                    row.own,row.group=true,true
+                end
+            end
+            row.name=row.name or (s or blessing) and spellName(id,name) or name
             row.icon=read(C_Spell and C_Spell.GetSpellTexture or GetSpellTexture,id)
                 or select(3,read(GetSpellInfo,id))
             if row.own then
