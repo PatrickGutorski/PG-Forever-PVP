@@ -42,14 +42,58 @@ local function beforeCast(b,button)
     b:SetAttribute("type1",nil)
 end
 
+-- Keep the title in place as the buff list grows or shrinks. Until the
+-- first drag, retain the original position above the action bars.
+local function place(f)
+    f:ClearAllPoints()
+    if type(P.cfg.buffX)=="number" and type(P.cfg.buffY)=="number" then
+        f:SetPoint("TOP",UIParent,"CENTER",P.cfg.buffX,P.cfg.buffY)
+    else
+        f:SetPoint("BOTTOM",UIParent,"CENTER",0,-126)
+    end
+end
+
+local moving
+local function stopDrag(save)
+    if not moving then return end
+    -- The secure parent can hide mid-drag. Defer protected changes until
+    -- combat ends and restore the last completed drag.
+    if InCombatLockdown() then moving="interrupted"; return end
+    frame:StopMovingOrSizing()
+    frame:SetUserPlaced(false)
+    if save and moving=="dragging" then
+        P.cfg.buffX,P.cfg.buffY=P.layout.coordinates(frame)
+    end
+    moving=nil
+    place(frame)
+end
+
 local function create()
     -- The shared secure parent hides both actions immediately in combat.
     local f=CreateFrame("Frame",nil,O.reportLayer())
     f:SetFrameStrata("FULLSCREEN_DIALOG")
-    f:SetPoint("BOTTOM",UIParent,"CENTER",0,-126)
+    f:Hide()
+    f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f.ui=UI.canvas(f)
+    local title=CreateFrame("Frame",nil,f)
+    f.title=title
+    title:SetPoint("TOPLEFT")
+    title:SetSize(width-46,48)
+    title:EnableMouse(true)
+    title:RegisterForDrag("LeftButton")
+    local hint=title:CreateTexture(nil,"HIGHLIGHT")
+    hint:SetTexture(UI.media.."MoveCursor.tga")
+    hint:SetSize(16,16)
+    hint:SetPoint("CENTER")
+    title:SetScript("OnDragStart",function()
+        if moving or InCombatLockdown() then return end
+        moving="dragging"
+        f:StartMoving()
+    end)
+    title:SetScript("OnDragStop",function() stopDrag(true) end)
+    title:SetScript("OnHide",function() stopDrag(false) end)
     local cast=CreateFrame("Button",nil,f,"SecureActionButtonTemplate")
     f.cast=cast
     UI.highlight(cast)
@@ -122,6 +166,7 @@ local function draw(text,status,missing)
     local c,post=frame.ui,frame.post
     local height=118+math.max(1,#rows)*step
     frame:SetSize(width,height)
+    if not frame:IsShown() then place(frame) end
     c:begin()
     c:card(0,0,width,height,"bg",-7)
     c:icon("BattleAlerts",18,16,20,"gold")
@@ -159,6 +204,7 @@ end
 
 function O.updateBuffReminder()
     if not RegisterStateDriver or InCombatLockdown() then return end
+    if moving=="interrupted" then stopDrag(false) end
     local current=P.d.live
     local text,status,missing
     if not P.uiHidden and not P.layout.draft then
@@ -178,6 +224,7 @@ function O.updateBuffReminder()
     end
     if not preview and not text and not status then
         if frame and frame:IsShown() then
+            stopDrag(false)
             clearCast(frame.cast)
             O.setReportText(frame.post,nil)
             frame.post:Hide()
@@ -187,7 +234,7 @@ function O.updateBuffReminder()
     end
     if not frame then frame=create() end
     if not preview and current~=match then match,choice=current,0 end
-    draw(text,status,missing)
+    if not moving then draw(text,status,missing) end
 end
 
 function P.previewBuffReminder()

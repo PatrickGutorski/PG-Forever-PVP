@@ -138,7 +138,7 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 
 ### Missing buff reminders
 
-Turn on **Settings → Battle Alerts → Missing buff reminder**. Choose **Preview buff reminder** to see a sample dialog without casting spells, changing preferences or sending chat. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden.
+Turn on **Settings → Battle Alerts → Missing buff reminder**. Choose **Preview buff reminder** to see a sample dialog without casting spells or sending chat. Drag the **Missing buffs** title with the left mouse button in the preview or the live dialog. Releasing it saves the position for both across matches and logins. The live reminder works even if the Battle HUD or Battle Alerts panel is hidden.
 
 The dialog lists each missing buff with its icon, name and player count. **Cast on** shows the next eligible teammate for a spell your class knows. When you know the **Group buff**, the dialog shows only that version. It falls back to the single-target spell if you have not learned the group version or WoW reports it as unusable. Click to cast on the named teammate without switching your target. If the recipient changes before you click, the dialog refreshes so you can check the new name first.
 

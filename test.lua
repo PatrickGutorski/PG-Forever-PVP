@@ -2873,6 +2873,21 @@ do
     game.startsAt,game.at=time()+8,time()
     P.render()
     assert(modal:IsShown() and #messages==0 and modal.strata=="FULLSCREEN_DIALOG")
+    -- Only the title moves the modal. Re-layout during the drag must not
+    -- replace the cursor position or save it until the mouse is released.
+    local drag=modal.title.scripts
+    assert(modal.clamped and not modal.scripts.OnDragStart and not P.cfg.buffX)
+    modal:SetScale(1)
+    function modal:GetTop() return self.top+UIParent:GetHeight()/2 end
+    function modal:GetCenter() return self.cx+UIParent:GetWidth()/2 end
+    function modal:StartMoving() assert(not locked); self.moving=true end
+    function modal:StopMovingOrSizing() assert(not locked and self.moving); self.moving=false end
+    drag.OnDragStart()
+    modal.cx,modal.top=-128,215
+    P.render()
+    assert(modal.moving and not P.cfg.buffX)
+    drag.OnDragStop()
+    assert(not modal.moving and ForeverPvPDB.settings.buffX==-128 and ForeverPvPDB.settings.buffY==215)
     local b,cast=modal.post,modal.cast
     local function label(text)
         for _,l in ipairs(modal.ui.pools.text) do
@@ -2934,16 +2949,23 @@ do
     -- A later server deadline moves the window; an imminent one restores it.
     event("START_TIMER",0,20)
     assert(not game.estimatedStart and not b:IsShown() and not rawget(b,"macrotext1"))
+    modal.cx,modal.top=nil,nil
     event("START_TIMER",0,7)
+    assert(modal.cx==-128 and modal.top==215)
     assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
     game.at=joined
     reportClick(b,"RightButton")
     assert(#messages==0 and b:IsShown())
+    drag.OnDragStart()
+    modal.cx,modal.top=22,44
     locked=true
+    drag.OnHide()
     P.render()
     reportClick(b,"LeftButton")
     assert(#messages==0)
     locked=false
+    P.render()
+    assert(not modal.moving and modal.cx==-128 and modal.top==215)
     covered.raid1,covered.raid2=true,true
     reportClick(b,"LeftButton")
     assert(#messages==0 and b:IsShown() and not game.buffChecked)
@@ -2984,9 +3006,19 @@ do
     assert(modal:IsShown() and label("Preview") and modal.ui.pools.item.used==4)
     assert(label("Prayer of Fortitude") and not label("Power Word: Fortitude"))
     assert(not cast:IsShown() and not b:GetAttribute("macrotext1") and not b.enabled)
+    assert(modal.cx==-128 and modal.top==215)
+    drag.OnDragStart()
+    modal.cx,modal.top=0,120
+    drag.OnDragStop()
     modal.ui.pools.hits[1].action()
     assert(not modal:IsShown() and not P.cfg.buffReminder)
+    assert(ForeverPvPDB.settings.buffX==0 and ForeverPvPDB.settings.buffY==120)
+    modal.cx,modal.top=nil,nil
     cmd("live")
+    game.buffChecked=nil
+    P.cfg.buffReminder=true
+    P.render()
+    assert(modal:IsShown() and modal.cx==0 and modal.top==120 and #messages==0)
     C_Spell,C_SpellBook=oldSpells,oldBook
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=false,hidden,alerts
     game.waiting,game.startsAt,game.buffChecked=nil,original,nil
