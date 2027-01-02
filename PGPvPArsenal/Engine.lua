@@ -226,16 +226,18 @@ local function matchClock(m)
         local active=read(api.HasMatchStarted)
         local prep=state and (state==states.StartUp or state==states.Waiting)
         local live=state and state==states.Engaged
+        local mayBeLive=not prep and active~=false
         -- A server countdown takes precedence over preparation time reported
         -- as elapsed. A real start event or gate announcement ends it directly.
         if m.startsAt and not m.estimatedStart then
-            if now<m.startsAt and not (elapsed and elapsed>120 and not prep and active~=false) then
+            local stale=mayBeLive and (live or active==true) and elapsed and elapsed>120
+            if now<m.startsAt and not stale then
                 m.duration=0
                 return
             end
             m.startedAt=math.min(now,m.startsAt)
             m.startsAt,m.waiting,m.engaged=nil,nil,true
-        elseif not prep and active~=false and (live or active==true or (elapsed and elapsed>0)) then
+        elseif mayBeLive and (live or active==true or (elapsed and elapsed>0)) then
             m.startsAt,m.estimatedStart,m.waiting,m.engaged=nil,nil,nil,true
             m.startedAt=now-(elapsed or 0)
         elseif not m.engaged then

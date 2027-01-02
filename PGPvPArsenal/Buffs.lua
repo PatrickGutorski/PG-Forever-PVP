@@ -117,11 +117,13 @@ end
 -- once per second for the prompt, then read the live auras again on click.
 local scanned,scannedAt,summary,covered
 function P.buffReport(m,refresh)
-    if not P.cfg.buffReminder or not m or not m.waiting or not m.startsAt or m.estimatedStart
+    if not P.cfg.buffReminder or not m or not m.waiting or not m.startsAt
         or m.engaged or m.ended or m.result or m.buffChecked then return end
     local now=time()
-    local due=m.startsAt-P.buffSeconds()
-    if now<due or now>=m.startsAt or (m.at and m.at>due) then return end
+    -- Use the current deadline on every draw and click. Loading or a timer
+    -- correction can put us inside the window without ever seeing its start.
+    local remaining=m.startsAt-now
+    if remaining<=0 or remaining>P.buffSeconds() then return end
     if refresh or scanned~=m or scannedAt~=now then
         scanned,scannedAt,summary,covered=m,now,report()
     end

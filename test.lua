@@ -1216,10 +1216,13 @@ do
         m.waiting=true
         m.startsAt=m.startsAt or now+10
         local text=P.buffReport(m)
-        assert(text==(expected and "Please buff: "..expected or nil),text)
+        assert(text==(expected and "Please buff: "..expected or nil),tostring(text))
     end
-    check(nil,{estimatedStart=true})
-    check(nil,{startsAt=now+9,at=now})
+    check("Fortitude (1)",{estimatedStart=true})
+    check("Fortitude (1)",{startsAt=now+9,at=now})
+    check(nil,{estimatedStart=true,startsAt=now+11})
+    check(nil,{estimatedStart=true,startsAt=now})
+    assert(not P.buffReport({waiting=true}))
     check(nil,{engaged=true})
     check(nil,{startsAt=now})
     check(nil,{ended=now})
@@ -1264,7 +1267,12 @@ elapsed=0; bg=true; P.tick()
 assert(shown("Waiting"))
 event("CHAT_MSG_BG_SYSTEM_NEUTRAL","Die Schlacht beginnt in 30 Sekunden!")
 assert(shown("00:30"))
+-- A long preparation phase alone cannot invalidate a server warning.
 elapsed=150; P.tick()
+assert(shown("00:30") and P.d.live.waiting)
+C_PvP.HasMatchStarted=const(true)
+P.tick()
+C_PvP.HasMatchStarted=nil
 assert(shown("02:30") and not P.d.live.startsAt)
 local rep={name="Silverwing Sentinels",reaction=6,currentReactionThreshold=9000,nextReactionThreshold=21000,currentStanding=12000}
 FACTION_STANDING_LABEL6="Honored"
@@ -2799,15 +2807,22 @@ do
     C_UnitAuras={GetAuraDataByIndex=function(unit,i)
         if i==1 and covered[unit] then return {name="Prayer of Fortitude"} end
     end}
-    game.waiting,game.startsAt=true,time()+11
+    local joined=game.at
+    game.waiting,game.startsAt,game.estimatedStart=true,time()+11,true
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=true,true,false
     P.render()
     local n=#reports
-    game.startsAt=time()+10
+    game.startsAt,game.at=time()+8,time()
     P.render()
     assert(#reports==n+1 and #messages==0)
     local b=reports[#reports]
     assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
+    -- A later server deadline moves the window; an imminent one restores it.
+    event("START_TIMER",0,20)
+    assert(not game.estimatedStart and not b:IsShown() and not rawget(b,"macrotext1"))
+    event("START_TIMER",0,7)
+    assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
+    game.at=joined
     reportClick(b,"RightButton")
     assert(#messages==0 and b:IsShown())
     locked=true
