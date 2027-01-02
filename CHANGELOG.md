@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.144
+
+- The **Objectives** HUD and **Now** dashboard now highlight the objective where you’re standing. Both edges and the row shading match the callout icon, switching between mint for defense and gold for attack as control changes.
+- The highlight follows you across Arathi Basin, Alterac Valley, Darkspear Islands and Warsong Gulch. It clears between objectives or when WoW doesn’t provide enough location information. In Warsong Gulch it marks the base you’re in even when the flag is away.
+
 ## 0.3.143
 
 - PvP Arsenal now shows a private chat notice when two different characters report the same newer version during one session. It checks silently in parties, raids, battlegrounds and guilds when WoW allows addon messages.
