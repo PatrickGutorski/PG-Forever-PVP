@@ -1189,6 +1189,11 @@ local function gameReport(m,text,summary,side,age,name)
     local tag=(summary or text):gsub("^%l",string.upper)
     return addReport(m,{game=true,name=name,tag=tag,tint=colors[side] or "mint"},age)
 end
+function O.timerAlert(m,summary)
+    if m==P.d.live and not m.ended and not m.result and gameReport(m,summary) then
+        P.ping(m,"gamePing")
+    end
+end
 function O.message(m,event,text,summary)
     local name,action,side=objectiveMessage(m,event,text)
     if name then
@@ -1581,8 +1586,8 @@ function O.drawBuffButton(b,width)
     c:hudLabel(48,5,width-62,22,"Post missing buffs to instance chat",15,"gold")
     b.summary=c:label(48,27,width-62,22,"",13,"text")
 end
-function O.setBuffStatus(b,text)
-    b.summary:SetText(text or "No buffs missing")
+function O.setBuffStatus(b,text,status)
+    b.summary:SetText(text or status)
     P.UI.fitHudText(b.summary,13)
     if text then b:Enable() else b:Disable() end
     b:SetAlpha(text and 1 or .6)
@@ -1592,11 +1597,11 @@ end
 local buffButton
 function O.updateBuffReminder()
     local m=P.d.live
-    local text,covered
+    local text,status
     if not P.uiHidden and not P.layout.draft and RegisterStateDriver then
-        text,covered=P.buffReport(m)
+        text,status=P.buffReport(m)
     end
-    if not text and not covered then
+    if not text and not status then
         if buffButton and buffButton:IsShown() then
             buffButton:Hide()
             buffButton.match=nil
@@ -1607,6 +1612,7 @@ function O.updateBuffReminder()
     if not buffButton then
         local b=makeReportButton("Buff report")
         buffButton=b
+        b:SetFrameStrata("HIGH")
         O.drawBuffButton(b,464)
         b:SetPoint("CENTER",UIParent,"CENTER",0,160)
         b.buildReport=function()
@@ -1624,7 +1630,7 @@ function O.updateBuffReminder()
     local b=buffButton
     b.match,b.tip=m,text
     setReportText(b,text)
-    O.setBuffStatus(b,text)
+    O.setBuffStatus(b,text,status)
     b:Show()
 end
 -- Combat hides the secure macros. Only a fresh click with an explicit

@@ -232,8 +232,16 @@ local function matchClock(m)
         if m.startsAt and not m.estimatedStart then
             local stale=mayBeLive and (live or active==true) and elapsed and elapsed>120
             if now<m.startsAt and not stale then
+                -- Some maps supply START_TIMER without battleground chat.
+                -- Allow one skipped second and reuse normal alert deduplication.
+                local left=math.ceil(m.startsAt-now)
+                local warning=(left==60 or left==59) and 60 or (left==30 or left==29) and 30
+                if warning then P.objectives.timerAlert(m,warning.."s start warning") end
                 m.duration=0
                 return
+            end
+            if now>=m.startsAt and now-m.startsAt<=2 then
+                P.objectives.timerAlert(m,"Battle started")
             end
             m.startedAt=math.min(now,m.startsAt)
             m.startsAt,m.waiting,m.engaged=nil,nil,true
@@ -986,7 +994,11 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         P.completed=nil
         pendingStart=nil
         sync()
-        if P.d.live then started(P.d.live); P.render() end
+        if P.d.live then
+            started(P.d.live)
+            P.objectives.timerAlert(P.d.live,"Battle started")
+            P.render()
+        end
     elseif event=="PLAYER_ENTERING_WORLD" then
         resumeSession(b)
         P.tick()

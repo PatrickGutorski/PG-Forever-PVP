@@ -68,9 +68,16 @@ function P.buffRequest(stam,mark,int,bless)
 end
 
 local function report()
-    local raid=read(IsInRaid)
+    -- The home party may still be selected while the instance roster loads.
+    local category=LE_PARTY_CATEGORY_INSTANCE or (Enum and Enum.PartyCategory and Enum.PartyCategory.Instance)
+    local instanceRaid=category and read(IsInRaid,category)
+    local raid=instanceRaid or read(IsInRaid)
     local count=read(raid and GetNumGroupMembers or GetNumSubgroupMembers) or 0
-    if count<(raid and 2 or 1) then return end
+    if instanceRaid then count=read(GetNumGroupMembers,category) or count end
+    if count<(raid and 2 or 1) and read(UnitClass,"raid1") then
+        raid,count=true,40
+    end
+    if count<(raid and 2 or 1) then return nil,"Waiting for battleground group" end
     local members,classes={},{}
     for i=raid and 1 or 0,math.min(count,raid and 40 or 4) do
         local unit=i==0 and "player" or (raid and "raid" or "party")..i
@@ -81,8 +88,11 @@ local function report()
             classes[class]=(classes[class] or 0)+1
         end
     end
+    if not next(members) then return nil,"Waiting for visible teammates" end
     local required=math.min(2,classes.PALADIN or 0)
-    if not (classes.PRIEST or classes.DRUID or classes.MAGE or required>0) then return end
+    if not (classes.PRIEST or classes.DRUID or classes.MAGE or required>0) then
+        return nil,"No buff providers in sight"
+    end
     local keys=spellKeys()
     local stam,mark,int,bless=0,0,0,0
     local readable=true
@@ -104,7 +114,7 @@ local function report()
     local text=P.buffRequest(stam,mark,int,bless)
     if text then return text end
     -- Only a complete scan can distinguish full coverage from unavailable data.
-    return nil,readable
+    return nil,readable and "No buffs missing" or "Waiting for buff data"
 end
 
 function P.buffSeconds(step)
@@ -115,7 +125,7 @@ end
 
 -- The HUD redraws on each countdown tick and often between ticks. Scan
 -- once per second for the prompt, then read the live auras again on click.
-local scanned,scannedAt,summary,covered
+local scanned,scannedAt,summary,status
 function P.buffReport(m,refresh)
     if not P.cfg.buffReminder or not m or not m.waiting or not m.startsAt
         or m.engaged or m.ended or m.result or m.buffChecked then return end
@@ -125,7 +135,7 @@ function P.buffReport(m,refresh)
     local remaining=m.startsAt-now
     if remaining<=0 or remaining>P.buffSeconds() then return end
     if refresh or scanned~=m or scannedAt~=now then
-        scanned,scannedAt,summary,covered=m,now,report()
+        scanned,scannedAt,summary,status=m,now,report()
     end
-    return summary,covered
+    return summary,status
 end

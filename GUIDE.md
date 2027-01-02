@@ -132,7 +132,7 @@ Under **Settings**, choose **Battle HUD**, **Battle Alerts** or **Threat Tracker
 | Dungeons | Off | Off | Off |
 | Raids | Off | Off | Off |
 
-Battle Alerts lists battleground controls first. Outside matches, its four other area switches show the empty header and mute button. **Hide when empty** disables these switches and keeps their saved choices. Disabling the feed leaves ping sounds, callout wheels and buff reminders under their own settings. The minimap shortcut temporarily hides the panels.
+Battle Alerts lists battleground controls first. A confirmed timer supplies 60-second, 30-second and battle-start alerts even when battleground chat is silent. Outside matches, its four other area switches show the empty header and mute button. **Hide when empty** disables these switches and keeps their saved choices. Disabling the feed leaves ping sounds, callout wheels and buff reminders under their own settings. The minimap shortcut temporarily hides the panels.
 
 Threat Tracker stays visible in enabled areas and shows a header count only when it detects matching enemies. Turn on **Settings → Threat Tracker → Hide when empty** to show it only when there are matching enemies. Instance contacts stay out of World PvP encounter history. When the HUD is hidden, attached panels use their separate positions. In combat, secure buttons may delay hiding a panel until combat ends. Edit HUD still displays samples.
 
@@ -141,6 +141,8 @@ Threat Tracker stays visible in enabled areas and shows a header count only when
 Turn on **Settings → Battle Alerts → Announce missing buffs** to show a **Post missing buffs to instance chat** button above the center of the screen before the gates open. It works with either HUD panel hidden. Review the counts and left-click to post with `/i`. The button checks buffs again when clicked. Nothing posts automatically.
 
 **Buff reminder time** defaults to 10 seconds before the gates open. Click to add 5 seconds or right-click to subtract 5, cycling between 5 and 30 seconds. When everyone has coverage, the button dims and shows **No buffs missing**. It becomes clickable again if a buff expires. If you join during the reminder window, the button appears immediately. It follows the estimated countdown until a server timer or battleground warning corrects it. It stays hidden in combat or when there is no countdown. It disappears when you post, a teammate posts a reminder in instance chat, or the battle starts.
+
+If the group or buff data is unavailable, the button shows a status and stays disabled while it retries each second.
 
 The check covers visible, connected, living players with readable buffs. It checks Fortitude when a priest is present, Mark of the Wild with a druid, and Arcane Intellect with a mage (excluding warriors and rogues). One Paladin means one blessing per player. With two or more Paladins, each player needs any two different blessings. Normal and greater versions count as the same blessing.
 

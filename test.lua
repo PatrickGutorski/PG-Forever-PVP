@@ -1139,8 +1139,9 @@ now=now+46; elapsed=60; P.tick()
 event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The Battle for Arathi Basin will begin in 1 minute.")
 assert(shown("01:00") and not P.d.live.estimatedStart and alertShown("60s start warning"))
 now=now+30; elapsed=90; P.tick()
-assert(shown("00:30"))
+assert(shown("00:30") and alertShown("30s start warning"))
 event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The Battle for Arathi Basin will begin in 30 seconds.")
+assert(announcementCount()==1)
 now=now+27; P.tick()
 assert(shown("00:03"))
 elapsed=0
@@ -1161,6 +1162,13 @@ assert(shown("00:07"))
 event("START_TIMER",0,45)
 now=now+2; P.tick()
 assert(shown("00:43"))
+-- A timer-only match can cross a warning between ticks without any chat.
+now=now+14; P.tick()
+assert(alertShown("30s start warning") and announcementCount()==1)
+now=now+29; elapsed=0; P.tick()
+assert(alertShown("Battle started") and P.d.live.engaged)
+event("PVP_MATCH_ACTIVE")
+assert(announcementCount()==1)
 bg=false; P.tick()
 elapsed=0
 event("START_TIMER",0,90)
@@ -1218,6 +1226,14 @@ do
         local text=P.buffReport(m)
         assert(text==(expected and "Please buff: "..expected or nil),tostring(text))
     end
+    -- A home party can be selected while the battleground raid is available.
+    local previousCategory=LE_PARTY_CATEGORY_INSTANCE
+    LE_PARTY_CATEGORY_INSTANCE=2
+    IsInRaid=function(category) return category==2 end
+    GetNumGroupMembers=function(category) return category==2 and 3 or 0 end
+    check("Fortitude (1)")
+    LE_PARTY_CATEGORY_INSTANCE=previousCategory
+    IsInRaid,GetNumGroupMembers=const(true),const(6)
     check("Fortitude (1)",{estimatedStart=true})
     check("Fortitude (1)",{startsAt=now+9,at=now})
     check(nil,{estimatedStart=true,startsAt=now+11})
@@ -1245,8 +1261,8 @@ do
     check(nil)
     buffs.raid3={secret}
     check(nil)
-    local text,covered=P.buffReport({waiting=true,startsAt=now+10})
-    assert(not text and not covered)
+    local text,status=P.buffReport({waiting=true,startsAt=now+10})
+    assert(not text and status=="Waiting for buff data")
     IsInRaid=const(false)
     GetNumSubgroupMembers=const(2)
     roster.player,roster.party1,roster.party2="MAGE","DRUID","ROGUE"
@@ -1259,7 +1275,7 @@ do
 end
 assert(shown("00:09"))
 event("PVP_MATCH_ACTIVE")
-assert(shown("00:00") and not P.d.live.startsAt)
+assert(shown("00:00") and not P.d.live.startsAt and alertShown("Battle started"))
 elapsed=25; P.tick()
 assert(shown("00:25"))
 bg=false; P.tick()
@@ -2801,8 +2817,7 @@ do
     local hidden,alerts=P.cfg.hidden,P.cfg.showAnnouncements
     local original=game.startsAt
     local covered={}
-    IsInRaid,GetNumGroupMembers=const(true),const(2)
-    UnitClass=function(unit) return unit,unit=="raid1" and "PRIEST" or "ROGUE" end
+    IsInRaid,GetNumGroupMembers=const(true),const(0)
     UnitIsVisible,UnitIsConnected=const(true),const(true)
     C_UnitAuras={GetAuraDataByIndex=function(unit,i)
         if i==1 and covered[unit] then return {name="Prayer of Fortitude"} end
@@ -2812,10 +2827,18 @@ do
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=true,true,false
     P.render()
     local n=#reports
+    UnitClass=const(nil)
     game.startsAt,game.at=time()+8,time()
     P.render()
     assert(#reports==n+1 and #messages==0)
     local b=reports[#reports]
+    assert(b:IsShown() and b.enabled==false and b.summary.text=="Waiting for battleground group")
+    assert(not b:GetAttribute("macrotext1"))
+    UnitClass=function(unit)
+        if unit=="raid1" or unit=="raid2" then return unit,unit=="raid1" and "PRIEST" or "ROGUE" end
+    end
+    P.buffReport(game,true)
+    P.render()
     assert(b:IsShown() and b.macrotext1=="/i Please buff: Fortitude (2)")
     -- A later server deadline moves the window; an imminent one restores it.
     event("START_TIMER",0,20)
@@ -2876,7 +2899,7 @@ for _,launcher in ipairs(launchers) do
 end
 assert(#reports>0)
 for _,report in ipairs(reports) do
-    assert(report.menu.strata=="LOW" and report.strata=="LOW")
+    assert(report.menu.strata=="LOW" and report.strata==(rawget(report,"summary") and "HIGH" or "LOW"))
     assert(report:GetFrameLevel()>P.hud:GetFrameLevel()+1 and report:GetFrameLevel()<choices[1].menu:GetFrameLevel())
 end
 do
