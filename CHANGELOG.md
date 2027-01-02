@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Centered the Battle HUD’s objective icons in their rows and score display.
+- The minimap button’s left-click tooltip now reads **Open dashboard**.
+
 ## 0.3.134
 
 - Restored the HUD grid button outside battlegrounds and on match results. Its tooltip now reads **Open dashboard**.

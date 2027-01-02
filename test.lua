@@ -228,6 +228,15 @@ function P.checkPanelIcon(frame,index)
     end
     error("Missing live panel icon "..P.UI.panelIcons[index])
 end
+-- Texture padding differs between native map markers and addon artwork.
+function P.centeredHudIcon(x,y,w,h)
+    for _,icon in ipairs(P.hud.ui.pools.tex) do
+        if icon.visible and icon.drawOrder==1 and icon.width==icon.height and icon.width<=w and icon.height<=h
+            and math.abs(icon.x+icon.width/2-(x+w/2))<.01
+            and math.abs(icon.y-icon.height/2-(y-h/2))<.01 then return icon end
+    end
+    error("Missing centered HUD icon at "..x..", "..y)
+end
 -- Exercise the live renderer with simulated matches, never a shipping test command.
 local function fixture(code)
     local maps={ab={"Arathi Basin","1240 / 980"},di={"Darkspear Islands"},av={"Alterac Valley"},wsg={"Warsong Gulch","2 / 1"}}
@@ -455,12 +464,26 @@ do
                 assert(tex.x==12 or (tex.width==162 and tex.x==194),scene)
                 assert(tex.x+tex.width==356 or tex.x+tex.width==174,scene)
                 stripes=stripes+1
+                if scene=="av" then
+                    P.centeredHudIcon(tex.x+tex.width-tex.height,tex.y,tex.height,tex.height)
+                else
+                    local name=buttons[P.d.live.nodes[stripes].name]
+                    P.centeredHudIcon(tex.x,tex.y,name.x-tex.x,tex.height)
+                end
                 local line=scene=="av" and stripes<=14 and (stripes-1)%7+1 or stripes
                 if scene=="av" and stripes==15 then line=8 end
                 assert(tex.tint==(line%2==1 and "1a202e" or "0c101a"),scene)
             end
         end
         assert(stripes==#P.d.live.nodes,scene)
+        local scoreIcons=0
+        for _,hit in ipairs(P.hud.ui.pools.hits) do
+            if hit.visible and hit.width==22 and hit.height==23 then
+                P.centeredHudIcon(hit.x,hit.y,hit.width,hit.height)
+                scoreIcons=scoreIcons+1
+            end
+        end
+        assert(scoreIcons>0,scene)
         local sweeps=P.hud.ui.pools.sweeps
         assert((sweeps and sweeps.used or 0)==(scene=="di" and 1 or 0))
         if scene=="di" then assert(sweeps[1].height==2) end
@@ -3107,8 +3130,9 @@ for _,pair in ipairs({{"av","TP"},{"wsg","A flag"},{"di","Mid flag"}}) do
                     if action=="picked up" then
                         assert(sweeps[1]:IsShown() and sweeps[1].y==row.y-22 and sweeps[1].height==2)
                     else assert(not sweeps[1]:IsShown()) end
+                    icon=P.centeredHudIcon(12,row.y,row.x-12,26)
+                    assert(icon.texturePath==asset)
                     for _,t in ipairs(P.hud.ui.pools.tex) do
-                        if t.visible and t.x<18 and t.y==row.y-2 and t.texturePath==asset then icon=t end
                         if t.visible and t.x==42 and t.y==row.y-22 and t.drawOrder==-1 then bar=t end
                     end
                     assert(icon and icon.tint=="ffffff" and icon.alpha==1)
@@ -3307,11 +3331,8 @@ do
                         assert(label.rgb==rgb)
                         local ours=side==(team==1 and "ALLIANCE" or "HORDE")
                         local asset=action=="picked up" and ours and "CapturedFlag.tga" or "Season.tga"
-                        local found
-                        for _,t in ipairs(P.hud.ui.pools.tex) do
-                            if t.visible and t.x<18 and math.abs(t.y-label.y)<1 and t.texturePath:find(asset,1,true) then found=true end
-                        end
-                        assert(found,asset)
+                        local icon=P.centeredHudIcon(12,label.y,label.x-12,26)
+                        assert(icon.texturePath:find(asset,1,true),asset)
                         local sweeps=P.hud.ui.pools.sweeps
                         assert(sweeps.used==(action=="picked up" and 1 or 0))
                         assert(sweeps[1]:IsShown()==(action=="picked up"))

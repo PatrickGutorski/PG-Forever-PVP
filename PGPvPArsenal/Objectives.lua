@@ -1491,10 +1491,14 @@ local function callButton(c,m,node,x,y,w,rowLeft)
         prefix.." • "..node.name..(unclaimed(m,node) and "" or " ("..stateLabel(node)..")").."|n"..action..P.UI.tooltip.action("Press Enter to send a draft."))
 end
 
-local function objectiveIcon(c,asset,x,y,tint,contested)
-    local icon=c:icon(asset,x,y,15,tint)
+-- Center the marker in its full cell, including the space beside the progress bar.
+local function objectiveIcon(c,asset,x,y,w,h,tint,contested)
+    local size=15
+    x,y=x+(w-size)/2,y+(h-size)/2
+    local icon=c:icon(asset,x,y,size,tint)
     if tint=="dim" and type(asset)=="table" then icon:SetAlpha(.6) end
     if contested then c:icon("Clock",x+11,y-3,9,"gold"):SetDrawLayer("ARTWORK",2) end
+    return icon
 end
 O.hudWidth=368
 local panelInset,rowInset=style.inset,style.rowInset
@@ -1708,6 +1712,7 @@ local function flagScore(m)
     return "Alliance "..a.." - Horde "..b..". We need "..need..(need==1 and " capture" or " captures").." to win."
 end
 local function scoreHeader(c,m,scene,y,a,b)
+    local iconY,iconW,iconH=y+31,22,23
     local columnWidth,rightColumn=columns(c)
     local left,right=A,H
     if scene=="Frost" then left,right=factionSides(m) end
@@ -1725,8 +1730,8 @@ local function scoreHeader(c,m,scene,y,a,b)
                 local pos=x+(j-1)*26
                 local destroyed=node.state=="Destroyed"
                 local color=(destroyed or node.state=="Unknown") and "dim" or tint
-                objectiveIcon(c,symbol(scene,index,m),pos,y+35,color,node.state=="Contested")
-                objectiveHit(c,m,node,pos,y+31,22,node.name.." • "..node.state..(node.side and " • "..node.side or ""),23)
+                objectiveIcon(c,symbol(scene,index,m),pos,iconY,iconW,iconH,color,node.state=="Contested")
+                objectiveHit(c,m,node,pos,iconY,iconW,node.name.." • "..node.state..(node.side and " • "..node.side or ""),iconH)
             end
         elseif scene=="Pines" then
             factionScore(c,x,y,side,points and points.."/3",points and points/3 or 0)
@@ -1736,8 +1741,8 @@ local function scoreHeader(c,m,scene,y,a,b)
             for i=1,3 do
                 local pos=x+(i-1)*26
                 local captured=points and i<=points
-                c:icon(flags[col],pos,y+35,15):SetAlpha(captured and 1 or .22)
-                c:hit(pos,y+31,22,23,nil,side.." • "..(points and points.." of 3 flags captured" or "Waiting for score"))
+                objectiveIcon(c,flags[col],pos,iconY,iconW,iconH):SetAlpha(captured and 1 or .22)
+                c:hit(pos,iconY,iconW,iconH,nil,side.." • "..(points and points.." of 3 flags captured" or "Waiting for score"))
             end
         else
             factionScore(c,x,y,side,points,points and points/2000 or 0)
@@ -1747,8 +1752,8 @@ local function scoreHeader(c,m,scene,y,a,b)
                 local contested=node.state=="Contested" and node.side==side and not unclaimed(m,node)
                 if node.state==side or contested then
                     local pos=x+k*26
-                    objectiveIcon(c,symbol(scene,i,m),pos,y+35,tint,contested)
-                    objectiveHit(c,m,node,pos,y+31,22,node.name.." • "..side..(contested and " assaulting" or " controls"),23)
+                    objectiveIcon(c,symbol(scene,i,m),pos,iconY,iconW,iconH,tint,contested)
+                    objectiveHit(c,m,node,pos,iconY,iconW,node.name.." • "..side..(contested and " assaulting" or " controls"),iconH)
                     k=k+1
                 end
             end
@@ -1792,8 +1797,8 @@ local function nodeRow(c,m,n,y,icon,flagHome,centerFlag,index)
         fill=0
     elseif n.state=="Carried" then status=stateLabel(n)
     elseif n.state=="Unknown" or n.state=="Neutral" then fill=0 end
-    objectiveIcon(c,icon,rowLeft+rowInset,y+3,flagHome and owner or tint,n.state=="Contested" and status~="")
     local left,right=rowLeft+rowInset+24,rowLeft+width-buttonSize-buttonGap
+    objectiveIcon(c,icon,rowLeft,y,left-rowLeft,style.row,flagHome and owner or tint,n.state=="Contested" and status~="")
     local split=math.min(math.floor(c.panelWidth/2)+9,right-(n.state=="Resetting" and respawnWidth or 92))
     c:hudLabel(left,y,split-left,21,n.name,style.body,owner or "white","LEFT",shortNames[n.name])
     local showChat=rowTimer(c,m,n,rowLeft,y,width,right)
