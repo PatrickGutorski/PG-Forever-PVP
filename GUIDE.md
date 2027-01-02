@@ -12,6 +12,12 @@ For World of Warcraft Forever 1.60.1. The addon appears as **PvP Arsenal** in ga
 
 Keep all files inside the addon folder, including `Media` and `StudioDark`. For later updates, replace `PGPvPArsenal` with the latest folder and keep your client's **WTF** folder. See [installation help](INSTALL.md) and the [changelog](CHANGELOG.md).
 
+### Update notices
+
+When you log in or join a party, raid, battleground or guild, PvP Arsenal exchanges version numbers through WoW’s hidden addon messages. If two different characters report the same newer version during one session, you get a private chat notice. The addon remembers the highest version announced across characters and reloads. It saves no player names for this check.
+
+Only copies with version checking can participate. You may miss a release if WoW restricts addon messages or you haven’t encountered enough players using it. Update through CurseForge or [GitHub](https://github.com/PatrickGutorski/PG-PvP-Arsenal/releases/latest).
+
 ## First login
 
 On a fresh install, complete ten steps in a practice Arathi Basin match to unlock PvP Arsenal. Follow the red border to find each control. Switch to Score, share the forecast, open Objectives and report the Lumber Mill timer.

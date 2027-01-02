@@ -2,6 +2,7 @@ if ...~="design-tests" then
     assert(loadfile("test-tutorial.lua"))()
     assert(loadfile("test-session.lua"))()
     assert(loadfile("test-blocked.lua"))()
+    assert(loadfile("test-versions.lua"))()
 end
 local P={}
 local noop=function() end

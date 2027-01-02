@@ -5,6 +5,7 @@
 ## Version: 0.3.142
 ## SavedVariables: ForeverPvPDB
 Engine.lua
+VersionCheck.lua
 BlockedActions.lua
 Buffs.lua
 Rewards.lua

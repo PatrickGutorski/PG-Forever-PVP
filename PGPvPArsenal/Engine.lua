@@ -884,6 +884,7 @@ local function login()
     ForeverPvPDB=ForeverPvPDB or {version=1,characters={},settings={},tutorialStep=1}
     P.db=ForeverPvPDB
     P.actions.start()
+    P.startVersionCheck()
     P.cfg=P.db.settings
     if P.db.tutorialStep then return P.tutorial.start(startAddon) end
     startAddon()
