@@ -1343,6 +1343,8 @@ do
 end
 assert(shown("00:09"))
 event("PVP_MATCH_ACTIVE")
+assert(shown("00:09") and P.d.live.waiting)
+event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The Battle for Warsong Gulch has begun!")
 assert(shown("00:00") and not P.d.live.startsAt and alertShown("Battle started"))
 elapsed=25; P.tick()
 assert(shown("00:25"))
@@ -3075,6 +3077,50 @@ do
     P.cfg.buffReminder,P.cfg.hidden,P.cfg.showAnnouncements=false,hidden,alerts
     game.waiting,game.startsAt,game.buffChecked,game.bars=nil,original,nil,originalBars
     IsInRaid,GetNumGroupMembers,UnitClass,UnitIsVisible,UnitIsConnected,C_UnitAuras=raid,count,class,visible,connected,auras
+    P.render()
+end
+-- Replay entry with the real clock, HUD and secure reminder together. The
+-- client can activate the instance on either side of the gate timer.
+do
+    local live,view,instance,previous,seconds=P.d.live,P.view,GetInstanceInfo,elapsed,P.cfg.buffSeconds
+    local start=now
+    GetInstanceInfo=function() return "Darkspear Islands","pvp",nil,nil,nil,nil,nil,2997 end
+    P.cfg.buffReminder,P.cfg.buffSeconds=true,nil
+    elapsed=0
+    -- On entry the match APIs may settle after the instance is active.
+    -- Show the on-entry reminder as soon as preparation is confirmed.
+    P.d.live=nil
+    C_PvP.HasMatchStarted=const(true)
+    event("PVP_MATCH_ACTIVE")
+    assert(not modal:IsShown())
+    C_PvP.HasMatchStarted=const(false)
+    event("PLAYER_ENTERING_WORLD")
+    assert(shown("Waiting") and modal:IsShown())
+    event("CHAT_MSG_BG_SYSTEM_NEUTRAL","The battle will begin in 1 minute.")
+    P.tick()
+    assert(shown("01:00") and modal:IsShown())
+    for _,order in ipairs({"loading","before","after"}) do
+        P.d.live=nil
+        C_PvP.HasMatchStarted=const(true)
+        if order=="loading" then event("START_TIMER",0,40); now=now+2 end
+        if order=="before" then event("PVP_MATCH_ACTIVE") end
+        if order~="loading" then event("PLAYER_ENTERING_WORLD"); event("START_TIMER",0,38) end
+        if order~="before" then event("PVP_MATCH_ACTIVE") end
+        assert(shown("00:38") and modal:IsShown() and not alertShown("Battle started"),order)
+        now=now+8; P.tick()
+        assert(shown("00:30") and modal:IsShown() and alertShown("30s start warning"))
+        now=now+30; P.tick()
+        assert(shown("00:00") and not modal:IsShown() and alertShown("Battle started"))
+        now=now+2; P.tick()
+        assert(shown("00:02") and not modal:IsShown())
+    end
+    P.d.live=nil
+    elapsed=180
+    event("PVP_MATCH_ACTIVE")
+    assert(shown("03:00") and not modal:IsShown() and not alertShown("Battle started"))
+    C_PvP.HasMatchStarted=nil
+    P.cfg.buffReminder,P.cfg.buffSeconds=false,seconds
+    P.d.live,P.view,GetInstanceInfo,elapsed,now=live,view,instance,previous,start
     P.render()
 end
 assert(#launchers==5 and #choices==70)

@@ -244,14 +244,18 @@ end
 local function matchClock(m)
     local elapsed=read(api.GetActiveMatchDuration)
     local now=time()
-    if not m.engaged or m.startsAt or not m.startedAt then
+    -- The first active flag can precede the preparation state on zone-in.
+    -- Recheck it while the client still reports zero elapsed battle time.
+    local provisional=m.engaged and elapsed==0 and not m.gatesOpened and not m.joinedLate and not hasScored(m)
+    if provisional or not m.engaged or m.startsAt or not m.startedAt then
         local state=read(api.GetActiveMatchState)
         local active=read(api.HasMatchStarted)
         local prep=state and (state==states.StartUp or state==states.Waiting)
         local live=state and state==states.Engaged
         local mayBeLive=not prep and active~=false
+        if provisional and not mayBeLive then m.engaged,m.startedAt=nil,nil end
         -- A server countdown takes precedence over preparation time reported
-        -- as elapsed. A real start event or gate announcement ends it directly.
+        -- as elapsed. A gate announcement can end the timer early.
         if m.startsAt and not m.estimatedStart then
             local stale=mayBeLive and (live or active==true) and elapsed and elapsed>120
             if now<m.startsAt and not stale then
@@ -271,7 +275,7 @@ local function matchClock(m)
             m.startsAt,m.waiting,m.engaged=nil,nil,true
         elseif mayBeLive and (live or active==true or (elapsed and elapsed>0)) then
             m.startsAt,m.estimatedStart,m.waiting,m.engaged=nil,nil,nil,true
-            m.startedAt=now-(elapsed or 0)
+            m.startedAt=m.startedAt or now-(elapsed or 0)
         elseif not m.engaged then
             m.waiting=prep or active==false or elapsed==0
             if m.waiting then
@@ -1017,14 +1021,16 @@ f:SetScript("OnEvent",function(_,event,a,b,...)
         if not m and not P.completed then sync() end
         finish(a,b)
     elseif event=="PVP_MATCH_ACTIVE" then
+        -- Forever also fires this on instance entry, even with closed gates.
+        -- Let sync consume any pending timer and keep a running countdown.
+        -- Only announce an observed transition out of preparation.
+        local waiting=m and m.waiting
         P.completed=nil
-        pendingStart=nil
         sync()
-        if P.d.live then
-            started(P.d.live)
-            P.objectives.timerAlert(P.d.live,"Battle started")
-            P.render()
+        if waiting and P.d.live==m and m.engaged and not m.gatesOpened then
+            P.objectives.timerAlert(m,"Battle started")
         end
+        if P.d.live then P.render() end
     elseif event=="PLAYER_ENTERING_WORLD" then
         resumeSession(b)
         P.tick()
