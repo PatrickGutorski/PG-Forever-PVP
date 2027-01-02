@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+- PvP Arsenal now follows your WoW language for menus, tooltips, the tutorial and battle alerts. It supports English, German, Spanish, French, Italian, Brazilian Portuguese, Russian, Korean, Simplified Chinese and Traditional Chinese.
+- Switch languages instantly under **Settings → Language**. Your choice applies to all characters. Select **Game language** to follow WoW again.
+- Team callouts, score announcements and buff requests stay in English so everyone receives the same messages.
+- Shorter PvP terms and compact labels help class names, objectives and callout buttons fit small panels. Full names stay available in tooltips.
+- Improved recognition of localized battleground and objective names, including alternate German and French names for Warsong Gulch.
+
 ## 0.3.144
 
 - The **Objectives** HUD and **Now** dashboard now highlight the objective where you’re standing. Both edges and the row shading match the callout icon, switching between mint for defense and gold for attack as control changes.
