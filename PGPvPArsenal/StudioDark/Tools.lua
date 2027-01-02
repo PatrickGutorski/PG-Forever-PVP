@@ -235,7 +235,8 @@ function pages.gear(c,v)
     end
     if v.wishlistEmpty then
         U.empty(c,491,378,801,"Your wishlist is empty",
-            T.color("Open Rewards","accent").." and click the plus beside an item to save it.",
+            P.locale=="enUS" and T.color("Open Rewards","accent").." and click the plus beside an item to save it."
+                or T.color(P.L("Open Rewards and click the plus beside an item to save it."),"accent"),
             function() v.rewards("ranks") end)
     elseif b<a then
         U.empty(c,491,378,801,"No items in this view","Change or reset your filters.")

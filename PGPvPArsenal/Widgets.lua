@@ -165,9 +165,18 @@ function UI:flagSweep(x,y,width)
     f:Show()
 end
 local function text(f) return f:CreateFontString(nil,"OVERLAY","GameFontHighlight") end
+-- Measure the actual client font before abbreviating. Never abbreviate names
+-- or change the full translations used for game events and tooltips.
+function UI.fitTranslation(label,key)
+    local options=P.shortLabels[P.locale]
+    if not options or type(key)~="string" or (issecretvalue and issecretvalue(key)) then return end
+    local brief=options[key]
+    if brief and label:IsTruncated() then label:SetText(brief) end
+end
 function UI:label(x,y,w,h,value,size,color,align,shadow,verbatim)
     local l=nextRegion(self,"text",text)
     place(l,x,y,w,h)
+    local key=value
     if not verbatim then value=P.L(value) end
     local font=P.font(value)
     if l:SetFont(font,size or 13,"")==false then l:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size or 13,"") end
@@ -182,6 +191,7 @@ function UI:label(x,y,w,h,value,size,color,align,shadow,verbatim)
     l.hasBarShadow=shadow
     l:SetTextColor(rgb(color or "text"))
     l:SetText(tostring(value or "—"))
+    if not verbatim then UI.fitTranslation(l,key) end
     return l
 end
 -- Only use on ordinary, readable text. Preserve a legible minimum on

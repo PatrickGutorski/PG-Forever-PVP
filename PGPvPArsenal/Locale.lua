@@ -2,6 +2,7 @@ local _,P=...
 -- Keep model keys, records, spell names and outgoing messages in their original
 -- form. Only the text drawn by PvP Arsenal passes through this module.
 P.locales={}
+P.shortLabels={}
 local languages={
     {"auto","Game language"},{"enUS","English"},{"deDE","Deutsch"},{"esES","Español"},
     {"frFR","Français"},{"itIT","Italiano"},{"ptBR","Português"},{"ruRU","Русский"},
@@ -12,9 +13,12 @@ local game=GetLocale and GetLocale() or "enUS"
 P.gameLocale=aliases[game] or game
 local dict,cache,cacheCount
 local mapNames={"Arathi Basin","Warsong Gulch","Alterac Valley","Darkspear Islands"}
-local mapKeys={}
+-- Classic and later clients use different names for Warsong Gulch.
+local mapKeys={Warsongschlucht="Warsong Gulch",["Goulet des Warsong"]="Warsong Gulch"}
+local mapsLoaded=false
 function P.mapKey(name)
-    if not next(mapKeys) then
+    if not mapsLoaded then
+        mapsLoaded=true
         for _,translations in pairs(P.locales) do
             for _,key in ipairs(mapNames) do
                 local label=translations[key]
@@ -141,7 +145,7 @@ end
 
 function P.L(text)
     if (issecretvalue and issecretvalue(text)) or type(text)~="string" then return text end
-    if P.gameLocale~=P.locale and P.gameLocale~="enUS" then text=P.mapKey(text) end
+    if P.gameLocale~="enUS" then text=P.mapKey(text) end
     if not dict then return text end
     if dict[text] then return dict[text] end
     if cache[text] then return cache[text] end

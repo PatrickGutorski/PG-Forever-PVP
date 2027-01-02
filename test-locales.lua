@@ -67,7 +67,23 @@ for _,code in ipairs(locales) do
     selectLanguage(1)
     assert(P.cfg.language==nil and P.locale==expected)
 end
-local P=login("deDE")
+local P,client=login("deDE")
+-- Exercise both sides of the actual font-clipping check on a recycled label.
+local canvas=P.UI.canvas(client.CreateFrame())
+local function drawName(width,verbatim)
+    canvas:begin()
+    local name=canvas:label(0,0,width,18,"Warlock",14,"text",nil,nil,verbatim)
+    canvas:finish()
+    return name
+end
+local name=drawName(160)
+function name:IsTruncated() return self.width<100 and self.text=="Hexenmeister" end
+assert(drawName(60).text=="Hexer")
+assert(drawName(160).text=="Hexenmeister")
+assert(drawName(60,true).text=="Warlock")
+assert(P.L("Warlock")=="Hexenmeister" and P.clientLabel("Warlock")=="Hexenmeister")
+assert(P.objectives.scene("Warsongschlucht")=="Pines")
+assert(P.objectives.scene("Goulet des Warsong")=="Pines")
 local function pick(i)
     for _,button in ipairs(P.window.ui.pools.hits) do
         if button.visible and button.x==676 and button.y==-84 then
@@ -93,8 +109,12 @@ local function placeholders(s)
     return table.concat(counts,",")
 end
 for locale,pack in pairs(P.locales) do
+    for key,short in pairs(assert(P.shortLabels[locale])) do
+        assert(pack[key] and short~="" and placeholders(key)==placeholders(short),locale.." "..key)
+    end
     for key in pairs(P.locales.deDE) do
         assert(pack[key] and pack[key]~="" and placeholders(key)==placeholders(pack[key]),locale.." "..key)
+        for number in key:gmatch("%d+") do assert(pack[key]:find(number,1,true),locale.." "..key) end
         for command in key:gmatch("/pvpa %w+") do assert(pack[key]:find(command,1,true)) end
     end
     for key in pairs(pack) do assert(P.locales.deDE[key],locale.." "..key) end

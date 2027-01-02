@@ -829,6 +829,10 @@ local function captionText(label,key,size)
     local value=P.L(key)
     label:SetFont(P.font(value),size,"")
     label:SetText(value)
+    if type(key)=="string" then
+        P.UI.fitTranslation(label,key)
+        P.UI.fitHudText(label,size)
+    end
 end
 local function wheelArt(menu,attack,prefix)
     menu:SetSize(182,182)
@@ -856,6 +860,8 @@ local function wheelArt(menu,attack,prefix)
         return l
     end
     local title,detail=text(menu,17,15),text(menu,11,-1)
+    detail:SetWidth(70)
+    detail:SetWordWrap(false)
     title:SetWidth(69)
     title:SetWordWrap(false)
     title:SetTextColor(P.UI.rgb("sky"))
@@ -874,6 +880,8 @@ local function wheelArt(menu,attack,prefix)
             local wedge=layer("Wheel"..i,182,1,1,1,0)
             local label=text(b,i==6 and 12 or 19,i==6 and 5 or 0)
             local key=text(b,10,-10)
+            label:SetWidth(x==0 and 60 or 48)
+            label:SetWordWrap(false)
             b.caption,b.shortcut=label,key
             key:SetText(i==6 and "C" or "")
             captionText(label,attack and i==6 and "Attack" or caption,i==6 and 12 or 19)
@@ -899,6 +907,8 @@ local function wheelArt(menu,attack,prefix)
         else
             -- Keep Cancel visible alongside route directions and call previews.
             local cancel=text(b,12,-16)
+            cancel:SetWidth(58)
+            cancel:SetWordWrap(false)
             b.caption=cancel
             captionText(cancel,caption,12)
             local function normal() cancel:SetTextColor(P.UI.rgb("red")) end
