@@ -1214,6 +1214,9 @@ local function checkClassLeads()
         {label="Warrior",left=3,right=1},
         {label="Warlock",left=1,right=4},
     }}
+    for _,row in ipairs(v.classes) do
+        row.color=P.UI.classColors[P.UI.classIndex[row.label:upper()]]
+    end
     for _,shape in ipairs({{334,35},{362,39},{362,43}}) do
         local w,step=unpack(shape)
         c:begin()
@@ -1231,8 +1234,10 @@ local function checkClassLeads()
         assert(left.x>center-54 and left.x+left.width<label.x)
         assert(right.x>label.x+label.width and right.x+right.width<center+54)
         assert(left.x+left.width+right.x==2*center)
-        assert(-left.y<step and left.tint==P.UI.palette.blue:lower())
-        assert(-right.y>=step and -right.y<2*step and right.tint==P.UI.palette.red:lower())
+        assert(-left.y<step and -right.y>=step and -right.y<2*step)
+        for i,row in ipairs({1,2,5,6}) do
+            assert(dots[i].tint==v.classes[row].color and dots[i].tint==c.pools.text[row*3].rgb)
+        end
     end
 end
 local function checkTeamBanner(mapIndex)

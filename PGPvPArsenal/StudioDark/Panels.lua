@@ -64,10 +64,9 @@ function U.teamClasses(c,v,x,y,w,step)
         bar(k.right,false,"red")
         fit(c,center-37,top,74,step,k.label,size,k.color,"CENTER")
         if type(k.left)=="number" and type(k.right)=="number" and k.left~=k.right then
-            local left=k.left>k.right
             -- Keep both dot columns one pixel outside the centered name column.
-            local dotX=left and center-45 or center+38
-            c:art("Disc",dotX,top+floor((step-7)/2),7,7,left and "blue" or "red",-3,.72)
+            local dotX=k.left>k.right and center-45 or center+38
+            c:art("Disc",dotX,top+floor((step-7)/2),7,7,k.color,-3,.72)
         end
         local tip=k.selected and not v.compact and "Clear class filter" or "Show "..k.label.." players"
         c:hit(x,top,w,step,k.choose,tip)
